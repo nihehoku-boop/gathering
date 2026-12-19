@@ -1,26 +1,41 @@
 'use client'
 
-import { useEffect, useState, useRef } from 'react'
-import { useSession } from 'next-auth/react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import Image from 'next/image'
+import Link from 'next/link'
+import {
+  AlertTriangle,
+  ArrowRight,
+  Check,
+  ChevronDown,
+  Download,
+  Edit,
+  LayoutGrid,
+  List,
+  ListChecks,
+  MoreHorizontal,
+  Package,
+  Pin,
+  Plus,
+  RefreshCw,
+  Trash2,
+  Upload,
+  Users,
+  UserX,
+} from 'lucide-react'
 import { useDebounce } from '@/hooks/useDebounce'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { Button } from '@/components/ui/button'
-import { Progress } from '@/components/ui/progress'
-import { Input } from '@/components/ui/input'
-import { Plus, BookOpen, Trash2, Search, X, Edit, RefreshCw, AlertTriangle, Share2, Download, Upload, Users, ChevronDown, Package, ArrowUpDown, Star, UserX } from 'lucide-react'
-import LogoIcon from './LogoIcon'
+import { parseTags, getTagColor } from '@/lib/tags'
+import { cn } from '@/lib/utils'
 import CategoryIcon from './icons/CategoryIcon'
-import CollectionCardSkeleton from './CollectionCardSkeleton'
-import CollectionCoverImage from './CollectionCoverImage'
 import CreateCollectionDialog from './CreateCollectionDialog'
 import EditCollectionDialog from './EditCollectionDialog'
 import ImportCollectionDialog from './ImportCollectionDialog'
-import { parseTags, getTagColor } from '@/lib/tags'
-import TagSelector from '@/components/TagSelector'
 import CollectionSyncDialog from './CollectionSyncDialog'
+import TagSelector from '@/components/TagSelector'
 import AlertDialog from './ui/alert-dialog'
+import { PageHeader } from './ui/page-header'
+import { EmptyState, SearchField, Segmented, TileSkeletons, btn } from './ui/controls'
 
 interface Collection {
   id: string
@@ -29,23 +44,16 @@ interface Collection {
   category: string | null
   template?: string | null
   folderId: string | null
-  folder: {
-    id: string
-    name: string
-  } | null
+  folder: { id: string; name: string } | null
   coverImage: string | null
   coverImageFit?: string | null
   tags: string
   recommendedCollectionId: string | null
   sharedToCommunityId: string | null
   lastSyncedAt: string | null
-  _count: {
-    items: number
-  }
-  items: Array<{
-    isOwned: boolean
-  }>
-  ownedCount?: number // Added from optimized API
+  _count: { items: number }
+  items?: Array<{ isOwned: boolean }>
+  ownedCount?: number
   createdAt?: string
   updatedAt?: string
 }
@@ -55,11 +63,58 @@ interface UpdateStatus {
   isCustomized: boolean
 }
 
+interface SearchResults {
+  collections: Array<{ id: string; name: string; description?: string | null }>
+  items: Array<{ id: string; name: string; number: number | null; collectionId: string; collectionName: string }>
+  communityCollections: Array<{ id: string; name: string }>
+}
+
+type SortKey = 'custom' | 'recent' | 'name-asc' | 'progress-desc' | 'progress-asc' | 'items-desc' | 'date-new'
+type StatusFilter = 'all' | 'progress' | 'complete' | 'new'
+type ViewMode = 'grid' | 'list'
+
+const SORT_LABELS: Record<SortKey, string> = {
+  custom: 'Your order',
+  recent: 'Recently changed',
+  'name-asc': 'Name, A to Z',
+  'progress-desc': 'Most complete',
+  'progress-asc': 'Least complete',
+  'items-desc': 'Most items',
+  'date-new': 'Newest first',
+}
+
+const PREFS_KEY = 'colletro:collections-view'
+
+/** Hosts whose images the Next optimiser cannot fetch. */
+function skipOptimization(src: string) {
+  const s = src.toLowerCase()
+  return s.startsWith('/ltbcover/') || s.includes('localhost') || s.includes('tcgdx') || s.includes('tcgdex') || s.includes('ygoprodeck')
+}
+
+function ownedOf(c: Collection) {
+  return c.ownedCount ?? c.items?.filter((i) => i.isOwned).length ?? 0
+}
+
+function progressOf(c: Collection) {
+  const total = c._count?.items || 0
+  return total === 0 ? 0 : Math.round((ownedOf(c) / total) * 100)
+}
+
+type AlertState = {
+  open: boolean
+  title: string
+  message: string
+  type?: 'success' | 'error' | 'info' | 'warning'
+  onConfirm?: () => void
+  onCancel?: () => void
+  showCancel?: boolean
+  confirmText?: string
+  cancelText?: string
+}
+
 export default function CollectionsList() {
-  const { data: session } = useSession()
   const router = useRouter()
   const [collections, setCollections] = useState<Collection[]>([])
-  const [filteredCollections, setFilteredCollections] = useState<Collection[]>([])
   const [loading, setLoading] = useState(true)
   const [showCreateDialog, setShowCreateDialog] = useState(false)
   const [showImportDialog, setShowImportDialog] = useState(false)
@@ -67,1502 +122,628 @@ export default function CollectionsList() {
   const [editingCollection, setEditingCollection] = useState<Collection | null>(null)
   const [searchQuery, setSearchQuery] = useState('')
   const [selectedTags, setSelectedTags] = useState<string[]>([])
-  const [folders, setFolders] = useState<Array<{ id: string; name: string }>>([])
-  const [searchResults, setSearchResults] = useState<{
-    collections: Array<any>
-    items: Array<any>
-    communityCollections: Array<any>
-  } | null>(null)
-  const [showSearchResults, setShowSearchResults] = useState(false)
-  const [searchLoading, setSearchLoading] = useState(false)
-  const searchRef = useRef<HTMLDivElement>(null)
-  const debouncedSearchQuery = useDebounce(searchQuery, 300)
-  const sortMenuRef = useRef<HTMLDivElement>(null)
-  const [movingCollection, setMovingCollection] = useState<string | null>(null)
-  const [updateStatuses, setUpdateStatuses] = useState<Map<string, UpdateStatus>>(new Map())
-  const [syncingCollection, setSyncingCollection] = useState<string | null>(null)
-  const [showSyncDialog, setShowSyncDialog] = useState(false)
-  const [enableGoldenAccents, setEnableGoldenAccents] = useState(true)
-  const [spotlightCollectionId, setSpotlightCollectionId] = useState<string | null>(null)
-  const [alertDialog, setAlertDialog] = useState<{
-    open: boolean
-    title: string
-    message: string
-    type?: 'info' | 'success' | 'warning' | 'error'
-    onConfirm?: () => void
-    onCancel?: () => void
-    showCancel?: boolean
-    confirmText?: string
-    cancelText?: string
-  }>({
-    open: false,
-    title: '',
-    message: '',
-    type: 'info',
-  })
-  const [syncCollectionId, setSyncCollectionId] = useState<string | null>(null)
-  const [syncCollectionData, setSyncCollectionData] = useState<UpdateStatus | null>(null)
-  const [sortBy, setSortBy] = useState<'name-asc' | 'name-desc' | 'items-asc' | 'items-desc' | 'progress-asc' | 'progress-desc' | 'date-new' | 'date-old'>('name-asc')
+  const [statusFilter, setStatusFilter] = useState<StatusFilter>('all')
+  const [folderFilter, setFolderFilter] = useState<string>('all')
+  const [sortBy, setSortBy] = useState<SortKey>('custom')
+  const [viewMode, setViewMode] = useState<ViewMode>('grid')
+  const [prefsLoaded, setPrefsLoaded] = useState(false)
   const [showSortMenu, setShowSortMenu] = useState(false)
+  const [searchResults, setSearchResults] = useState<SearchResults | null>(null)
+  const [searchLoading, setSearchLoading] = useState(false)
+  const [updateStatuses, setUpdateStatuses] = useState<Map<string, UpdateStatus>>(new Map())
+  const [syncCollectionId, setSyncCollectionId] = useState<string | null>(null)
+  const [syncing, setSyncing] = useState(false)
+  const [spotlightCollectionId, setSpotlightCollectionId] = useState<string | null>(null)
+  const [orderVersion, setOrderVersion] = useState(0)
+  const [alertDialog, setAlertDialog] = useState<AlertState>({ open: false, title: '', message: '' })
+  const sortMenuRef = useRef<HTMLDivElement>(null)
+  const exportMenuRef = useRef<HTMLDivElement>(null)
+  const checkedUpdatesRef = useRef<Set<string>>(new Set())
+  const debouncedSearch = useDebounce(searchQuery, 300)
 
-  useEffect(() => {
-    const fetchSettings = () => {
-      fetch('/api/user/profile')
-        .then(res => res.json())
-        .then(data => {
-          setEnableGoldenAccents(data.enableGoldenAccents !== false)
-          setSpotlightCollectionId(data.spotlightCollectionId || null)
-        })
-        .catch(err => console.error('Error fetching user settings:', err))
-    }
-    
-    fetchCollections()
-    // Fetch user settings for golden accents and spotlight
-    fetchSettings()
-    
-    // Listen for settings updates
-    const handleSettingsUpdate = (event: CustomEvent) => {
-      if (event.detail?.enableGoldenAccents !== undefined) {
-        setEnableGoldenAccents(event.detail.enableGoldenAccents)
-      }
-      if (event.detail?.spotlightCollectionId !== undefined) {
-        setSpotlightCollectionId(event.detail.spotlightCollectionId)
-      }
-      // If other settings changed, refetch to get latest
-      if (event.detail?.enableGoldenAccents === undefined && event.detail?.spotlightCollectionId === undefined) {
-        fetchSettings()
-      }
-    }
-    
-    // Also refetch when window gains focus (user might have changed settings in another tab)
-    const handleFocus = () => {
-      fetchSettings()
-    }
-    
-    window.addEventListener('settings-updated', handleSettingsUpdate as EventListener)
-    window.addEventListener('focus', handleFocus)
-    
-    return () => {
-      window.removeEventListener('settings-updated', handleSettingsUpdate as EventListener)
-      window.removeEventListener('focus', handleFocus)
-    }
-  }, [])
-  
-  // Refetch settings when component becomes visible (handles navigation back to page)
-  useEffect(() => {
-    const handleVisibilityChange = () => {
-      if (!document.hidden) {
-        fetch('/api/user/profile')
-          .then(res => res.json())
-          .then(data => {
-            setEnableGoldenAccents(data.enableGoldenAccents !== false)
-            setSpotlightCollectionId(data.spotlightCollectionId || null)
-          })
-          .catch(err => console.error('Error fetching user settings:', err))
-      }
-    }
-    
-    document.addEventListener('visibilitychange', handleVisibilityChange)
-    
-    return () => {
-      document.removeEventListener('visibilitychange', handleVisibilityChange)
-    }
+  const showAlert = useCallback((title: string, message: string, type: AlertState['type'] = 'info') => {
+    setAlertDialog({ open: true, title, message, type })
   }, [])
 
-  // Listen for onboarding events
-  useEffect(() => {
-    const handleOnboardingCreate = () => {
-      setShowCreateDialog(true)
-    }
-
-    window.addEventListener('onboarding:create-collection', handleOnboardingCreate)
-    return () => {
-      window.removeEventListener('onboarding:create-collection', handleOnboardingCreate)
-    }
-  }, [])
-
-  // Listen for collection updates (e.g., when adding from community collections)
-  useEffect(() => {
-    const handleCollectionsUpdated = () => {
-      console.log('[CollectionsList] Received collectionsUpdated event, refreshing...')
-      fetchCollections()
-    }
-
-    window.addEventListener('collectionsUpdated', handleCollectionsUpdated)
-    return () => {
-      window.removeEventListener('collectionsUpdated', handleCollectionsUpdated)
-    }
-  }, [])
-
-  // Listen for storage changes to sync with sidebar drag-and-drop
-  useEffect(() => {
-    const handleStorageChange = (e: StorageEvent) => {
-      if (e.key?.startsWith('collectionOrder_')) {
-        // Trigger a re-sort by updating collections state
-        // This will cause the useEffect to re-run and apply the new order
-        setCollections(prev => [...prev])
-      }
-    }
-
-    // Also listen for custom events from sidebar (for same-tab updates)
-    const handleCustomStorageChange = () => {
-      setCollections(prev => [...prev])
-    }
-
-    window.addEventListener('storage', handleStorageChange)
-    window.addEventListener('collectionOrderChanged', handleCustomStorageChange as EventListener)
-
-    return () => {
-      window.removeEventListener('storage', handleStorageChange)
-      window.removeEventListener('collectionOrderChanged', handleCustomStorageChange as EventListener)
-    }
-  }, [])
-
-  useEffect(() => {
-    // Check for updates for all collections that come from recommended collections
-    // Run these checks in parallel after initial load to avoid blocking
-    if (collections.length > 0 && !loading) {
-      const collectionsToCheck = collections.filter(c => c.recommendedCollectionId)
-      if (collectionsToCheck.length > 0) {
-        // Run all update checks in parallel with a small delay to not block initial render
-        setTimeout(() => {
-          Promise.all(
-            collectionsToCheck.map(collection => checkForUpdates(collection.id))
-          ).catch(error => {
-            console.error('Error checking for collection updates:', error)
-          })
-        }, 500) // Small delay to let UI render first
-      }
-    }
-  }, [collections, loading]) // Check when collections change and after loading completes
-
-  const fetchCollections = async () => {
+  const fetchCollections = useCallback(async () => {
     try {
-      const res = await fetch('/api/collections', {
-        cache: 'no-store',
-        headers: { 'Cache-Control': 'no-cache' },
-      })
+      const res = await fetch('/api/collections', { cache: 'no-store' })
       if (res.ok) {
-        const data = await res.json()
-        console.log('Fetched collections:', data.length, 'collections')
-        setCollections(data)
-        setFilteredCollections(data)
+        setCollections(await res.json())
       } else {
-        const errorData = await res.json().catch(() => ({ error: 'Unknown error' }))
-        console.error('Error fetching collections:', res.status, errorData)
-        setAlertDialog({
-          open: true,
-          title: 'Error',
-          message: errorData.error || `Failed to fetch collections (${res.status})`,
-          type: 'error',
-        })
+        const errorData = await res.json().catch(() => ({}))
+        showAlert('Could not load your collections', errorData.error || `The server answered ${res.status}. Refresh the page to try again.`, 'error')
       }
-    } catch (error) {
-      console.error('Error fetching collections:', error)
-      setAlertDialog({
-        open: true,
-        title: 'Error',
-        message: 'Failed to fetch collections. Please refresh the page.',
-        type: 'error',
-      })
+    } catch {
+      showAlert('Could not load your collections', 'Check your connection and refresh the page.', 'error')
     } finally {
       setLoading(false)
     }
-  }
+  }, [showAlert])
 
-  // Perform search API call when query changes
+  const fetchSettings = useCallback(() => {
+    fetch('/api/user/profile')
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => data && setSpotlightCollectionId(data.spotlightCollectionId || null))
+      .catch(() => {})
+  }, [])
+
+  // Restore view preferences, then keep them
   useEffect(() => {
-    const performSearch = async () => {
-      if (debouncedSearchQuery.trim().length >= 2) {
-        setSearchLoading(true)
+    try {
+      const saved = JSON.parse(localStorage.getItem(PREFS_KEY) || '{}')
+      if (saved.sortBy && saved.sortBy in SORT_LABELS) setSortBy(saved.sortBy)
+      if (saved.viewMode === 'list' || saved.viewMode === 'grid') setViewMode(saved.viewMode)
+    } catch {}
+    setPrefsLoaded(true)
+  }, [])
+
+  useEffect(() => {
+    if (!prefsLoaded) return
+    try {
+      localStorage.setItem(PREFS_KEY, JSON.stringify({ sortBy, viewMode }))
+    } catch {}
+  }, [sortBy, viewMode, prefsLoaded])
+
+  // Initial load and app-wide events
+  useEffect(() => {
+    fetchCollections()
+    fetchSettings()
+
+    const onSettings = (event: Event) => {
+      const detail = (event as CustomEvent).detail
+      if (detail?.spotlightCollectionId !== undefined) setSpotlightCollectionId(detail.spotlightCollectionId)
+      else fetchSettings()
+    }
+    const onVisible = () => {
+      if (!document.hidden) fetchSettings()
+    }
+    const onCreate = () => setShowCreateDialog(true)
+    const onUpdated = () => fetchCollections()
+    const onOrder = () => setOrderVersion((v) => v + 1)
+    const onStorage = (e: StorageEvent) => {
+      if (e.key?.startsWith('collectionOrder_')) onOrder()
+    }
+
+    window.addEventListener('settings-updated', onSettings)
+    document.addEventListener('visibilitychange', onVisible)
+    window.addEventListener('onboarding:create-collection', onCreate)
+    window.addEventListener('collectionsUpdated', onUpdated)
+    window.addEventListener('collectionOrderChanged', onOrder)
+    window.addEventListener('storage', onStorage)
+    return () => {
+      window.removeEventListener('settings-updated', onSettings)
+      document.removeEventListener('visibilitychange', onVisible)
+      window.removeEventListener('onboarding:create-collection', onCreate)
+      window.removeEventListener('collectionsUpdated', onUpdated)
+      window.removeEventListener('collectionOrderChanged', onOrder)
+      window.removeEventListener('storage', onStorage)
+    }
+  }, [fetchCollections, fetchSettings])
+
+  // Check ready-made collections for updates once per collection, not on every re-render
+  useEffect(() => {
+    if (loading) return
+    const pending = collections.filter((c) => c.recommendedCollectionId && !checkedUpdatesRef.current.has(c.id))
+    if (pending.length === 0) return
+    const timer = setTimeout(() => {
+      pending.forEach(async (c) => {
+        checkedUpdatesRef.current.add(c.id)
         try {
-          const res = await fetch(`/api/search?q=${encodeURIComponent(debouncedSearchQuery)}&limit=20`)
-          if (res.ok) {
-            const data = await res.json()
-            setSearchResults(data)
-          }
-        } catch (error) {
-          console.error('Error performing search:', error)
-        } finally {
-          setSearchLoading(false)
-        }
-      } else {
-        setSearchResults(null)
-      }
-    }
+          const res = await fetch(`/api/collections/${c.id}/check-updates`)
+          if (!res.ok) return
+          const data = await res.json()
+          setUpdateStatuses((prev) => new Map(prev).set(c.id, { hasUpdate: data.hasUpdate, isCustomized: data.isCustomized }))
+        } catch {}
+      })
+    }, 500)
+    return () => clearTimeout(timer)
+  }, [collections, loading])
 
-    performSearch()
-  }, [debouncedSearchQuery])
-
+  // Item search across all collections
   useEffect(() => {
-    let filtered = [...collections] // Create a copy to avoid mutating the original
-
-    // Filter by search query (only if not using API search results)
-    if (searchQuery.trim() && (!debouncedSearchQuery || debouncedSearchQuery.length < 2)) {
-      const query = searchQuery.toLowerCase()
-      filtered = filtered.filter(collection => {
-        const nameMatch = collection.name.toLowerCase().includes(query)
-        const descriptionMatch = collection.description?.toLowerCase().includes(query)
-        const categoryMatch = collection.category?.toLowerCase().includes(query)
-        const folderMatch = collection.folder?.name.toLowerCase().includes(query)
-        const tagsMatch = parseTags(collection.tags).some(tag => tag.toLowerCase().includes(query))
-        return nameMatch || descriptionMatch || categoryMatch || folderMatch || tagsMatch
-      })
+    const q = debouncedSearch.trim()
+    if (q.length < 2) {
+      setSearchResults(null)
+      return
     }
-
-    // Filter by tags
-    if (selectedTags.length > 0) {
-      filtered = filtered.filter(collection => {
-        const collectionTags = parseTags(collection.tags)
-        return selectedTags.some(tag => collectionTags.includes(tag))
+    let cancelled = false
+    setSearchLoading(true)
+    fetch(`/api/search?q=${encodeURIComponent(q)}&limit=8`)
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (!cancelled) setSearchResults(data)
       })
+      .catch(() => {})
+      .finally(() => {
+        if (!cancelled) setSearchLoading(false)
+      })
+    return () => {
+      cancelled = true
     }
+  }, [debouncedSearch])
 
-    // Sort collections
-    filtered.sort((a, b) => {
-      switch (sortBy) {
-        case 'name-asc':
-          return a.name.localeCompare(b.name)
-        case 'name-desc':
-          return b.name.localeCompare(a.name)
-        case 'items-asc':
-          return (a._count.items || 0) - (b._count.items || 0)
-        case 'items-desc':
-          return (b._count.items || 0) - (a._count.items || 0)
-        case 'progress-asc':
-          return calculateProgress(a) - calculateProgress(b)
-        case 'progress-desc':
-          return calculateProgress(b) - calculateProgress(a)
-        case 'date-new':
-          const dateA = new Date(a.createdAt || 0).getTime()
-          const dateB = new Date(b.createdAt || 0).getTime()
-          return dateB - dateA
-        case 'date-old':
-          const dateAOld = new Date(a.createdAt || 0).getTime()
-          const dateBOld = new Date(b.createdAt || 0).getTime()
-          return dateAOld - dateBOld
-        default:
-          return 0
+  // Close the page menus on outside press or Escape
+  useEffect(() => {
+    if (!showSortMenu && !showExportMenu) return
+    const onPress = (event: MouseEvent | TouchEvent) => {
+      const target = event.target as Node
+      if (showSortMenu && sortMenuRef.current && !sortMenuRef.current.contains(target)) setShowSortMenu(false)
+      if (showExportMenu && exportMenuRef.current && !exportMenuRef.current.contains(target)) setShowExportMenu(false)
+    }
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setShowSortMenu(false)
+        setShowExportMenu(false)
       }
+    }
+    document.addEventListener('mousedown', onPress)
+    document.addEventListener('touchstart', onPress)
+    document.addEventListener('keydown', onKey)
+    return () => {
+      document.removeEventListener('mousedown', onPress)
+      document.removeEventListener('touchstart', onPress)
+      document.removeEventListener('keydown', onKey)
+    }
+  }, [showSortMenu, showExportMenu])
+
+  const totals = useMemo(() => {
+    const items = collections.reduce((n, c) => n + (c._count?.items || 0), 0)
+    const owned = collections.reduce((n, c) => n + ownedOf(c), 0)
+    return { items, owned, percent: items ? Math.round((owned / items) * 100) : 0 }
+  }, [collections])
+
+  const statusCounts = useMemo(() => {
+    const counts = { all: collections.length, progress: 0, complete: 0, new: 0 }
+    collections.forEach((c) => {
+      if (progressOf(c) === 100 && c._count.items > 0) counts.complete++
+      else if (ownedOf(c) === 0) counts.new++
+      else counts.progress++
+    })
+    return counts
+  }, [collections])
+
+  const folders = useMemo(() => {
+    const map = new Map<string, string>()
+    collections.forEach((c) => {
+      if (c.folder) map.set(c.folder.id, c.folder.name)
+    })
+    return Array.from(map, ([id, name]) => ({ id, name })).sort((a, b) => a.name.localeCompare(b.name))
+  }, [collections])
+
+  const visible = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase()
+    const list = collections.filter((c) => {
+      if (q) {
+        const hay = [c.name, c.description, c.category, c.folder?.name, ...parseTags(c.tags)].join(' ').toLowerCase()
+        if (!hay.includes(q)) return false
+      }
+      if (selectedTags.length && !parseTags(c.tags).some((t) => selectedTags.includes(t))) return false
+      if (folderFilter === 'none' && c.folderId) return false
+      if (folderFilter !== 'all' && folderFilter !== 'none' && c.folderId !== folderFilter) return false
+      const complete = progressOf(c) === 100 && c._count.items > 0
+      if (statusFilter === 'complete' && !complete) return false
+      if (statusFilter === 'new' && (complete || ownedOf(c) !== 0)) return false
+      if (statusFilter === 'progress' && (complete || ownedOf(c) === 0)) return false
+      return true
     })
 
-    // If sortBy is 'name-asc' (default), also respect sidebar order from localStorage
-    if (sortBy === 'name-asc') {
-      const savedOrder = typeof window !== 'undefined' 
-        ? localStorage.getItem('collectionOrder_noFolder') 
-        : null
-      
-      if (savedOrder) {
+    const time = (s?: string) => new Date(s || 0).getTime()
+    switch (sortBy) {
+      case 'recent':
+        list.sort((a, b) => time(b.updatedAt) - time(a.updatedAt))
+        break
+      case 'name-asc':
+        list.sort((a, b) => a.name.localeCompare(b.name))
+        break
+      case 'progress-desc':
+        list.sort((a, b) => progressOf(b) - progressOf(a))
+        break
+      case 'progress-asc':
+        list.sort((a, b) => progressOf(a) - progressOf(b))
+        break
+      case 'items-desc':
+        list.sort((a, b) => b._count.items - a._count.items)
+        break
+      case 'date-new':
+        list.sort((a, b) => time(b.createdAt) - time(a.createdAt))
+        break
+      case 'custom': {
+        // The order the user dragged in the sidebar, then everything else by name
+        let order: string[] = []
         try {
-          const order = JSON.parse(savedOrder) as string[]
-          const ordered = order
-            .map(id => filtered.find(c => c.id === id))
-            .filter(Boolean) as Collection[]
-          const unordered = filtered.filter(c => !order.includes(c.id))
-          filtered = [...ordered, ...unordered]
-        } catch {
-          // If parsing fails, keep current sort
-        }
-      }
-    }
-
-    setFilteredCollections(filtered)
-  }, [searchQuery, selectedTags, collections, sortBy])
-
-  useEffect(() => {
-    if (!showSortMenu) return
-
-    const handleOutsidePress = (event: MouseEvent | TouchEvent) => {
-      if (sortMenuRef.current && !sortMenuRef.current.contains(event.target as Node)) {
-        setShowSortMenu(false)
-      }
-    }
-
-    document.addEventListener('mousedown', handleOutsidePress)
-    document.addEventListener('touchstart', handleOutsidePress)
-
-    return () => {
-      document.removeEventListener('mousedown', handleOutsidePress)
-      document.removeEventListener('touchstart', handleOutsidePress)
-    }
-  }, [showSortMenu])
-
-  const checkForUpdates = async (collectionId: string) => {
-    try {
-      const res = await fetch(`/api/collections/${collectionId}/check-updates`)
-      if (res.ok) {
-        const data = await res.json()
-        console.log('Update check result for', collectionId, ':', data)
-        setUpdateStatuses(prev => {
-          const newMap = new Map(prev)
-          newMap.set(collectionId, {
-            hasUpdate: data.hasUpdate,
-            isCustomized: data.isCustomized,
-          })
-          return newMap
+          order = JSON.parse(localStorage.getItem('collectionOrder_noFolder') || '[]')
+        } catch {}
+        const rank = new Map(order.map((id, i) => [id, i]))
+        list.sort((a, b) => {
+          const ra = rank.get(a.id)
+          const rb = rank.get(b.id)
+          if (ra !== undefined && rb !== undefined) return ra - rb
+          if (ra !== undefined) return -1
+          if (rb !== undefined) return 1
+          return a.name.localeCompare(b.name)
         })
-      } else {
-        console.error('Failed to check updates:', res.status, await res.text())
+        break
       }
-    } catch (error) {
-      console.error('Error checking for updates:', error)
+    }
+    return list
+    // orderVersion re-runs the sort when the sidebar order changes
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [collections, searchQuery, selectedTags, folderFilter, statusFilter, sortBy, orderVersion])
+
+  const spotlight = spotlightCollectionId ? collections.find((c) => c.id === spotlightCollectionId) : undefined
+  const filtersActive = Boolean(searchQuery.trim() || selectedTags.length || folderFilter !== 'all' || statusFilter !== 'all')
+  const gridCollections = spotlight && !filtersActive ? visible.filter((c) => c.id !== spotlight.id) : visible
+
+  const clearFilters = () => {
+    setSearchQuery('')
+    setSelectedTags([])
+    setFolderFilter('all')
+    setStatusFilter('all')
+  }
+
+  const runAction = async (request: () => Promise<Response>, success: string, failure: string) => {
+    try {
+      const res = await request()
+      if (res.ok) {
+        await fetchCollections()
+        window.dispatchEvent(new CustomEvent('collectionsUpdated'))
+        showAlert('Done', success, 'success')
+      } else {
+        const error = await res.json().catch(() => ({}))
+        await fetchCollections()
+        showAlert('That did not work', error.error || failure, 'error')
+      }
+    } catch {
+      showAlert('That did not work', failure, 'error')
     }
   }
 
-  const handleSync = (collectionId: string) => {
-    const status = updateStatuses.get(collectionId)
-    if (status) {
-      setSyncCollectionId(collectionId)
-      setSyncCollectionData(status)
-      setShowSyncDialog(true)
-    }
-  }
+  const confirm = (title: string, message: string, confirmText: string, type: AlertState['type'], onConfirm: () => void) =>
+    setAlertDialog({ open: true, title, message, type, showCancel: true, confirmText, cancelText: 'Cancel', onConfirm })
+
+  const handleDelete = (c: Collection) =>
+    confirm(
+      'Delete this collection?',
+      `“${c.name}” and its ${c._count.items.toLocaleString()} items will be deleted. You cannot undo this.`,
+      'Delete collection',
+      'warning',
+      () => {
+        setCollections((prev) => prev.filter((x) => x.id !== c.id))
+        runAction(() => fetch(`/api/collections/${c.id}`, { method: 'DELETE' }), 'The collection was deleted.', 'The collection could not be deleted.')
+      }
+    )
+
+  const handleShare = (c: Collection) =>
+    c.sharedToCommunityId
+      ? confirm('Remove from Community?', 'Other collectors will no longer see this list.', 'Remove', 'warning', () =>
+          runAction(
+            () => fetch(`/api/collections/${c.id}/unshare-from-community`, { method: 'DELETE' }),
+            'Removed from Community.',
+            'It could not be removed from Community.'
+          )
+        )
+      : confirm(
+          'Share with the Community?',
+          'Other collectors can see this list and add it to their own account. What you own stays private.',
+          'Share',
+          'info',
+          () =>
+            runAction(() => fetch(`/api/collections/${c.id}/share-to-community`, { method: 'POST' }), 'Shared with the Community.', 'It could not be shared.')
+        )
 
   const handleSyncConfirm = async (preserveCustomizations: boolean) => {
     if (!syncCollectionId) return
-
-    setSyncingCollection(syncCollectionId)
+    setSyncing(true)
     try {
       const res = await fetch(`/api/collections/${syncCollectionId}/sync`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ preserveCustomizations }),
       })
-
       if (res.ok) {
-        setShowSyncDialog(false)
+        setUpdateStatuses((prev) => new Map(prev).set(syncCollectionId, { hasUpdate: false, isCustomized: preserveCustomizations }))
         setSyncCollectionId(null)
-        setSyncCollectionData(null)
-        fetchCollections()
-        setAlertDialog({
-          open: true,
-          title: 'Success',
-          message: 'Collection synced successfully!',
-          type: 'success',
-        })
+        await fetchCollections()
+        showAlert('Updated', 'The collection now matches the latest ready-made list.', 'success')
       } else {
-        const error = await res.json()
-        setAlertDialog({
-          open: true,
-          title: 'Error',
-          message: error.error || 'Failed to sync collection',
-          type: 'error',
-        })
+        const error = await res.json().catch(() => ({}))
+        showAlert('Update failed', error.error || 'The collection could not be updated.', 'error')
       }
-    } catch (error) {
-      console.error('Error syncing collection:', error)
-      setAlertDialog({
-        open: true,
-        title: 'Error',
-        message: 'Failed to sync collection',
-        type: 'error',
-      })
+    } catch {
+      showAlert('Update failed', 'The collection could not be updated.', 'error')
     } finally {
-      setSyncingCollection(null)
+      setSyncing(false)
     }
   }
 
-  const handleDelete = async (id: string) => {
-    setAlertDialog({
-      open: true,
-      title: 'Delete Collection',
-      message: 'Are you sure you want to delete this collection? This action cannot be undone.',
-      type: 'warning',
-      showCancel: true,
-      confirmText: 'Delete',
-      cancelText: 'Cancel',
-      onConfirm: async () => {
-        try {
-          const res = await fetch(`/api/collections/${id}`, {
-            method: 'DELETE',
-            cache: 'no-store',
-            headers: {
-              'Cache-Control': 'no-cache',
-            },
-          })
-          if (res.ok) {
-            // Immediately remove from local state for instant feedback
-            setCollections(prev => prev.filter(c => c.id !== id))
-            setFilteredCollections(prev => prev.filter(c => c.id !== id))
-            
-            // Dispatch event to notify Sidebar to refresh
-            window.dispatchEvent(new CustomEvent('collectionsUpdated'))
-            
-            // Refresh from server in background (non-blocking) to ensure consistency
-            // Since cache is invalidated, this will fetch fresh data
-            // We do this asynchronously to not block the UI update
-            setTimeout(() => {
-              fetchCollections()
-            }, 100)
-            
-            setAlertDialog({
-              open: true,
-              title: 'Success',
-              message: 'Collection deleted successfully.',
-              type: 'success',
-            })
-          } else {
-            const error = await res.json()
-            setAlertDialog({
-              open: true,
-              title: 'Error',
-              message: error.error || 'Failed to delete collection',
-              type: 'error',
-            })
-          }
-        } catch (error) {
-          console.error('Error deleting collection:', error)
-          setAlertDialog({
-            open: true,
-            title: 'Error',
-            message: 'Failed to delete collection. Please try again.',
-            type: 'error',
-          })
-        }
-      },
-    })
-  }
-
-  const calculateProgress = (collection: Collection) => {
-    if (collection._count.items === 0) return 0
-    // Use ownedCount from API (calculated efficiently via groupBy query)
-    // Fallback to items array only if ownedCount is not provided (shouldn't happen)
-    const owned = collection.ownedCount !== undefined && collection.ownedCount !== null
-      ? collection.ownedCount 
-      : (collection.items?.filter(item => item.isOwned).length || 0)
-    return Math.round((owned / collection._count.items) * 100)
-  }
+  const menuFor = (c: Collection): MenuEntry[] => [
+    ...(updateStatuses.get(c.id)?.hasUpdate ? [{ label: 'Get the latest version', icon: RefreshCw, onClick: () => setSyncCollectionId(c.id) }] : []),
+    { label: 'Edit details', icon: Edit, onClick: () => setEditingCollection(c) },
+    c.sharedToCommunityId
+      ? { label: 'Remove from Community', icon: UserX, onClick: () => handleShare(c) }
+      : { label: 'Share with Community', icon: Users, onClick: () => handleShare(c) },
+    { label: 'Delete', icon: Trash2, onClick: () => handleDelete(c), danger: true },
+  ]
 
   if (loading) {
     return (
-      <div>
-        {/* Search and Filter Skeleton */}
-        <div className="mb-8 space-y-4">
-          <div className="flex gap-3">
-            <div className="flex-1 h-10 bg-[var(--bg-tertiary)] rounded-md animate-pulse"></div>
-            <div className="w-24 h-10 bg-[var(--bg-tertiary)] rounded-md animate-pulse"></div>
-            <div className="w-32 h-10 bg-[var(--bg-tertiary)] rounded-md animate-pulse"></div>
-          </div>
-        </div>
-
-        {/* Collection Cards Skeleton */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
-          {[...Array(6)].map((_, i) => (
-            <CollectionCardSkeleton key={i} />
-          ))}
+      <div aria-busy="true">
+        <div className="mb-9 h-12 w-72 animate-pulse rounded-xl bg-[var(--bg-secondary)]" />
+        <div className="mb-7 h-24 animate-pulse rounded-3xl bg-[var(--bg-secondary)]" />
+        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
+          <TileSkeletons count={8} className="h-[330px] rounded-3xl" />
         </div>
       </div>
     )
   }
 
-  const toggleTag = (tag: string) => {
-    if (selectedTags.includes(tag)) {
-      setSelectedTags(selectedTags.filter(t => t !== tag))
-    } else {
-      setSelectedTags([...selectedTags, tag])
-    }
-  }
+  const itemHits = searchResults?.items ?? []
 
   return (
     <div>
-      <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-4 mb-6 sm:mb-8">
-        <div>
-          <h1 className="text-[34px] sm:text-[44px] font-extrabold leading-[1.02] tracking-[-0.03em] text-[var(--text-primary)]">Your collections</h1>
-          {collections.length > 0 && (
-            <p className="mt-1.5 text-[var(--text-secondary)]">
-              {collections.length} {collections.length === 1 ? 'collection' : 'collections'}, {collections.reduce((n, c) => n + (c._count?.items || 0), 0).toLocaleString()} items
-            </p>
-          )}
-        </div>
-        <Button 
-          onClick={() => setShowCreateDialog(true)}
-          className="accent-button min-h-[44px] w-full rounded-full px-5 font-semibold smooth-transition sm:w-auto"
-        >
-          <Plus className="mr-2 h-4 w-4" />
-          <span className="hidden sm:inline">New Collection</span>
-          <span className="sm:hidden">New</span>
-        </Button>
-      </div>
-
-      {/* Search and Filter */}
-      <div className="mb-8 space-y-4">
-        <div className="relative" ref={searchRef}>
-          <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-5 w-5 text-[var(--text-muted)]" />
-          <Input
-            type="text"
-            placeholder="Search collections, items, tags, and more..."
-            value={searchQuery}
-            onChange={(e) => {
-              setSearchQuery(e.target.value)
-              if (e.target.value.length >= 2) {
-                setShowSearchResults(true)
-              }
-            }}
-            onFocus={() => {
-              if (searchQuery.length >= 2 && searchResults) {
-                setShowSearchResults(true)
-              }
-            }}
-            className="h-11 rounded-full border-transparent bg-[var(--bg-secondary)] pl-10 text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--border-hover)] smooth-transition"
-          />
-          {searchQuery && (
-            <button
-              onClick={() => {
-                setSearchQuery('')
-                setSearchResults(null)
-                setShowSearchResults(false)
-              }}
-              className="absolute right-3 top-1/2 transform -translate-y-1/2 text-[var(--text-muted)] hover:text-[var(--text-primary)] smooth-transition p-1 min-h-[32px] min-w-[32px] flex items-center justify-center"
-            >
-              <X className="h-4 w-4" />
+      <PageHeader
+        title="Your collections"
+        description={
+          collections.length > 0 ? (
+            <>
+              {collections.length} {collections.length === 1 ? 'collection' : 'collections'} with {totals.items.toLocaleString()} items.
+            </>
+          ) : undefined
+        }
+        actions={
+          <>
+            <button type="button" onClick={() => setShowImportDialog(true)} className={btn.icon} aria-label="Import collections" title="Import">
+              <Upload className="h-4 w-4" />
             </button>
-          )}
-          
-          {/* Search Results Dropdown */}
-          {showSearchResults && searchQuery.length >= 2 && (
-            <div className="absolute top-full left-0 right-0 mt-2 bg-[var(--bg-secondary)] border border-[var(--border-color)] rounded-lg shadow-xl z-50 max-h-96 overflow-y-auto">
-              {searchLoading ? (
-                <div className="p-4 text-center text-[var(--text-secondary)]">Searching...</div>
-              ) : searchResults ? (
-                <>
-                  {searchResults.collections.length > 0 && (
-                    <div className="p-2">
-                      <div className="text-xs text-[var(--text-muted)] px-3 py-2 font-medium">Collections</div>
-                      {searchResults.collections.map((collection: any) => (
-                        <button
-                          key={collection.id}
-                          onClick={() => {
-                            router.push(`/collections/${collection.id}`)
-                            setShowSearchResults(false)
-                            setSearchQuery('')
-                          }}
-                          className="w-full text-left px-3 py-3 min-h-[44px] hover:bg-[var(--bg-tertiary)] smooth-transition flex items-center gap-2"
-                        >
-                          <BookOpen className="h-4 w-4 text-[var(--text-muted)]" />
-                          <div className="flex-1">
-                            <div className="text-sm text-[var(--text-primary)]">{collection.name}</div>
-                            {collection.description && (
-                              <div className="text-xs text-[var(--text-muted)] truncate">{collection.description}</div>
-                            )}
-                          </div>
-                        </button>
-                      ))}
-                    </div>
-                  )}
-                  {searchResults.items.length > 0 && (
-                    <div className="p-2 border-t border-[var(--border-color)]">
-                      <div className="text-xs text-[var(--text-muted)] px-3 py-2 font-medium">Items</div>
-                      {searchResults.items.map((item: any) => (
-                        <button
-                          key={item.id}
-                          onClick={() => {
-                            router.push(`/collections/${item.collectionId}`)
-                            setShowSearchResults(false)
-                            setSearchQuery('')
-                          }}
-                          className="w-full text-left px-3 py-3 min-h-[44px] hover:bg-[var(--bg-tertiary)] smooth-transition flex items-center gap-2"
-                        >
-                          <Package className="h-4 w-4 text-[var(--text-muted)]" />
-                          <div className="flex-1">
-                            <div className="text-sm text-[var(--text-primary)]">
-                              {item.number && `#${item.number} - `}
-                              {item.name}
-                            </div>
-                            <div className="text-xs text-[var(--text-muted)]">{item.collectionName}</div>
-                          </div>
-                        </button>
-                      ))}
-                    </div>
-                  )}
-                  {searchResults.communityCollections.length > 0 && (
-                    <div className="p-2 border-t border-[var(--border-color)]">
-                      <div className="text-xs text-[var(--text-muted)] px-3 py-2 font-medium">Community Collections</div>
-                      {searchResults.communityCollections.map((collection: any) => (
-                        <button
-                          key={collection.id}
-                          onClick={() => {
-                            router.push(`/community`)
-                            setShowSearchResults(false)
-                            setSearchQuery('')
-                          }}
-                          className="w-full text-left px-3 py-3 min-h-[44px] hover:bg-[var(--bg-tertiary)] smooth-transition flex items-center gap-2"
-                        >
-                          <Users className="h-4 w-4 text-[var(--text-muted)]" />
-                          <div className="flex-1">
-                            <div className="text-sm text-[var(--text-primary)]">{collection.name}</div>
-                            {collection.description && (
-                              <div className="text-xs text-[var(--text-muted)] truncate">{collection.description}</div>
-                            )}
-                          </div>
-                        </button>
-                      ))}
-                    </div>
-                  )}
-                  {searchResults.collections.length === 0 && 
-                   searchResults.items.length === 0 && 
-                   searchResults.communityCollections.length === 0 && (
-                    <div className="p-4 text-center text-[var(--text-secondary)]">No results found</div>
-                  )}
-                </>
-              ) : null}
-            </div>
-          )}
-        </div>
-      </div>
-
-      {collections.length > 0 && filteredCollections.length > 0 && (
-        <div className="mb-6 space-y-3">
-          {/* Desktop: All buttons on one line, Filter/Sort on right */}
-          {/* Mobile: Filter/Sort on one line, Import/Export below */}
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-            {/* Left side: Import and Export buttons (desktop) */}
-            <div className="hidden sm:flex gap-2 items-center order-2">
-              <div className="relative">
-                <Button
-                  variant="outline"
-                  onClick={() => setShowExportMenu(!showExportMenu)}
-                  className="border-[var(--border-hover)] text-[var(--text-primary)] hover:bg-[var(--bg-tertiary)] smooth-transition rounded-full"
-                >
-                  <Download className="h-4 w-4" />
-                  <span className="ml-2">Export</span>
-                  <ChevronDown className="ml-2 h-4 w-4" />
-                </Button>
-              {showExportMenu && (
-                <>
-                  <div 
-                    className="fixed inset-0 z-10" 
-                    onClick={() => setShowExportMenu(false)}
-                  />
-                  <div className="absolute right-0 top-full mt-2 w-48 bg-[var(--bg-secondary)] border border-[var(--border-color)] rounded-lg shadow-lg z-20 overflow-hidden">
-                    <button
-                      onClick={() => {
-                        window.open('/api/collections/export?format=json', '_blank')
-                        setShowExportMenu(false)
-                      }}
-                      className="w-full px-4 py-3 min-h-[44px] text-left text-sm text-[var(--text-primary)] hover:bg-[var(--bg-tertiary)] smooth-transition flex items-center gap-2"
-                    >
-                      <Download className="h-4 w-4" />
-                      Export All as JSON
-                    </button>
-                    <button
-                      onClick={() => {
-                        window.open('/api/collections/export?format=csv', '_blank')
-                        setShowExportMenu(false)
-                      }}
-                      className="w-full px-4 py-2 text-left text-sm text-[var(--text-primary)] hover:bg-[var(--bg-tertiary)] smooth-transition flex items-center gap-2 border-t border-[var(--border-color)]"
-                    >
-                      <Download className="h-4 w-4" />
-                      Export All as CSV
-                    </button>
-                  </div>
-                </>
-              )}
-              </div>
-              <Button
-                variant="outline"
-                onClick={() => setShowImportDialog(true)}
-                className="border-[var(--border-hover)] text-[var(--text-primary)] hover:bg-[var(--bg-tertiary)] smooth-transition rounded-full"
+            <div className="relative" ref={exportMenuRef}>
+              <button
+                type="button"
+                onClick={() => setShowExportMenu((v) => !v)}
+                className={btn.icon}
+                aria-label="Export all collections"
+                aria-expanded={showExportMenu}
+                title="Export"
+                disabled={collections.length === 0}
               >
-                <Upload className="h-4 w-4" />
-                <span className="ml-2">Import</span>
-              </Button>
-            </div>
-
-            {/* Right side: Filter and Sort buttons */}
-            <div className="flex items-center gap-2 flex-wrap order-1 sm:order-3">
-              <TagSelector
-                selectedTags={selectedTags}
-                onChange={setSelectedTags}
-                label="Filter by tags"
-                allowCustom={false}
-                compact={true}
-              />
-              <div className="relative" ref={sortMenuRef}>
-                <Button
-                  variant="outline"
-                  onClick={() => setShowSortMenu(!showSortMenu)}
-                  className="border-[var(--border-hover)] text-[var(--text-primary)] hover:bg-[var(--bg-tertiary)] smooth-transition rounded-full"
-                >
-                  <ArrowUpDown className="mr-2 h-4 w-4" />
-                  Sort
-                </Button>
-              {showSortMenu && (
-                  <div className="absolute right-0 sm:right-0 left-auto sm:left-auto top-full mt-2 w-48 max-w-[calc(100vw-2rem)] bg-[var(--bg-secondary)] border border-[var(--border-color)] rounded-lg shadow-lg z-50 overflow-hidden">
-                    <div className="px-3 py-2 text-xs font-semibold text-[var(--text-secondary)] uppercase border-b border-[var(--border-color)]">
-                      Sort by
-                    </div>
-                    <button
-                      onClick={() => { setSortBy('name-asc'); setShowSortMenu(false); }}
-                      className={`w-full px-4 py-2 text-left text-sm text-[var(--text-primary)] hover:bg-[var(--bg-tertiary)] smooth-transition ${sortBy === 'name-asc' ? 'bg-[var(--bg-tertiary)]' : ''}`}
-                    >
-                      Name (A-Z)
-                    </button>
-                    <button
-                      onClick={() => { setSortBy('name-desc'); setShowSortMenu(false); }}
-                      className={`w-full px-4 py-2 text-left text-sm text-[var(--text-primary)] hover:bg-[var(--bg-tertiary)] smooth-transition ${sortBy === 'name-desc' ? 'bg-[var(--bg-tertiary)]' : ''}`}
-                    >
-                      Name (Z-A)
-                    </button>
-                    <button
-                      onClick={() => { setSortBy('items-desc'); setShowSortMenu(false); }}
-                      className={`w-full px-4 py-2 text-left text-sm text-[var(--text-primary)] hover:bg-[var(--bg-tertiary)] smooth-transition border-t border-[var(--border-color)] ${sortBy === 'items-desc' ? 'bg-[var(--bg-tertiary)]' : ''}`}
-                    >
-                      Most Items
-                    </button>
-                    <button
-                      onClick={() => { setSortBy('items-asc'); setShowSortMenu(false); }}
-                      className={`w-full px-4 py-2 text-left text-sm text-[var(--text-primary)] hover:bg-[var(--bg-tertiary)] smooth-transition ${sortBy === 'items-asc' ? 'bg-[var(--bg-tertiary)]' : ''}`}
-                    >
-                      Fewest Items
-                    </button>
-                    <button
-                      onClick={() => { setSortBy('progress-desc'); setShowSortMenu(false); }}
-                      className={`w-full px-4 py-2 text-left text-sm text-[var(--text-primary)] hover:bg-[var(--bg-tertiary)] smooth-transition border-t border-[var(--border-color)] ${sortBy === 'progress-desc' ? 'bg-[var(--bg-tertiary)]' : ''}`}
-                    >
-                      Highest Progress
-                    </button>
-                    <button
-                      onClick={() => { setSortBy('progress-asc'); setShowSortMenu(false); }}
-                      className={`w-full px-4 py-2 text-left text-sm text-[var(--text-primary)] hover:bg-[var(--bg-tertiary)] smooth-transition ${sortBy === 'progress-asc' ? 'bg-[var(--bg-tertiary)]' : ''}`}
-                    >
-                      Lowest Progress
-                    </button>
-                    <button
-                      onClick={() => { setSortBy('date-new'); setShowSortMenu(false); }}
-                      className={`w-full px-4 py-2 text-left text-sm text-[var(--text-primary)] hover:bg-[var(--bg-tertiary)] smooth-transition border-t border-[var(--border-color)] ${sortBy === 'date-new' ? 'bg-[var(--bg-tertiary)]' : ''}`}
-                    >
-                      Newest First
-                    </button>
-                    <button
-                      onClick={() => { setSortBy('date-old'); setShowSortMenu(false); }}
-                      className={`w-full px-4 py-2 text-left text-sm text-[var(--text-primary)] hover:bg-[var(--bg-tertiary)] smooth-transition ${sortBy === 'date-old' ? 'bg-[var(--bg-tertiary)]' : ''}`}
-                    >
-                      Oldest First
-                    </button>
-                  </div>
-              )}
-              </div>
-              {(searchQuery || selectedTags.length > 0) && (
-                <div className="text-sm text-[var(--text-muted)] whitespace-nowrap ml-auto sm:ml-0">
-                  Showing {filteredCollections.length} of {collections.length} collections
-                </div>
-              )}
-            </div>
-            
-            {/* Mobile: Import and Export buttons below */}
-            <div className="flex gap-2 items-center sm:hidden order-2">
-              <div className="relative">
-                <Button
-                  variant="outline"
-                  onClick={() => setShowExportMenu(!showExportMenu)}
-                  className="border-[var(--border-hover)] text-[var(--text-primary)] hover:bg-[var(--bg-tertiary)] smooth-transition rounded-full"
-                >
-                  <Download className="h-4 w-4" />
-                </Button>
+                <Download className="h-4 w-4" />
+              </button>
               {showExportMenu && (
-                <>
-                  <div 
-                    className="fixed inset-0 z-10" 
-                    onClick={() => setShowExportMenu(false)}
-                  />
-                  <div className="absolute right-0 top-full mt-2 w-48 bg-[var(--bg-secondary)] border border-[var(--border-color)] rounded-lg shadow-lg z-20 overflow-hidden">
-                    <button
-                      onClick={() => {
-                        window.open('/api/collections/export?format=json', '_blank')
-                        setShowExportMenu(false)
-                      }}
-                      className="w-full px-4 py-3 min-h-[44px] text-left text-sm text-[var(--text-primary)] hover:bg-[var(--bg-tertiary)] smooth-transition flex items-center gap-2"
-                    >
-                      <Download className="h-4 w-4" />
-                      Export All as JSON
-                    </button>
-                    <button
-                      onClick={() => {
-                        window.open('/api/collections/export?format=csv', '_blank')
-                        setShowExportMenu(false)
-                      }}
-                      className="w-full px-4 py-2 text-left text-sm text-[var(--text-primary)] hover:bg-[var(--bg-tertiary)] smooth-transition flex items-center gap-2 border-t border-[var(--border-color)]"
-                    >
-                      <Download className="h-4 w-4" />
-                      Export All as CSV
-                    </button>
-                  </div>
-                </>
+                <Menu className="right-0 w-60">
+                  <MenuItem
+                    onClick={() => {
+                      window.open('/api/collections/export?format=csv', '_blank')
+                      setShowExportMenu(false)
+                    }}
+                  >
+                    Export everything as CSV
+                  </MenuItem>
+                  <MenuItem
+                    onClick={() => {
+                      window.open('/api/collections/export?format=json', '_blank')
+                      setShowExportMenu(false)
+                    }}
+                  >
+                    Export everything as JSON
+                  </MenuItem>
+                </Menu>
               )}
-              </div>
-              <Button
-                variant="outline"
-                onClick={() => setShowImportDialog(true)}
-                className="border-[var(--border-hover)] text-[var(--text-primary)] hover:bg-[var(--bg-tertiary)] smooth-transition rounded-full"
-              >
-                <Upload className="h-4 w-4" />
-              </Button>
             </div>
-          </div>
-        </div>
-      )}
+            <button type="button" onClick={() => setShowCreateDialog(true)} className={btn.primary}>
+              <Plus className="h-4 w-4" />
+              New collection
+            </button>
+          </>
+        }
+      />
 
       {collections.length === 0 ? (
-        <Card className="bg-[var(--bg-secondary)] border-[var(--border-color)]">
-          <CardContent className="py-16 text-center">
-            <LogoIcon width={64} height={64} className="mx-auto h-16 w-16 mb-6" />
-            <h3 className="text-xl font-semibold text-[var(--text-primary)] mb-3">
-              Your trove is empty
-            </h3>
-            <p className="text-[var(--text-secondary)] mb-6 max-w-md mx-auto">
-              Start building your trove by creating your first collection! You can create a custom collection or browse recommended collections to get started.
-            </p>
-            <div className="flex flex-col sm:flex-row gap-3 justify-center">
-              <Button 
-                onClick={() => setShowCreateDialog(true)}
-                className="accent-button text-white smooth-transition"
-              >
-                <Plus className="mr-2 h-4 w-4" />
-                Create Collection
-              </Button>
-              <Button
-                variant="outline"
-                onClick={() => router.push('/recommended')}
-                className="border-[var(--border-hover)] text-[var(--text-primary)] hover:bg-[var(--bg-tertiary)] smooth-transition"
-              >
-                <Star className="mr-2 h-4 w-4" />
-                Browse Recommended
-              </Button>
-            </div>
-          </CardContent>
-        </Card>
-      ) : filteredCollections.length === 0 ? (
-        <Card className="bg-[var(--bg-secondary)] border-[var(--border-color)]">
-          <CardContent className="py-16 text-center">
-            <Search className="mx-auto h-16 w-16 text-[var(--text-muted)] mb-6" />
-            <h3 className="text-xl font-semibold text-[var(--text-primary)] mb-3">
-              No collections found
-            </h3>
-            <p className="text-[var(--text-secondary)] mb-6">
-              Try adjusting your search or filter criteria
-            </p>
-            <Button
-              onClick={() => {
-                setSearchQuery('')
-                setSelectedTags([])
-              }}
-              variant="outline"
-              className="border-[var(--border-hover)] text-[var(--text-primary)] hover:bg-[var(--bg-tertiary)] smooth-transition"
-            >
-              Clear filters
-            </Button>
-          </CardContent>
-        </Card>
+        <EmptyState
+          icon={<Package className="h-6 w-6" />}
+          title="Start your first collection"
+          actions={
+            <>
+              <button type="button" onClick={() => setShowCreateDialog(true)} className={btn.primary}>
+                <Plus className="h-4 w-4" />
+                New collection
+              </button>
+              <Link href="/recommended" className={btn.ghost}>
+                <ListChecks className="h-4 w-4" />
+                Pick a ready-made list
+              </Link>
+            </>
+          }
+        >
+          Build one from scratch, or pick a ready-made list with every issue, card or volume already filled in.
+        </EmptyState>
       ) : (
         <>
-          {/* Spotlight Collection - Only show if explicitly enabled */}
-          {spotlightCollectionId && (() => {
-            const spotlightCollection = filteredCollections.find(c => c.id === spotlightCollectionId)
-            
-            if (!spotlightCollection || filteredCollections.length === 0) return null
-            
-            const progress = calculateProgress(spotlightCollection)
-            const isComplete = progress === 100 && enableGoldenAccents
-            
-            return (
-              <div className="mb-4 sm:mb-6">
-                <Card
-                  className={`rounded-2xl border-transparent bg-[var(--bg-secondary)] hover:bg-[var(--bg-tertiary)] cursor-pointer overflow-hidden smooth-transition group animate-fade-up ${
-                    isComplete && enableGoldenAccents ? 'border-[var(--gold-color)]/30 hover:border-[var(--gold-color)]/50' : ''
-                  }`}
-                  onClick={() => router.push(`/collections/${spotlightCollection.id}`)}
-                >
-                  {spotlightCollection.coverImage && (
-                    <div className={`relative ${isComplete && enableGoldenAccents ? 'ring-2 ring-[var(--gold-color)]/30' : ''}`}>
-                      <CollectionCoverImage
-                        src={spotlightCollection.coverImage}
-                        alt={spotlightCollection.name}
-                        coverImageFit={spotlightCollection.coverImageFit}
-                        imageClassName={`group-hover:scale-105 smooth-transition ${isComplete && enableGoldenAccents ? 'group-hover:brightness-110' : ''}`}
-                        unoptimized={
-                          spotlightCollection.coverImage.startsWith('/ltbcover/') ||
-                          spotlightCollection.coverImage.includes('localhost') ||
-                          spotlightCollection.coverImage.includes('tcgdx') ||
-                          spotlightCollection.coverImage.includes('tcgdex') ||
-                          spotlightCollection.coverImage.toLowerCase().includes('ygoprodeck') ||
-                          spotlightCollection.coverImage.toLowerCase().includes('images.ygoprodeck.com')
-                        }
-                      />
-                      <div className="absolute top-3 left-3 z-20 flex items-center gap-2 bg-[var(--bg-secondary)]/90 backdrop-blur-sm px-3 py-1.5 rounded-full border border-[var(--border-color)]/50">
-                        <Star className="h-4 w-4 text-[var(--gold-color)] fill-[var(--gold-color)]" />
-                        <span className="text-sm font-semibold text-[var(--text-primary)]">Trove Spotlight</span>
-                      </div>
-                    </div>
-                  )}
-                  <CardHeader>
-                    <div className="flex justify-between items-start">
-                      <div className="flex-1">
-                        <CardTitle className="font-display text-[22px] font-bold leading-tight tracking-[-0.02em] text-[var(--text-primary)] mb-2">{spotlightCollection.name}</CardTitle>
-                        {spotlightCollection.category && (
-                          <div className="mb-2">
-                            <span className="text-xs text-[var(--text-secondary)] bg-[var(--bg-tertiary)] px-2 py-1 rounded-full inline-flex items-center gap-1.5 border border-[var(--border-color)]" title={spotlightCollection.category}>
-                              <CategoryIcon category={spotlightCollection.category} className="h-3 w-3" />
-                              <span>{spotlightCollection.category}</span>
-                            </span>
-                          </div>
-                        )}
-                          <div className="flex flex-wrap gap-2 mb-3">
-                            {spotlightCollection.recommendedCollectionId && spotlightCollection.lastSyncedAt && (
-                              <span className="text-xs text-[var(--info-color)] bg-blue-500/10 px-2 py-1 rounded-full inline-block border border-blue-500/30 flex items-center gap-1" title={`Synced from recommended collection. Last synced: ${new Date(spotlightCollection.lastSyncedAt).toLocaleDateString()}`}>
-                                <RefreshCw className="h-3 w-3" />
-                                Synced
-                              </span>
-                            )}
-                            {spotlightCollection.folder && (
-                              <span className="text-xs text-[var(--accent-text)] bg-[var(--accent-color)]/10 px-2 py-1 rounded-full inline-block border border-[var(--accent-color)]/30" title={`Folder: ${spotlightCollection.folder.name}`}>
-                                📁 {spotlightCollection.folder.name}
-                              </span>
-                            )}
-                            {(() => {
-                              const allTags = parseTags(spotlightCollection.tags)
-                              const visibleTags = allTags.slice(0, 3)
-                              const remainingCount = allTags.length - 3
-                              
-                              return (
-                                <>
-                                  {visibleTags.map((tag) => {
-                                    const colors = getTagColor(tag)
-                                    return (
-                                      <span
-                                        key={tag}
-                                        className="text-xs px-2 py-1 rounded-md border"
-                                        style={{
-                                          backgroundColor: colors.bg,
-                                          color: colors.text,
-                                          borderColor: colors.border,
-                                        }}
-                                      >
-                                        {tag}
-                                      </span>
-                                    )
-                                  })}
-                                  {remainingCount > 0 && (
-                                    <span className="text-xs text-[var(--text-secondary)] bg-[var(--bg-tertiary)] px-2 py-1 rounded-md border border-[var(--border-color)]" title={`${allTags.slice(3).join(', ')}`}>
-                                      +{remainingCount} more
-                                    </span>
-                                  )}
-                                </>
-                              )
-                            })()}
-                          </div>
-                        </div>
-                        <div className="flex gap-1">
-                          {(() => {
-                            const updateStatus = updateStatuses.get(spotlightCollection.id)
-                            if (updateStatus?.hasUpdate) {
-                              return (
-                                <Button
-                                  variant="ghost"
-                                  size="icon"
-                                  onClick={(e) => {
-                                    e.stopPropagation()
-                                    handleSync(spotlightCollection.id)
-                                  }}
-                                  className="text-[var(--warning-color)] hover:text-[var(--warning-color)] hover:bg-[var(--bg-tertiary)] smooth-transition relative"
-                                  title={updateStatus.isCustomized ? 'Update available (customized)' : 'Update available'}
-                                >
-                                  <RefreshCw className="h-4 w-4" />
-                                  {updateStatus.isCustomized && (
-                                    <AlertTriangle className="absolute -top-1 -right-1 h-3 w-3 text-[var(--danger-color)]" />
-                                  )}
-                                </Button>
-                              )
-                            }
-                            if (spotlightCollection.recommendedCollectionId && updateStatus === undefined) {
-                              return (
-                                <div className="w-8 h-8 flex items-center justify-center" title="Checking for updates...">
-                                  <div className="w-3 h-3 border-2 border-[var(--text-muted)] border-t-transparent rounded-full animate-spin"></div>
-                                </div>
-                              )
-                            }
-                            return null
-                          })()}
-                          {spotlightCollection.sharedToCommunityId ? (
-                            <Button
-                              variant="ghost"
-                              size="icon"
-                              onClick={(e) => {
-                                e.stopPropagation()
-                                setAlertDialog({
-                                  open: true,
-                                  title: 'Remove from Community',
-                                  message: 'Remove this collection from the community? It will no longer be visible to others.',
-                                  type: 'warning',
-                                  showCancel: true,
-                                  confirmText: 'Remove',
-                                  cancelText: 'Cancel',
-                                  onConfirm: async () => {
-                                    try {
-                                      const res = await fetch(`/api/collections/${spotlightCollection.id}/unshare-from-community`, {
-                                        method: 'DELETE',
-                                      })
-                                      if (res.ok) {
-                                        fetchCollections()
-                                        setAlertDialog({
-                                          open: true,
-                                          title: 'Success',
-                                          message: 'Collection removed from community successfully!',
-                                          type: 'success',
-                                        })
-                                      } else {
-                                        const error = await res.json()
-                                        setAlertDialog({
-                                          open: true,
-                                          title: 'Error',
-                                          message: error.error || 'Failed to remove collection',
-                                          type: 'error',
-                                        })
-                                      }
-                                    } catch (error) {
-                                      console.error('Error unsharing collection:', error)
-                                      setAlertDialog({
-                                        open: true,
-                                        title: 'Error',
-                                        message: 'Failed to remove collection',
-                                        type: 'error',
-                                      })
-                                    }
-                                  },
-                                })
-                              }}
-                              className="text-[var(--danger-color)] hover:text-[var(--danger-color)] hover:bg-[var(--bg-tertiary)] smooth-transition"
-                              title="Remove from Community"
-                            >
-                              <UserX className="h-4 w-4" />
-                            </Button>
-                          ) : (
-                            <Button
-                              variant="ghost"
-                              size="icon"
-                              onClick={(e) => {
-                                e.stopPropagation()
-                                setAlertDialog({
-                                  open: true,
-                                  title: 'Share to Community',
-                                  message: 'Share this collection to the community? Others will be able to add it to their collections.',
-                                  type: 'info',
-                                  showCancel: true,
-                                  confirmText: 'Share',
-                                  cancelText: 'Cancel',
-                                  onConfirm: async () => {
-                                    try {
-                                      const res = await fetch(`/api/collections/${spotlightCollection.id}/share-to-community`, {
-                                        method: 'POST',
-                                      })
-                                      if (res.ok) {
-                                        fetchCollections()
-                                        setAlertDialog({
-                                          open: true,
-                                          title: 'Success',
-                                          message: 'Collection shared to community successfully!',
-                                          type: 'success',
-                                        })
-                                      } else {
-                                        const error = await res.json()
-                                        setAlertDialog({
-                                          open: true,
-                                          title: 'Error',
-                                          message: error.error || 'Failed to share collection',
-                                          type: 'error',
-                                        })
-                                      }
-                                    } catch (error) {
-                                      console.error('Error sharing collection:', error)
-                                      setAlertDialog({
-                                        open: true,
-                                        title: 'Error',
-                                        message: 'Failed to share collection',
-                                        type: 'error',
-                                      })
-                                    }
-                                  },
-                                })
-                              }}
-                              className="text-[var(--accent-text)] hover:text-[var(--accent-text)] hover:bg-[var(--bg-tertiary)] smooth-transition"
-                              title="Share to Community"
-                            >
-                              <Users className="h-4 w-4" />
-                            </Button>
-                          )}
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            onClick={(e) => {
-                              e.stopPropagation()
-                              setEditingCollection(spotlightCollection)
-                            }}
-                            className="text-[var(--accent-text)] hover:text-[var(--accent-color-hover)] hover:bg-[var(--bg-tertiary)] smooth-transition"
-                          >
-                            <Edit className="h-4 w-4" />
-                          </Button>
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            onClick={(e) => {
-                              e.stopPropagation()
-                              handleDelete(spotlightCollection.id)
-                            }}
-                            className="text-[var(--danger-color)] hover:text-[var(--danger-color)] hover:bg-[var(--bg-tertiary)] smooth-transition"
-                          >
-                            <Trash2 className="h-4 w-4" />
-                          </Button>
-                        </div>
-                      </div>
-                      {spotlightCollection.description && (
-                        <CardDescription className="mb-4 text-[var(--text-secondary)]">
-                          {spotlightCollection.description}
-                        </CardDescription>
-                      )}
-                      <div className="space-y-3">
-                        <div className="flex justify-between text-sm items-center">
-                          <span className="text-[var(--text-secondary)]">Progress</span>
-                          <div className="flex items-center gap-2">
-                            {isComplete && (
-                              <span className="text-xs text-[var(--gold-color)] font-semibold flex items-center gap-1">
-                                <Star className="h-3 w-3 fill-[var(--gold-color)]" />
-                                Complete Trove
-                              </span>
-                            )}
-                            <span className={`font-semibold ${isComplete ? 'text-[var(--gold-color)]' : 'text-[var(--text-primary)]'}`}>
-                              {progress}%
-                            </span>
-                          </div>
-                        </div>
-                        <Progress 
-                          value={progress} 
-                          className="h-2"
-                          gold={isComplete && enableGoldenAccents}
-                          enableGradient={enableGoldenAccents}
-                        />
-                        <p className="text-xs text-[var(--text-muted)]">
-                          {spotlightCollection.ownedCount !== undefined ? spotlightCollection.ownedCount : (spotlightCollection.items?.filter(i => i.isOwned).length || 0)} of {spotlightCollection._count.items} items
-                        </p>
-                      </div>
-                    </CardHeader>
-                </Card>
+          {/* Overall progress */}
+          <section aria-label="Overall progress" className="mb-7 flex items-center gap-5 rounded-3xl bg-[var(--bg-secondary)] px-5 py-4 sm:gap-7 sm:px-7 sm:py-5">
+            <span className="font-display text-[44px] font-extrabold leading-none tracking-[-0.04em] text-[var(--text-primary)] tabular-nums sm:text-[56px]">
+              {totals.percent}%
+            </span>
+            <div className="min-w-0 flex-1">
+              <p className="mb-2.5 text-sm text-[var(--text-secondary)]">
+                <span className="font-semibold text-[var(--text-primary)]">{totals.owned.toLocaleString()}</span> of {totals.items.toLocaleString()} items on your
+                shelf, {(totals.items - totals.owned).toLocaleString()} still to find
+              </p>
+              <div className="h-2.5 overflow-hidden rounded-full bg-[var(--track-color)]">
+                <div className="h-full rounded-full bg-[var(--accent-color)] transition-[width] duration-500" style={{ width: `${totals.percent}%` }} />
               </div>
-            )
-          })()}
-          
-          {/* Regular Collections Grid */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
-            {filteredCollections
-              .filter(c => {
-                // Only filter out spotlight collection if spotlight is explicitly enabled
-                if (spotlightCollectionId) {
-                  return c.id !== spotlightCollectionId
-                }
-                // If spotlight is disabled, show all collections
-                return true
-              })
-              .map((collection, index) => {
-            const progress = calculateProgress(collection)
-            const isComplete = progress === 100
-            return (
-              <Card
-                key={collection.id}
-                className={`rounded-2xl border-transparent bg-[var(--bg-secondary)] hover:bg-[var(--bg-tertiary)] cursor-pointer overflow-hidden smooth-transition group animate-fade-up ${
-                  isComplete && enableGoldenAccents ? 'border-[var(--gold-color)]/30 hover:border-[var(--gold-color)]/50' : ''
-                }`}
-                style={{
-                  animationDelay: `${index * 50}ms`,
-                }}
-                onClick={() => router.push(`/collections/${collection.id}`)}
-              >
-                {collection.coverImage && (
-                  <div className={isComplete && enableGoldenAccents ? 'ring-2 ring-[var(--gold-color)]/30' : ''}>
-                    <CollectionCoverImage
-                      src={collection.coverImage}
-                      alt={collection.name}
-                      coverImageFit={collection.coverImageFit}
-                      imageClassName={`group-hover:scale-105 smooth-transition ${isComplete && enableGoldenAccents ? 'group-hover:brightness-110' : ''}`}
-                      unoptimized={
-                        collection.coverImage.startsWith('/ltbcover/') ||
-                        collection.coverImage.includes('localhost') ||
-                        collection.coverImage.includes('tcgdx') ||
-                        collection.coverImage.includes('tcgdex') ||
-                        collection.coverImage.toLowerCase().includes('ygoprodeck') ||
-                        collection.coverImage.toLowerCase().includes('images.ygoprodeck.com')
-                      }
-                    />
-                  </div>
+            </div>
+          </section>
+
+          {spotlight && !filtersActive && <SpotlightCard collection={spotlight} onOpen={() => router.push(`/collections/${spotlight.id}`)} />}
+
+          {/* Toolbar */}
+          <div className="mb-5 flex flex-wrap items-center gap-3">
+            <SearchField
+              value={searchQuery}
+              onChange={setSearchQuery}
+              placeholder="Find a collection or an item"
+              label="Search your collections and items"
+              className="w-full sm:w-[320px]"
+            />
+            <Segmented<StatusFilter>
+              label="Show"
+              value={statusFilter}
+              onChange={setStatusFilter}
+              options={[
+                { value: 'all', label: `All ${statusCounts.all}` },
+                { value: 'progress', label: `In progress ${statusCounts.progress}` },
+                { value: 'complete', label: `Complete ${statusCounts.complete}` },
+                { value: 'new', label: `Not started ${statusCounts.new}` },
+              ]}
+            />
+            <div className="ml-auto flex items-center gap-2">
+              <TagSelector selectedTags={selectedTags} onChange={setSelectedTags} label="Tags" allowCustom={false} compact />
+              <div className="relative" ref={sortMenuRef}>
+                <button type="button" onClick={() => setShowSortMenu((v) => !v)} className={btn.ghost} aria-expanded={showSortMenu}>
+                  {SORT_LABELS[sortBy]}
+                  <ChevronDown className="h-4 w-4 text-[var(--text-muted)]" />
+                </button>
+                {showSortMenu && (
+                  <Menu className="right-0 w-56">
+                    {(Object.keys(SORT_LABELS) as SortKey[]).map((key) => (
+                      <MenuItem
+                        key={key}
+                        active={sortBy === key}
+                        onClick={() => {
+                          setSortBy(key)
+                          setShowSortMenu(false)
+                        }}
+                      >
+                        {SORT_LABELS[key]}
+                      </MenuItem>
+                    ))}
+                  </Menu>
                 )}
-                <CardHeader>
-                  <div className="flex justify-between items-start">
-                    <div className="flex-1">
-                      <CardTitle className="font-display text-[22px] font-bold leading-tight tracking-[-0.02em] text-[var(--text-primary)] mb-2">{collection.name}</CardTitle>
-                      {collection.category && (
-                        <div className="mb-2">
-                          <span className="text-xs text-[var(--text-secondary)] bg-[var(--bg-tertiary)] px-2 py-1 rounded-full inline-flex items-center gap-1.5 border border-[var(--border-color)]" title={collection.category}>
-                            <CategoryIcon category={collection.category} className="h-3 w-3" />
-                            <span>{collection.category}</span>
-                          </span>
-                        </div>
-                      )}
-                      <div className="flex flex-wrap gap-2">
-                        {collection.recommendedCollectionId && collection.lastSyncedAt && (
-                          <span className="text-xs text-[var(--info-color)] bg-blue-500/10 px-2 py-1 rounded-full inline-block border border-blue-500/30 flex items-center gap-1" title={`Synced from recommended collection. Last synced: ${new Date(collection.lastSyncedAt).toLocaleDateString()}`}>
-                            <RefreshCw className="h-3 w-3" />
-                            Synced
-                          </span>
-                        )}
-                        {collection.folder && (
-                          <span className="text-xs text-[var(--accent-text)] bg-[var(--accent-color)]/10 px-2 py-1 rounded-full inline-block border border-[var(--accent-color)]/30" title={`Folder: ${collection.folder.name}`}>
-                            📁 {collection.folder.name}
-                          </span>
-                        )}
-                        {(() => {
-                          const allTags = parseTags(collection.tags)
-                          const visibleTags = allTags.slice(0, 3)
-                          const remainingCount = allTags.length - 3
-                          
-                          return (
-                            <>
-                              {visibleTags.map((tag) => {
-                                const colors = getTagColor(tag)
-                                return (
-                                  <span
-                                    key={tag}
-                                    className="text-xs px-2 py-1 rounded-md border"
-                                    style={{
-                                      backgroundColor: colors.bg,
-                                      color: colors.text,
-                                      borderColor: colors.border,
-                                    }}
-                                  >
-                                    {tag}
-                                  </span>
-                                )
-                              })}
-                              {remainingCount > 0 && (
-                                <span className="text-xs text-[var(--text-secondary)] bg-[var(--bg-tertiary)] px-2 py-1 rounded-md border border-[var(--border-color)]" title={`${allTags.slice(3).join(', ')}`}>
-                                  +{remainingCount} more
-                                </span>
-                              )}
-                            </>
-                          )
-                        })()}
-                      </div>
-                    </div>
-                    <div className="flex gap-1">
-                      {(() => {
-                        const updateStatus = updateStatuses.get(collection.id)
-                        console.log('Collection:', collection.id, 'Update status:', updateStatus, 'Has recommendedCollectionId:', collection.recommendedCollectionId)
-                        if (updateStatus?.hasUpdate) {
-                          return (
-                            <Button
-                              variant="ghost"
-                              size="icon"
-                              onClick={(e) => {
-                                e.stopPropagation()
-                                handleSync(collection.id)
-                              }}
-                              className="text-[var(--warning-color)] hover:text-[var(--warning-color)] hover:bg-[var(--bg-tertiary)] smooth-transition relative"
-                              title={updateStatus.isCustomized ? 'Update available (customized)' : 'Update available'}
-                            >
-                              <RefreshCw className="h-4 w-4" />
-                              {updateStatus.isCustomized && (
-                                <AlertTriangle className="absolute -top-1 -right-1 h-3 w-3 text-[var(--danger-color)]" />
-                              )}
-                            </Button>
-                          )
-                        }
-                        // Show a placeholder or debug info if collection has recommendedCollectionId but no update status yet
-                        if (collection.recommendedCollectionId && updateStatus === undefined) {
-                          return (
-                            <div className="w-8 h-8 flex items-center justify-center" title="Checking for updates...">
-                              <div className="w-3 h-3 border-2 border-[var(--text-muted)] border-t-transparent rounded-full animate-spin"></div>
-                            </div>
-                          )
-                        }
-                        return null
-                      })()}
-                      {collection.sharedToCommunityId ? (
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          onClick={(e) => {
-                            e.stopPropagation()
-                            setAlertDialog({
-                              open: true,
-                              title: 'Remove from Community',
-                              message: 'Remove this collection from the community? It will no longer be visible to others.',
-                              type: 'warning',
-                              showCancel: true,
-                              confirmText: 'Remove',
-                              cancelText: 'Cancel',
-                              onConfirm: async () => {
-                                try {
-                                  const res = await fetch(`/api/collections/${collection.id}/unshare-from-community`, {
-                                    method: 'DELETE',
-                                  })
-                                  if (res.ok) {
-                                    fetchCollections()
-                                    setAlertDialog({
-                                      open: true,
-                                      title: 'Success',
-                                      message: 'Collection removed from community successfully!',
-                                      type: 'success',
-                                    })
-                                  } else {
-                                    const error = await res.json()
-                                    setAlertDialog({
-                                      open: true,
-                                      title: 'Error',
-                                      message: error.error || 'Failed to remove collection',
-                                      type: 'error',
-                                    })
-                                  }
-                                } catch (error) {
-                                  console.error('Error unsharing collection:', error)
-                                  setAlertDialog({
-                                    open: true,
-                                    title: 'Error',
-                                    message: 'Failed to remove collection',
-                                    type: 'error',
-                                  })
-                                }
-                              },
-                            })
-                          }}
-                          className="text-[var(--danger-color)] hover:text-[var(--danger-color)] hover:bg-[var(--bg-tertiary)] smooth-transition"
-                          title="Remove from Community"
-                        >
-                          <UserX className="h-4 w-4" />
-                        </Button>
-                      ) : (
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          onClick={(e) => {
-                            e.stopPropagation()
-                            setAlertDialog({
-                              open: true,
-                              title: 'Share to Community',
-                              message: 'Share this collection to the community? Others will be able to add it to their collections.',
-                              type: 'info',
-                              showCancel: true,
-                              confirmText: 'Share',
-                              cancelText: 'Cancel',
-                              onConfirm: async () => {
-                                try {
-                                  const res = await fetch(`/api/collections/${collection.id}/share-to-community`, {
-                                    method: 'POST',
-                                  })
-                                  if (res.ok) {
-                                    fetchCollections()
-                                    setAlertDialog({
-                                      open: true,
-                                      title: 'Success',
-                                      message: 'Collection shared to community successfully!',
-                                      type: 'success',
-                                    })
-                                  } else {
-                                    const error = await res.json()
-                                    setAlertDialog({
-                                      open: true,
-                                      title: 'Error',
-                                      message: error.error || 'Failed to share collection',
-                                      type: 'error',
-                                    })
-                                  }
-                                } catch (error) {
-                                  console.error('Error sharing collection:', error)
-                                  setAlertDialog({
-                                    open: true,
-                                    title: 'Error',
-                                    message: 'Failed to share collection',
-                                    type: 'error',
-                                  })
-                                }
-                              },
-                            })
-                          }}
-                          className="text-[var(--accent-text)] hover:text-[var(--accent-text)] hover:bg-[var(--bg-tertiary)] smooth-transition"
-                          title="Share to Community"
-                        >
-                          <Users className="h-4 w-4" />
-                        </Button>
-                      )}
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        onClick={(e) => {
-                          e.stopPropagation()
-                          setEditingCollection(collection)
-                        }}
-                        className="text-[var(--accent-text)] hover:text-[var(--accent-color-hover)] hover:bg-[var(--bg-tertiary)] smooth-transition"
-                      >
-                        <Edit className="h-4 w-4" />
-                      </Button>
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        onClick={(e) => {
-                          e.stopPropagation()
-                          handleDelete(collection.id)
-                        }}
-                        className="text-[var(--danger-color)] hover:text-[var(--danger-color)] hover:bg-[var(--bg-tertiary)] smooth-transition"
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </Button>
-                    </div>
-                  </div>
-                  {collection.description && (
-                    <CardDescription className="mt-3 text-[var(--text-secondary)]">
-                      {collection.description}
-                    </CardDescription>
-                  )}
-                </CardHeader>
-                <CardContent>
-                  <div className="space-y-3">
-                    <div className="flex justify-between text-sm items-center">
-                      <span className="text-[var(--text-secondary)]">Progress</span>
-                      <div className="flex items-center gap-2">
-                        {isComplete && enableGoldenAccents && (
-                          <span className="text-xs text-[var(--gold-color)] font-semibold flex items-center gap-1">
-                            <Star className="h-3 w-3 fill-[var(--gold-color)]" />
-                            Complete Trove
-                          </span>
-                        )}
-                        <span className="font-display text-2xl font-extrabold leading-none tracking-[-0.02em] text-[var(--accent-text)]">
-                          {progress}%
-                        </span>
-                      </div>
-                    </div>
-                    <Progress 
-                      value={progress} 
-                      className="h-1.5"
-                      gold={isComplete && enableGoldenAccents}
-                      enableGradient={enableGoldenAccents}
-                    />
-                    <p className="text-xs text-[var(--text-muted)]">
-                      {collection.ownedCount !== undefined ? collection.ownedCount : (collection.items?.filter(i => i.isOwned).length || 0)} of {collection._count.items} items
-                    </p>
-                  </div>
-                </CardContent>
-              </Card>
-            )
-          })}
+              </div>
+              <div role="group" aria-label="Layout" className="inline-flex rounded-full bg-[var(--bg-secondary)] p-1">
+                {(
+                  [
+                    ['grid', LayoutGrid, 'Covers'],
+                    ['list', List, 'List'],
+                  ] as const
+                ).map(([mode, Icon, label]) => (
+                  <button
+                    key={mode}
+                    type="button"
+                    onClick={() => setViewMode(mode)}
+                    aria-pressed={viewMode === mode}
+                    aria-label={label}
+                    title={label}
+                    className={cn(
+                      'flex h-8 w-8 items-center justify-center rounded-full transition-colors',
+                      viewMode === mode ? 'bg-[var(--text-primary)] text-[var(--bg-primary)]' : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                    )}
+                  >
+                    <Icon className="h-4 w-4" />
+                  </button>
+                ))}
+              </div>
+            </div>
           </div>
+
+          {folders.length > 0 && (
+            <div className="mb-6 flex flex-wrap gap-2" role="group" aria-label="Folder">
+              {[{ id: 'all', name: 'All folders' }, ...folders, { id: 'none', name: 'Not in a folder' }].map((f) => (
+                <button
+                  key={f.id}
+                  type="button"
+                  aria-pressed={folderFilter === f.id}
+                  onClick={() => setFolderFilter(f.id)}
+                  className={cn(
+                    'h-8 rounded-full border px-3 text-sm transition-colors',
+                    folderFilter === f.id
+                      ? 'border-[var(--text-primary)] text-[var(--text-primary)]'
+                      : 'border-[var(--border-color)] text-[var(--text-secondary)] hover:border-[var(--border-hover)] hover:text-[var(--text-primary)]'
+                  )}
+                >
+                  {f.name}
+                </button>
+              ))}
+            </div>
+          )}
+
+          {/* Items that match the search, from every collection */}
+          {debouncedSearch.trim().length >= 2 && (searchLoading || itemHits.length > 0) && (
+            <section aria-label="Matching items" className="mb-7 rounded-3xl bg-[var(--bg-secondary)] p-4 sm:p-5">
+              <h2 className="mb-3 px-3 text-sm font-semibold text-[var(--text-secondary)]">
+                {searchLoading ? 'Looking through your items…' : `Items matching “${debouncedSearch.trim()}”`}
+              </h2>
+              <ul className="grid gap-1 sm:grid-cols-2">
+                {itemHits.map((item) => (
+                  <li key={item.id}>
+                    <Link
+                      href={`/collections/${item.collectionId}`}
+                      className="flex items-center gap-3 rounded-xl px-3 py-2 transition-colors hover:bg-[var(--bg-tertiary)]"
+                    >
+                      {item.number != null && (
+                        <span className="w-14 shrink-0 font-display text-sm font-bold tabular-nums text-[var(--text-secondary)]">No. {item.number}</span>
+                      )}
+                      <span className="min-w-0 flex-1 truncate text-[var(--text-primary)]">{item.name}</span>
+                      <span className="max-w-[40%] shrink-0 truncate text-sm text-[var(--text-muted)]">{item.collectionName}</span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+
+          {gridCollections.length === 0 ? (
+            <EmptyState
+              title="No collection matches"
+              actions={
+                <button type="button" onClick={clearFilters} className={btn.ghost}>
+                  Clear filters
+                </button>
+              }
+            >
+              {itemHits.length > 0 ? 'Some items match, though. They are listed above.' : 'Try another word or clear the filters.'}
+            </EmptyState>
+          ) : viewMode === 'grid' ? (
+            <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
+              {gridCollections.map((c) => (
+                <CollectionCard
+                  key={c.id}
+                  collection={c}
+                  update={updateStatuses.get(c.id)}
+                  menu={menuFor(c)}
+                  onOpen={() => router.push(`/collections/${c.id}`)}
+                  onTagClick={(tag) => setSelectedTags([tag])}
+                />
+              ))}
+            </div>
+          ) : (
+            <div className="overflow-hidden rounded-3xl bg-[var(--bg-secondary)]">
+              {gridCollections.map((c, i) => (
+                <CollectionRow
+                  key={c.id}
+                  collection={c}
+                  update={updateStatuses.get(c.id)}
+                  menu={menuFor(c)}
+                  first={i === 0}
+                  onOpen={() => router.push(`/collections/${c.id}`)}
+                />
+              ))}
+            </div>
+          )}
+
+          {filtersActive && gridCollections.length > 0 && (
+            <p className="mt-6 text-center text-sm text-[var(--text-muted)]">
+              Showing {gridCollections.length} of {collections.length} collections.{' '}
+              <button type="button" onClick={clearFilters} className="font-medium text-[var(--text-primary)] underline underline-offset-4">
+                Show all
+              </button>
+            </p>
+          )}
         </>
       )}
 
-      <CreateCollectionDialog
-        open={showCreateDialog}
-        onOpenChange={setShowCreateDialog}
-        onSuccess={fetchCollections}
-      />
-      <ImportCollectionDialog
-        open={showImportDialog}
-        onOpenChange={setShowImportDialog}
-        onSuccess={fetchCollections}
-      />
+      <CreateCollectionDialog open={showCreateDialog} onOpenChange={setShowCreateDialog} onSuccess={fetchCollections} />
+      <ImportCollectionDialog open={showImportDialog} onOpenChange={setShowImportDialog} onSuccess={fetchCollections} />
       <EditCollectionDialog
         open={editingCollection !== null}
         onOpenChange={(open) => !open && setEditingCollection(null)}
@@ -1570,15 +751,15 @@ export default function CollectionsList() {
         onSuccess={fetchCollections}
       />
       <CollectionSyncDialog
-        open={showSyncDialog}
-        onOpenChange={setShowSyncDialog}
-        isCustomized={syncCollectionData?.isCustomized || false}
+        open={syncCollectionId !== null}
+        onOpenChange={(open) => !open && setSyncCollectionId(null)}
+        isCustomized={(syncCollectionId ? updateStatuses.get(syncCollectionId)?.isCustomized : false) || false}
         onConfirm={handleSyncConfirm}
-        loading={syncingCollection !== null}
+        loading={syncing}
       />
       <AlertDialog
         open={alertDialog.open}
-        onOpenChange={(open) => setAlertDialog({ ...alertDialog, open })}
+        onOpenChange={(open) => setAlertDialog((a) => ({ ...a, open }))}
         title={alertDialog.title}
         message={alertDialog.message}
         type={alertDialog.type}
@@ -1592,3 +773,328 @@ export default function CollectionsList() {
   )
 }
 
+/* ---------- pieces ---------- */
+
+type MenuEntry = { label: string; icon: React.ComponentType<{ className?: string }>; onClick: () => void; danger?: boolean }
+
+function Menu({ children, className }: { children: React.ReactNode; className?: string }) {
+  return (
+    <div
+      role="menu"
+      className={cn(
+        'absolute top-full z-30 mt-2 overflow-hidden rounded-2xl border border-[var(--border-color)] bg-[var(--bg-secondary)] p-1.5 shadow-[0_16px_40px_rgba(0,0,0,0.35)]',
+        className
+      )}
+    >
+      {children}
+    </div>
+  )
+}
+
+function MenuItem({ children, onClick, active, danger }: { children: React.ReactNode; onClick: () => void; active?: boolean; danger?: boolean }) {
+  return (
+    <button
+      type="button"
+      role="menuitem"
+      onClick={onClick}
+      className={cn(
+        'flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-sm transition-colors hover:bg-[var(--bg-tertiary)]',
+        danger ? 'text-[var(--danger-color)]' : 'text-[var(--text-primary)]'
+      )}
+    >
+      {children}
+      {active && <Check className="ml-auto h-4 w-4 text-[var(--accent-text)]" />}
+    </button>
+  )
+}
+
+function CardMenu({ entries }: { entries: MenuEntry[] }) {
+  const [open, setOpen] = useState(false)
+  const ref = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (!open) return
+    const onPress = (e: MouseEvent | TouchEvent) => {
+      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false)
+    }
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setOpen(false)
+    }
+    document.addEventListener('mousedown', onPress)
+    document.addEventListener('touchstart', onPress)
+    document.addEventListener('keydown', onKey)
+    return () => {
+      document.removeEventListener('mousedown', onPress)
+      document.removeEventListener('touchstart', onPress)
+      document.removeEventListener('keydown', onKey)
+    }
+  }, [open])
+
+  return (
+    <div ref={ref} className="relative" onClick={(e) => e.stopPropagation()}>
+      <button
+        type="button"
+        onClick={() => setOpen((v) => !v)}
+        aria-label="Collection actions"
+        aria-expanded={open}
+        className="flex h-9 w-9 items-center justify-center rounded-full text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]"
+      >
+        <MoreHorizontal className="h-5 w-5" />
+      </button>
+      {open && (
+        <Menu className="right-0 w-60">
+          {entries.map(({ label, icon: Icon, onClick, danger }) => (
+            <MenuItem
+              key={label}
+              danger={danger}
+              onClick={() => {
+                setOpen(false)
+                onClick()
+              }}
+            >
+              <Icon className="h-4 w-4 shrink-0" />
+              {label}
+            </MenuItem>
+          ))}
+        </Menu>
+      )}
+    </div>
+  )
+}
+
+function Cover({ collection, className, sizes }: { collection: Collection; className?: string; sizes: string }) {
+  if (!collection.coverImage) {
+    const initials = collection.name
+      .split(/\s+/)
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((w) => w[0]?.toUpperCase())
+      .join('')
+    return (
+      <div className={cn('flex items-center justify-center bg-[var(--bg-tertiary)]', className)}>
+        <span className="font-display text-4xl font-extrabold tracking-[-0.04em] text-[var(--text-muted)]">{initials}</span>
+      </div>
+    )
+  }
+  const contain = collection.coverImageFit === 'contain'
+  const unoptimized = skipOptimization(collection.coverImage)
+  return (
+    <div className={cn('relative overflow-hidden bg-[var(--bg-tertiary)]', className)}>
+      {contain && (
+        <Image src={collection.coverImage} alt="" fill sizes={sizes} aria-hidden className="scale-125 object-cover opacity-40 blur-xl" unoptimized={unoptimized} />
+      )}
+      <Image
+        src={collection.coverImage}
+        alt=""
+        fill
+        sizes={sizes}
+        className={cn('transition-transform duration-300 group-hover:scale-[1.03]', contain ? 'object-contain p-3' : 'object-cover')}
+        unoptimized={unoptimized}
+      />
+    </div>
+  )
+}
+
+function Badges({ collection, update }: { collection: Collection; update?: UpdateStatus }) {
+  const pill = 'inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium'
+  return (
+    <div className="pointer-events-none absolute left-3 top-3 flex flex-wrap gap-1.5">
+      {collection.category && (
+        <span className={cn(pill, 'bg-[var(--bg-primary)] text-[var(--text-primary)]')}>
+          <CategoryIcon category={collection.category} className="h-3 w-3" />
+          {collection.category}
+        </span>
+      )}
+      {update?.hasUpdate && (
+        <span className={cn(pill, 'bg-[var(--info-color)] font-semibold text-white')}>
+          {update.isCustomized ? <AlertTriangle className="h-3 w-3" /> : <RefreshCw className="h-3 w-3" />}
+          Update
+        </span>
+      )}
+      {collection.sharedToCommunityId && (
+        <span className={cn(pill, 'bg-[var(--bg-primary)] text-[var(--text-primary)]')}>
+          <Users className="h-3 w-3" />
+          Shared
+        </span>
+      )}
+    </div>
+  )
+}
+
+function CollectionCard({
+  collection: c,
+  update,
+  menu,
+  onOpen,
+  onTagClick,
+}: {
+  collection: Collection
+  update?: UpdateStatus
+  menu: MenuEntry[]
+  onOpen: () => void
+  onTagClick: (tag: string) => void
+}) {
+  const progress = progressOf(c)
+  const owned = ownedOf(c)
+  const complete = progress === 100 && c._count.items > 0
+  const tags = parseTags(c.tags)
+
+  return (
+    <article
+      onClick={onOpen}
+      className="group flex cursor-pointer flex-col overflow-hidden rounded-3xl bg-[var(--bg-secondary)] transition-colors hover:bg-[var(--bg-tertiary)]"
+    >
+      <div className="relative">
+        <Cover collection={c} className="aspect-[16/10] w-full" sizes="(max-width: 640px) 100vw, (max-width: 1280px) 50vw, 25vw" />
+        <Badges collection={c} update={update} />
+        {complete && (
+          <span className="absolute bottom-3 left-3 inline-flex items-center gap-1 rounded-full bg-[var(--accent-color)] px-2.5 py-1 text-xs font-bold text-[var(--accent-ink)]">
+            <Check className="h-3.5 w-3.5" strokeWidth={3} />
+            Complete
+          </span>
+        )}
+      </div>
+      <div className="flex flex-1 flex-col p-5">
+        <div className="mb-1 flex items-start gap-2">
+          <h2 className="min-w-0 flex-1">
+            <Link
+              href={`/collections/${c.id}`}
+              onClick={(e) => e.stopPropagation()}
+              className="line-clamp-2 font-display text-[21px] font-bold leading-[1.15] tracking-[-0.02em] text-[var(--text-primary)] focus:outline-none focus-visible:underline"
+            >
+              {c.name}
+            </Link>
+          </h2>
+          <CardMenu entries={menu} />
+        </div>
+        <p className="mb-4 truncate text-sm text-[var(--text-muted)]">
+          {c.folder ? `${c.folder.name}, ` : ''}
+          {c._count.items.toLocaleString()} {c._count.items === 1 ? 'item' : 'items'}
+        </p>
+
+        {tags.length > 0 && (
+          <div className="mb-4 flex flex-wrap gap-1.5">
+            {tags.slice(0, 3).map((tag) => {
+              const colors = getTagColor(tag)
+              return (
+                <button
+                  key={tag}
+                  type="button"
+                  title={`Show collections tagged ${tag}`}
+                  onClick={(e) => {
+                    e.stopPropagation()
+                    onTagClick(tag)
+                  }}
+                  className="rounded-md border px-2 py-0.5 text-xs"
+                  style={{ backgroundColor: colors.bg, color: colors.text, borderColor: colors.border }}
+                >
+                  {tag}
+                </button>
+              )
+            })}
+            {tags.length > 3 && <span className="px-1 py-0.5 text-xs text-[var(--text-muted)]">+{tags.length - 3}</span>}
+          </div>
+        )}
+
+        <div className="mt-auto">
+          <div className="mb-2 flex items-end justify-between gap-3">
+            <span className="text-sm text-[var(--text-secondary)]">
+              <span className="font-semibold text-[var(--text-primary)]">{owned.toLocaleString()}</span> owned, {(c._count.items - owned).toLocaleString()} missing
+            </span>
+            <span className="font-display text-[28px] font-extrabold leading-none tracking-[-0.03em] text-[var(--text-primary)] tabular-nums">{progress}%</span>
+          </div>
+          <div className="h-2 overflow-hidden rounded-full bg-[var(--track-color)]">
+            <div className="h-full rounded-full bg-[var(--accent-color)]" style={{ width: `${progress}%` }} />
+          </div>
+        </div>
+      </div>
+    </article>
+  )
+}
+
+function CollectionRow({
+  collection: c,
+  update,
+  menu,
+  first,
+  onOpen,
+}: {
+  collection: Collection
+  update?: UpdateStatus
+  menu: MenuEntry[]
+  first: boolean
+  onOpen: () => void
+}) {
+  const progress = progressOf(c)
+  const owned = ownedOf(c)
+  return (
+    <div
+      onClick={onOpen}
+      className={cn(
+        'group flex cursor-pointer items-center gap-4 px-4 py-3 transition-colors hover:bg-[var(--bg-tertiary)] sm:px-5',
+        !first && 'border-t border-[var(--border-color)]'
+      )}
+    >
+      <Cover collection={c} className="h-14 w-14 shrink-0 rounded-xl" sizes="56px" />
+      <div className="min-w-0 flex-1">
+        <Link
+          href={`/collections/${c.id}`}
+          onClick={(e) => e.stopPropagation()}
+          className="block truncate font-display text-[17px] font-bold tracking-[-0.01em] text-[var(--text-primary)]"
+        >
+          {c.name}
+        </Link>
+        <p className="truncate text-sm text-[var(--text-muted)]">
+          {[c.category, c.folder?.name, `${c._count.items.toLocaleString()} items`].filter(Boolean).join(', ')}
+          {update?.hasUpdate && <span className="ml-2 font-medium text-[var(--info-color)]">Update available</span>}
+        </p>
+      </div>
+      <div className="hidden w-[220px] shrink-0 md:block">
+        <div className="mb-1.5 text-right text-xs text-[var(--text-muted)]">
+          {owned.toLocaleString()} of {c._count.items.toLocaleString()}
+        </div>
+        <div className="h-1.5 overflow-hidden rounded-full bg-[var(--track-color)]">
+          <div className="h-full rounded-full bg-[var(--accent-color)]" style={{ width: `${progress}%` }} />
+        </div>
+      </div>
+      <span className="w-14 shrink-0 text-right font-display text-xl font-extrabold tabular-nums text-[var(--text-primary)]">{progress}%</span>
+      <CardMenu entries={menu} />
+    </div>
+  )
+}
+
+function SpotlightCard({ collection: c, onOpen }: { collection: Collection; onOpen: () => void }) {
+  const progress = progressOf(c)
+  const missing = c._count.items - ownedOf(c)
+  return (
+    <section
+      aria-label="Pinned collection"
+      onClick={onOpen}
+      className="group mb-7 grid cursor-pointer overflow-hidden rounded-3xl bg-[var(--bg-secondary)] transition-colors hover:bg-[var(--bg-tertiary)] sm:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]"
+    >
+      <Cover collection={c} className="aspect-[16/9] w-full sm:aspect-auto sm:h-full sm:min-h-[220px]" sizes="(max-width: 640px) 100vw, 40vw" />
+      <div className="flex flex-col p-6 sm:p-8">
+        <span className="mb-3 inline-flex items-center gap-1.5 text-sm font-medium text-[var(--text-secondary)]">
+          <Pin className="h-4 w-4" />
+          Pinned
+        </span>
+        <h2 className="font-display text-[30px] font-extrabold leading-[1.05] tracking-[-0.03em] text-[var(--text-primary)] sm:text-[36px]">{c.name}</h2>
+        {c.description && <p className="mt-2 line-clamp-2 text-[var(--text-secondary)]">{c.description}</p>}
+        <div className="mt-auto pt-6">
+          <div className="mb-2.5 flex items-end gap-4">
+            <span className="font-display text-[48px] font-extrabold leading-none tracking-[-0.04em] text-[var(--text-primary)] tabular-nums">{progress}%</span>
+            <span className="pb-1 text-sm text-[var(--text-secondary)]">
+              {missing === 0 ? 'Every item is on your shelf.' : `${missing.toLocaleString()} still missing`}
+            </span>
+            <span className={cn(btn.ghost, 'ml-auto hidden sm:inline-flex')}>
+              Open
+              <ArrowRight className="h-4 w-4" />
+            </span>
+          </div>
+          <div className="h-2.5 overflow-hidden rounded-full bg-[var(--track-color)]">
+            <div className="h-full rounded-full bg-[var(--accent-color)]" style={{ width: `${progress}%` }} />
+          </div>
+        </div>
+      </div>
+    </section>
+  )
+}

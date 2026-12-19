@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { invalidateCollectionCaches } from '@/lib/server-cache'
 import { getServerSession } from 'next-auth'
 import { authOptions } from "@/lib/auth-config"
 import { prisma } from '@/lib/prisma'
@@ -228,6 +229,7 @@ export async function POST(
       }
     }
 
+    invalidateCollectionCaches(collectionId, session.user.id)
     return NextResponse.json({
       success: true,
       filled: results.filled,

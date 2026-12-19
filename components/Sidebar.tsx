@@ -4,8 +4,7 @@ import { useEffect, useState, useMemo, useCallback, useRef } from 'react'
 import { useRouter, usePathname } from 'next/navigation'
 import Link from 'next/link'
 import { useSession } from 'next-auth/react'
-import Image from 'next/image'
-import { Star, Users, BookOpen, ChevronRight, ChevronDown, X, Heart, Folder, FolderPlus, Trash2, Edit, GripVertical, Plus, Bug, Coffee } from 'lucide-react'
+import { Star, Users, ListChecks, Library, BookOpen, ChevronRight, ChevronDown, X, Heart, Folder, FolderPlus, Trash2, Edit, GripVertical, Plus, Bug, Coffee } from 'lucide-react'
 import LogoIcon from './LogoIcon'
 import { cn } from '@/lib/utils'
 import { Progress } from '@/components/ui/progress'
@@ -488,8 +487,8 @@ export default function Sidebar() {
         className={cn(
           "w-full flex items-center gap-1 px-2 py-2 rounded-lg text-left smooth-transition text-sm group",
           isCollectionActive(collection.id)
-            ? "bg-[var(--bg-tertiary)] text-[var(--text-primary)]"
-            : "text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-secondary)]"
+            ? "bg-[var(--bg-secondary)] text-[var(--text-primary)]"
+            : "text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-primary)]"
         )}
       >
         <div
@@ -561,7 +560,7 @@ export default function Sidebar() {
       {/* Sidebar with swipe to close */}
       <aside
         className={cn(
-          "fixed left-0 top-0 h-full w-64 bg-[var(--bg-primary)] border-r border-[var(--border-color)] z-50 transition-transform duration-300 ease-in-out will-change-transform",
+          "fixed left-0 top-0 h-full w-64 bg-[var(--bg-sidebar)] border-r border-[var(--border-color)] z-50 transition-transform duration-300 ease-in-out will-change-transform",
           "lg:translate-x-0",
           isSidebarOpen ? "translate-x-0" : "-translate-x-full"
         )}
@@ -651,12 +650,12 @@ export default function Sidebar() {
                   className={cn(
                     "flex-1 flex items-center justify-between px-3 py-2.5 rounded-lg text-left smooth-transition",
                     isActive('/') && !isCollectionsOpen
-                      ? "bg-[var(--bg-tertiary)] text-[var(--text-primary)]"
-                      : "text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-tertiary)]"
+                      ? "bg-[var(--bg-secondary)] text-[var(--text-primary)]"
+                      : "text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-primary)]"
                   )}
                 >
                   <div className="flex items-center gap-3">
-                    <LogoIcon width={20} height={20} className="h-5 w-5" />
+                    <Library className="h-[18px] w-[18px]" strokeWidth={2} />
                     <span className="font-medium">Your Collections</span>
                   </div>
                   {isCollectionsOpen ? (
@@ -693,8 +692,8 @@ export default function Sidebar() {
                     className={cn(
                       "w-full flex items-center gap-2 px-3 py-2 rounded-lg text-left smooth-transition text-sm",
                       pathname === '/'
-                        ? "bg-[var(--bg-tertiary)] text-[var(--text-primary)]"
-                        : "text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-secondary)]"
+                        ? "bg-[var(--bg-secondary)] text-[var(--text-primary)]"
+                        : "text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-primary)]"
                     )}
                   >
                     <span>All Collections</span>
@@ -756,7 +755,7 @@ export default function Sidebar() {
                             onClick={() => toggleFolder(folder.id)}
                             className={cn(
                               "flex-1 flex items-center gap-2 px-3 py-2 rounded-lg text-left smooth-transition text-sm relative",
-                              "text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-secondary)]"
+                              "text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-primary)]"
                             )}
                           >
                             {isOpen ? (
@@ -874,7 +873,7 @@ export default function Sidebar() {
                   // Prefetch the route
                   router.prefetch('/recommended')
                   // Prefetch the API data
-                  fetch('/api/recommended-collections', { 
+                  fetch('/api/recommended-collections?summary=1', { 
                     method: 'GET',
                     cache: 'no-store',
                     headers: { 'Cache-Control': 'no-cache' }
@@ -889,11 +888,11 @@ export default function Sidebar() {
               className={cn(
                 "w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-left smooth-transition",
                 isActive('/recommended')
-                  ? "bg-[var(--bg-tertiary)] text-[var(--text-primary)]"
-                  : "text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-secondary)]"
+                  ? "bg-[var(--bg-secondary)] text-[var(--text-primary)]"
+                  : "text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-primary)]"
               )}
             >
-              <Image src="/icons/star.svg" alt="" width={20} height={20} className="h-5 w-5" />
+              <ListChecks className="h-[18px] w-[18px]" strokeWidth={2} />
               <span className="font-medium">Ready-made lists</span>
             </button>
 
@@ -921,11 +920,11 @@ export default function Sidebar() {
               className={cn(
                 "w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-left smooth-transition",
                 isActive('/community')
-                  ? "bg-[var(--bg-tertiary)] text-[var(--text-primary)]"
-                  : "text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-secondary)]"
+                  ? "bg-[var(--bg-secondary)] text-[var(--text-primary)]"
+                  : "text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-primary)]"
               )}
             >
-              <Image src="/icons/community.png" alt="" width={20} height={20} className="h-5 w-5" />
+              <Users className="h-[18px] w-[18px]" strokeWidth={2} />
               <span className="font-medium">Community</span>
             </button>
 
@@ -953,11 +952,11 @@ export default function Sidebar() {
               className={cn(
                 "w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-left smooth-transition",
                 isActive('/wishlist')
-                  ? "bg-[var(--bg-tertiary)] text-[var(--text-primary)]"
-                  : "text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-secondary)]"
+                  ? "bg-[var(--bg-secondary)] text-[var(--text-primary)]"
+                  : "text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-primary)]"
               )}
             >
-              <Image src="/icons/wishlist.svg" alt="" width={20} height={20} className="h-5 w-5" />
+              <Heart className="h-[18px] w-[18px]" strokeWidth={2} />
               <span className="font-medium">Wishlist</span>
             </button>
 
@@ -978,28 +977,28 @@ export default function Sidebar() {
                       setShowCreateDialog(true)
                     }
                   }}
-                  className="p-2 text-[var(--text-muted)] hover:text-[var(--accent-text)] hover:bg-[var(--bg-tertiary)] rounded-full smooth-transition"
+                  className="p-2 text-[var(--text-muted)] hover:text-[var(--accent-text)] hover:bg-[var(--bg-primary)] rounded-full smooth-transition"
                   title="Create new collection"
                 >
                   <Plus className="h-5 w-5" />
                 </button>
                 <button
                   onClick={() => setShowNewFolderInput(true)}
-                  className="p-2 text-[var(--text-muted)] hover:text-[var(--accent-text)] hover:bg-[var(--bg-tertiary)] rounded-full smooth-transition"
+                  className="p-2 text-[var(--text-muted)] hover:text-[var(--accent-text)] hover:bg-[var(--bg-primary)] rounded-full smooth-transition"
                   title="Create new folder"
                 >
                   <FolderPlus className="h-5 w-5" />
                 </button>
                 <button
                   onClick={() => setShowBugReportDialog(true)}
-                  className="p-2 text-[var(--text-muted)] hover:text-[var(--accent-text)] hover:bg-[var(--bg-tertiary)] rounded-full smooth-transition"
+                  className="p-2 text-[var(--text-muted)] hover:text-[var(--accent-text)] hover:bg-[var(--bg-primary)] rounded-full smooth-transition"
                   title="Report Bug / Propose Feature"
                 >
                   <Bug className="h-5 w-5" />
                 </button>
                 <button
                   onClick={() => window.open('https://buymeacoffee.com/henske', '_blank')}
-                  className="p-2 text-[var(--text-muted)] hover:text-[var(--accent-text)] hover:bg-[var(--bg-tertiary)] rounded-full smooth-transition"
+                  className="p-2 text-[var(--text-muted)] hover:text-[var(--accent-text)] hover:bg-[var(--bg-primary)] rounded-full smooth-transition"
                   title="Support / Tip"
                 >
                   <Coffee className="h-5 w-5" />

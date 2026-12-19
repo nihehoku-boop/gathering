@@ -3,7 +3,7 @@
 import { useRouter } from 'next/navigation'
 import { useSession } from 'next-auth/react'
 import { Button } from '@/components/ui/button'
-import { ArrowRight, Sparkles, ChevronDown, ChevronDown as ArrowDown } from 'lucide-react'
+import { ArrowRight, Sparkles, ChevronDown, ChevronDown as ArrowDown, Library, ListChecks, Target, Heart, Check } from 'lucide-react'
 import LogoIcon from './LogoIcon'
 import Link from 'next/link'
 import Image from 'next/image'
@@ -23,74 +23,36 @@ export default function LandingPage() {
 
   const features = [
     {
-      icon: '/iconshomepage/barrel.png',
-      iconAlt: 'Build Your Trove',
-      title: 'Build Your Trove',
-      description: 'Create and manage multiple collections with ease. Organize books, comics, movies, and cards all in one place.',
-      details: [
-        'Create unlimited collections',
-        'Custom fields and templates',
-        'Tags and categories',
-        'Progress tracking',
-      ],
+      icon: Library,
+      title: 'Every collection in one place',
+      description: 'Books, comics, films, trading cards, coins. Each collection gets its own cover grid, so you see the shelf, not a spreadsheet.',
+      details: ['As many collections as you like', 'Custom fields, tags and folders', 'Import from CSV, export any time', 'Works on your phone'],
       screenshot: '/screenshots/my trove.png',
       imageSide: 'right' as const,
     },
     {
-      icon: '/iconshomepage/search.png',
-      iconAlt: 'Discover Collections',
-      title: 'Discover & Explore',
-      description: 'Find collections shared by the community and get curated recommendations from experts.',
-      details: [
-        'Browse community collections',
-        'Get expert recommendations',
-        'Search and filter easily',
-        'Add to your trove instantly',
-      ],
+      icon: ListChecks,
+      title: 'Start from a ready-made list',
+      description: 'Pick a complete checklist for a series or set and skip the typing. Then you only tick off what you already own.',
+      details: ['Every volume or card already listed', 'Covers included where we have them', 'Updates when the series grows', 'Lists shared by other collectors'],
       screenshot: '/screenshots/community collections.png',
       imageSide: 'left' as const,
     },
     {
-      icon: '/iconshomepage/message in a bottle.png',
-      iconAlt: 'Share Collections',
-      title: 'Share Your Trove',
-      description: 'Share your collections with friends or the community. Show off your prized items and get inspired.',
-      details: [
-        'Public sharing links',
-        'Community submissions',
-        'Privacy controls',
-        'Social features',
-      ],
-      screenshot: '/screenshots/community collections.png',
-      imageSide: 'right' as const,
-    },
-    {
-      icon: '/iconshomepage/medal.png',
-      iconAlt: 'Track Progress',
-      title: 'Track Your Progress',
-      description: 'Visual progress bars and statistics help you see how your collection is growing over time.',
-      details: [
-        'Completion percentages',
-        'Progress visualization',
-        'Collection statistics',
-        'Achievement tracking',
-      ],
+      icon: Target,
+      title: 'Know what is missing',
+      description: 'A percentage and a tally strip for every collection, and a Missing filter that shows only the gaps.',
+      details: ['Progress for each collection and overall', 'Filter by owned or missing', 'Search by name or number', 'Statistics and achievements'],
       screenshot: '/screenshots/statistics.png',
-      imageSide: 'left' as const,
+      imageSide: 'right' as const,
     },
     {
-      icon: '/iconshomepage/telescope.png',
-      iconAlt: 'Wishlist',
-      title: 'Never Miss a Find',
-      description: 'Keep track of items you\'re looking for with wishlists and smart notifications.',
-      details: [
-        'Wishlist management',
-        'Item tracking',
-        'Smart reminders',
-        'Collection goals',
-      ],
+      icon: Heart,
+      title: 'Take the wishlist hunting',
+      description: 'Put missing items on your wishlist, grouped by collection. Share the link before a birthday or open it at the next fair.',
+      details: ['One tap from missing to wishlist', 'Share it with a private link', 'Tick it off when you find it', 'Your owned items stay private'],
       screenshot: '/screenshots/my wishlist.png',
-      imageSide: 'right' as const,
+      imageSide: 'left' as const,
     },
   ]
 
@@ -100,7 +62,7 @@ export default function LandingPage() {
       {/* Hero Section - Discord Style */}
       <div className="relative z-10">
         {/* Navigation */}
-        <nav className="sticky top-0 z-50 w-full bg-[#26282F]/95 backdrop-blur-sm border-b border-[#353841]/50">
+        <nav className="sticky top-0 z-50 w-full bg-[var(--bg-primary)]/95 backdrop-blur-sm border-b border-[var(--border-color)]">
           <div className="container mx-auto px-4 sm:px-6 py-3 sm:py-4 lg:px-20 lg:py-6 flex items-center justify-between gap-3">
             <Link href="/" className="flex items-center gap-1.5 sm:gap-2 flex-shrink-0 hover:opacity-80 smooth-transition">
               <LogoIcon width={24} height={24} className="h-5 w-5 sm:h-6 sm:w-6 lg:h-8 lg:w-8" />
@@ -170,18 +132,11 @@ export default function LandingPage() {
               </div>
             </div>
 
-            {/* Logo Side - Hero (Standing Alone, Bigger with Glitter) */}
-            <div className="relative flex items-center justify-center order-1 lg:order-2 mb-4 sm:mb-5 lg:mb-0 overflow-visible">
-              <div className="relative w-full max-w-[130px] sm:max-w-[200px] md:max-w-[280px] lg:max-w-none">
-                <div className="relative w-full aspect-square flex items-center justify-center">
-                  <LogoIcon width={500} height={500} className="w-[130px] h-[130px] sm:w-[200px] sm:h-[200px] md:w-[280px] md:h-[280px] lg:w-[28rem] lg:h-[28rem] xl:w-[32rem] xl:h-[32rem] relative z-10 max-w-full max-h-full object-contain" />
-                </div>
-              </div>
-              
-              {/* Decorative elements - Hidden on mobile to prevent overflow */}
+            {/* Product preview: a collection as the app shows it */}
+            <div className="order-1 mb-4 flex justify-center sm:mb-5 lg:order-2 lg:mb-0" aria-hidden="true">
+              <HeroPreview />
             </div>
           </div>
-          
           {/* Scroll Indicator - Only visible on mobile */}
           <div className="flex justify-center mt-8 sm:mt-0 lg:hidden">
             <div className="flex flex-col items-center gap-2">
@@ -255,11 +210,9 @@ export default function LandingPage() {
                   <div className="max-w-xl mx-auto lg:mx-0 px-2 sm:px-0">
                     {/* Title with Icon Next to It */}
                     <div className="flex items-center gap-3 sm:gap-4 mb-3 sm:mb-4">
-                      <img
-                        src={feature.icon}
-                        alt={feature.iconAlt}
-                        className="w-12 h-12 sm:w-16 sm:h-16 lg:w-20 lg:h-20 object-contain flex-shrink-0"
-                      />
+                      <span className="flex h-12 w-12 flex-shrink-0 items-center justify-center rounded-2xl bg-[var(--accent-color)] text-[var(--accent-ink)] sm:h-14 sm:w-14">
+                        <feature.icon className="h-6 w-6 sm:h-7 sm:w-7" strokeWidth={2.2} />
+                      </span>
                       <h2 className="text-2xl sm:text-3xl lg:text-4xl xl:text-5xl font-bold text-[var(--text-primary)] leading-tight">
                         {feature.title}
                       </h2>
@@ -381,7 +334,7 @@ export default function LandingPage() {
       </div>
 
       {/* What do you collect? */}
-      <div className="relative py-10 sm:py-14 border-t border-[#353841]/80">
+      <div className="relative py-10 sm:py-14 border-t border-[var(--border-color)]">
         <div className="container mx-auto px-4 sm:px-6 lg:px-20">
           <p className="text-center text-[var(--text-secondary)] text-sm sm:text-base mb-4 sm:mb-6">
             What do you collect?
@@ -401,7 +354,7 @@ export default function LandingPage() {
       </div>
 
       {/* Footer */}
-      <footer className="relative border-t border-[var(--border-color)] bg-[#26282F]/50 py-8 sm:py-12">
+      <footer className="relative border-t border-[var(--border-color)] bg-[var(--bg-sidebar)] py-8 sm:py-12">
         <div className="container mx-auto px-4 sm:px-6 lg:px-20">
           <div className="flex flex-col md:flex-row justify-between items-center gap-4 sm:gap-6">
             <div className="flex items-center gap-2">
@@ -450,3 +403,55 @@ export default function LandingPage() {
     </div>
   )
 }
+
+/** A small, static picture of a collection: covers, missing gaps and the progress number. */
+function HeroPreview() {
+  const tiles = [
+    { n: 1, owned: true, hue: '#7C93FF' },
+    { n: 2, owned: true, hue: '#FF8FB8' },
+    { n: 3, owned: false },
+    { n: 4, owned: true, hue: '#7FE0C4' },
+    { n: 5, owned: true, hue: '#FF9A76' },
+    { n: 6, owned: false },
+    { n: 7, owned: true, hue: '#C3A6FF' },
+    { n: 8, owned: true, hue: '#FFD45C' },
+  ]
+  const owned = tiles.filter((t) => t.owned).length
+  const percent = Math.round((owned / tiles.length) * 100)
+  return (
+    <div className="w-full max-w-[460px] rotate-[1.5deg] rounded-[28px] bg-[var(--bg-secondary)] p-5 shadow-[0_30px_80px_rgba(0,0,0,0.35)] sm:p-6">
+      <div className="mb-4 flex items-end justify-between gap-4">
+        <div>
+          <div className="text-xs text-[var(--text-muted)]">Comics</div>
+          <div className="font-display text-xl font-bold tracking-[-0.02em] text-[var(--text-primary)]">The paperback series</div>
+        </div>
+        <div className="font-display text-[44px] font-extrabold leading-none tracking-[-0.04em] text-[var(--text-primary)]">{percent}%</div>
+      </div>
+      <div className="mb-5 flex gap-[3px]">
+        {tiles.map((t) => (
+          <span key={t.n} className="h-2 flex-1 rounded-full" style={{ background: t.owned ? 'var(--accent-color)' : 'var(--track-color)' }} />
+        ))}
+      </div>
+      <div className="grid grid-cols-4 gap-2.5">
+        {tiles.map((t) =>
+          t.owned ? (
+            <div key={t.n} className="relative aspect-[2/3] overflow-hidden rounded-lg" style={{ background: t.hue }}>
+              <div className="absolute inset-x-2 top-2 h-1.5 rounded-full bg-black/20" />
+              <div className="absolute inset-x-2 top-5 h-1.5 w-2/3 rounded-full bg-black/15" />
+              <div className="absolute bottom-2 left-2 font-display text-lg font-extrabold text-black/50">{t.n}</div>
+              <span className="absolute right-1.5 top-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-[var(--bg-primary)] text-[var(--accent-text)]">
+                <Check className="h-3 w-3" strokeWidth={3.5} />
+              </span>
+            </div>
+          ) : (
+            <div key={t.n} className="relative flex aspect-[2/3] items-center justify-center rounded-lg border-2 border-dashed border-[var(--border-hover)]">
+              <span className="font-display text-lg font-extrabold text-[var(--text-muted)]">{t.n}</span>
+              <span className="absolute bottom-1.5 rounded-full bg-[var(--bg-tertiary)] px-1.5 text-[10px] font-semibold text-[var(--text-secondary)]">Missing</span>
+            </div>
+          )
+        )}
+      </div>
+    </div>
+  )
+}
+

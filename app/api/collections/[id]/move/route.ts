@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { invalidateCollectionCaches } from '@/lib/server-cache'
 import { getServerSession } from 'next-auth'
 import { authOptions } from "@/lib/auth-config"
 import { prisma } from '@/lib/prisma'
@@ -54,6 +55,7 @@ export async function PATCH(
       },
     })
 
+    invalidateCollectionCaches(collectionId, session.user.id)
     return NextResponse.json(updatedCollection)
   } catch (error) {
     console.error('Error moving collection:', error)

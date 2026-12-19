@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { invalidateCollectionCaches } from '@/lib/server-cache'
 import { getServerSession } from 'next-auth'
 import { authOptions } from "@/lib/auth-config"
 import { prisma } from '@/lib/prisma'
@@ -279,6 +280,8 @@ async function importCollectionsHandler(request: NextRequest) {
     if (errors.length > 0) {
       logger.warn('Some collections failed to import:', errors)
     }
+
+    invalidateCollectionCaches(null, session.user.id)
 
     // Check and unlock achievements
     const newlyUnlocked = await checkAllAchievements(session.user.id)

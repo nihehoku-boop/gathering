@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { invalidateCollectionCaches } from '@/lib/server-cache'
 import { getServerSession } from 'next-auth'
 import { authOptions } from "@/lib/auth-config"
 import { prisma } from '@/lib/prisma'
@@ -52,6 +53,8 @@ async function deleteBulkItemsHandler(request: NextRequest) {
         id: { in: itemIds },
       },
     })
+
+    new Set(items.map((i: { collectionId: string }) => i.collectionId)).forEach((id) => invalidateCollectionCaches(id as string, session.user.id))
 
     return NextResponse.json({ success: true, deletedCount: itemIds.length })
   } catch (error) {
@@ -117,6 +120,8 @@ async function updateBulkItemsHandler(request: NextRequest) {
       data: updates,
     })
 
+    new Set(items.map((i: { collectionId: string }) => i.collectionId)).forEach((id) => invalidateCollectionCaches(id as string, session.user.id))
+
     return NextResponse.json({ success: true, updatedCount: result.count })
   } catch (error) {
     logger.error('Error updating items:', error)
@@ -180,6 +185,8 @@ async function createBulkItemsHandler(request: NextRequest) {
       })),
       skipDuplicates: true, // Skip if item already exists
     })
+
+    invalidateCollectionCaches(collectionId, session.user.id)
 
     // Fetch the created items to return them (createMany doesn't return created records)
     // Only fetch if we need to return the items

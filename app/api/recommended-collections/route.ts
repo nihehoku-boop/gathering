@@ -10,6 +10,7 @@ export async function GET(request: NextRequest) {
     const session = await getServerSession(authOptions)
     const url = new URL(request.url)
     const isAdminDashboard = url.searchParams.get('admin') === 'true'
+    const summary = url.searchParams.get('summary') === '1' && !isAdminDashboard
     
     // Check if user is admin (using cached lookup)
     let isAdmin = false
@@ -35,17 +36,38 @@ export async function GET(request: NextRequest) {
         isPublic: true, // Explicitly include isPublic
         createdAt: true,
         updatedAt: true,
-        items: {
-          orderBy: [
-            { number: 'asc' },
-            { name: 'asc' },
-          ],
-        },
+        ...(summary
+          ? {
+              _count: { select: { items: true } },
+              items: {
+                where: { image: { not: null } },
+                orderBy: [{ number: 'asc' as const }, { name: 'asc' as const }],
+                take: 4,
+                select: { id: true, image: true },
+              },
+            }
+          : {
+              items: {
+                orderBy: [{ number: 'asc' as const }, { name: 'asc' as const }],
+              },
+            }),
       },
       orderBy: { createdAt: 'desc' },
     })
 
-    const response = NextResponse.json(recommendedCollections)
+    // Summary mode (the browse page) sends counts and a few cover previews instead of every item
+    const response = NextResponse.json(
+      summary
+        ? recommendedCollections.map((c: any) => ({
+            ...c,
+            itemCount: c._count?.items ?? 0,
+            previewImages: (c.items || []).map((i: { image: string | null }) => i.image).filter(Boolean),
+            items: undefined,
+            _count: undefined,
+            customFieldDefinitions: undefined,
+          }))
+        : recommendedCollections
+    )
     
     // Check if there's a cache-busting parameter (t=timestamp)
     // If so, don't cache the response to ensure fresh data

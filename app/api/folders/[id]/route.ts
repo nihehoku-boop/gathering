@@ -5,6 +5,7 @@ import { prisma } from '@/lib/prisma'
 import { withRateLimit } from '@/lib/rate-limit-middleware'
 import { rateLimitConfigs } from '@/lib/rate-limit'
 import { logger } from '@/lib/logger'
+import { invalidateCollectionCaches } from '@/lib/server-cache'
 
 // PATCH - Update folder
 async function updateFolderHandler(
@@ -47,6 +48,7 @@ async function updateFolderHandler(
       },
     })
 
+    invalidateCollectionCaches(null, session.user.id)
     return NextResponse.json(updatedFolder)
   } catch (error) {
     logger.error('Error updating folder:', error)
@@ -101,6 +103,7 @@ async function deleteFolderHandler(
       where: { id: folderId },
     })
 
+    invalidateCollectionCaches(null, session.user.id)
     return NextResponse.json({ success: true })
   } catch (error) {
     logger.error('Error deleting folder:', error)

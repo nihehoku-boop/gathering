@@ -135,3 +135,16 @@ export const cacheKeys = {
   userProfile: (userId: string) => `user:${userId}:profile`,
 }
 
+
+/**
+ * Drop every cached view of a collection after a write: the collection
+ * itself, all its item pages and the owner's collection list (counts and
+ * progress). Call this from every route that changes a collection or its items.
+ */
+export function invalidateCollectionCaches(collectionId: string | null | undefined, userId: string) {
+  if (collectionId) {
+    serverCache.delete(cacheKeys.collection(collectionId))
+    serverCache.deletePattern(`collection:${collectionId}:items:`)
+  }
+  serverCache.delete(cacheKeys.userCollections(userId))
+}

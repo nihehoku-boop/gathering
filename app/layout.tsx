@@ -97,7 +97,8 @@ export default async function RootLayout({
         <link rel="dns-prefetch" href="https://assets.tcgdex.net" />
         <link rel="dns-prefetch" href="https://images.unsplash.com" />
         
-        {/* Favicons - Using custom favicon */}
+        {/* Favicons: the SVG mark first, the PNG for browsers without SVG icons */}
+        <link rel="icon" type="image/svg+xml" href="/logo-mark.svg" />
         <link rel="icon" type="image/png" href="/favicon.png" />
         <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
         <link rel="manifest" href="/manifest.json" />

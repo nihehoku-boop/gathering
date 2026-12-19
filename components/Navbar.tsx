@@ -4,7 +4,6 @@ import { signOut, useSession } from 'next-auth/react'
 import { useRouter, usePathname } from 'next/navigation'
 import Link from 'next/link'
 import { Button } from '@/components/ui/button'
-import Image from 'next/image'
 import { LogOut, User, Star, Settings, Info, Trophy, Award, BarChart3, Menu, X, PanelLeft, CheckCircle2 } from 'lucide-react'
 import LogoIcon from './LogoIcon'
 import { useEffect, useState, useRef } from 'react'
@@ -59,16 +58,18 @@ export default function Navbar() {
 
   const menuItems = session ? [
     ...(isAdmin ? [{ label: 'Admin', icon: Star, path: '/admin' }] : []),
-    { label: 'Achievements', iconSrc: '/icons/achievments.svg', path: '/achievements' },
-    { label: 'Leaderboard', iconSrc: '/icons/leaderboard.svg', path: '/leaderboard' },
-    { label: 'Statistics', iconSrc: '/icons/statistic.png', path: '/statistics' },
-    { label: 'About', iconSrc: '/icons/info123.png', path: '/about' },
-    { label: 'Settings', iconSrc: '/icons/settings.svg', path: '/settings' },
+    { label: 'Achievements', icon: Award, path: '/achievements' },
+    { label: 'Leaderboard', icon: Trophy, path: '/leaderboard' },
+    { label: 'Statistics', icon: BarChart3, path: '/statistics' },
+    { label: 'About', icon: Info, path: '/about' },
+    { label: 'Settings', icon: Settings, path: '/settings' },
   ] : []
 
   return (
     <>
       <EmailVerificationBanner />
+      {/* Reserve the banner's height so it never covers the bar or the page */}
+      <div aria-hidden style={{ height: 'var(--banner-height, 0px)' }} />
       <nav className="border-b border-[var(--border-color)] glass sticky top-0 z-50 lg:ml-64" style={{ top: 'var(--banner-height, 0px)' }}>
         <div className="container mx-auto px-4 sm:px-6 h-[73px] flex items-center">
           <div className="flex justify-between items-center gap-4 w-full">
@@ -104,11 +105,7 @@ export default function Navbar() {
                     : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                 }`}
               >
-                {'iconSrc' in item && item.iconSrc ? (
-                  <Image src={item.iconSrc} alt="" width={16} height={16} className="h-4 w-4" />
-                ) : (
-                  'icon' in item && item.icon && <item.icon className="h-4 w-4" />
-                )}
+                <item.icon className="h-4 w-4" strokeWidth={2} />
                 {item.label}
               </button>
             ))}
@@ -212,11 +209,7 @@ export default function Navbar() {
                             : 'text-[var(--text-primary)] hover:bg-[var(--bg-tertiary)]'
                         }`}
                       >
-                        {'iconSrc' in item && item.iconSrc ? (
-                          <Image src={item.iconSrc} alt="" width={16} height={16} className="h-4 w-4" />
-                        ) : (
-                          'icon' in item && item.icon && <item.icon className="h-4 w-4" />
-                        )}
+                        <item.icon className="h-4 w-4" strokeWidth={2} />
                         {item.label}
                       </button>
                     ))}

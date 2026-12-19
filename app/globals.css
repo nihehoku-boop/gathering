@@ -5,23 +5,23 @@
 @layer base {
   :root {
     /* Colletro "Butter & Cobalt" (dark, default) */
-    --background: 225 11% 17%;
+    --background: 228 9% 13%;
     --foreground: 43 22% 94%;
-    --card: 223 10% 21%;
+    --card: 228 9% 17%;
     --card-foreground: 43 22% 94%;
-    --popover: 223 10% 21%;
+    --popover: 228 9% 17%;
     --popover-foreground: 43 22% 94%;
     --primary: 44 100% 68%;
     --primary-foreground: 225 11% 17%;
-    --secondary: 225 10% 23%;
+    --secondary: 228 9% 20%;
     --secondary-foreground: 43 22% 94%;
-    --muted: 225 10% 23%;
+    --muted: 228 9% 20%;
     --muted-foreground: 44 6% 70%;
-    --accent: 225 10% 23%;
+    --accent: 228 9% 20%;
     --accent-foreground: 43 22% 94%;
     --destructive: 358 75% 59%;
     --destructive-foreground: 0 0% 100%;
-    --border: 223 10% 28%;
+    --border: 228 9% 24%;
     --input: 223 10% 28%;
     --ring: 44 100% 68%;
     --radius: 0.75rem;
@@ -29,7 +29,7 @@
     /* Accent: user-selectable, always a light colour so dark ink sits on it */
     --accent-color: #FFD45C;
     --accent-color-hover: #FFDE80;
-    --accent-ink: #26282F;
+    --accent-ink: #1C1D22;
     --accent-text: var(--accent-color);
 
     --gold-color: #FFD45C;
@@ -37,16 +37,17 @@
     --gold-color-hover: #FFDE80;
 
     /* Surfaces and text */
-    --bg-primary: #26282F;
-    --bg-secondary: #30333B;
-    --bg-tertiary: #353841;
-    --bg-hover: #3C3F49;
+    --bg-primary: #1E1F24;
+    --bg-sidebar: #141519;
+    --bg-secondary: #282A31;
+    --bg-tertiary: #30323A;
+    --bg-hover: #383B44;
     --text-primary: #F3F1EC;
     --text-secondary: #B9B6AE;
     --text-muted: #9A978F;
-    --border-color: #41454F;
-    --border-hover: #555A66;
-    --track-color: #4A4E59;
+    --border-color: #34363F;
+    --border-hover: #4A4D58;
+    --track-color: #3E414B;
 
     /* Signals */
     --info-color: #7C93FF;
@@ -92,6 +93,7 @@
     --accent-text: color-mix(in srgb, var(--accent-color) 40%, #23252B);
 
     --bg-primary: #F6F4EF;
+    --bg-sidebar: #ECE9E1;
     --bg-secondary: #FFFFFF;
     --bg-tertiary: #ECE9E2;
     --bg-hover: #E3DFD6;
@@ -134,13 +136,13 @@
 
 @layer utilities {
   .glass {
-    background: rgba(38, 40, 47, 0.85);
+    background: color-mix(in srgb, var(--bg-primary) 97%, transparent);
     backdrop-filter: blur(20px) saturate(180%);
     -webkit-backdrop-filter: blur(20px) saturate(180%);
   }
   
   .light .glass {
-    background: rgba(246, 244, 239, 0.85);
+    background: color-mix(in srgb, var(--bg-primary) 97%, transparent);
     backdrop-filter: blur(20px) saturate(180%);
     -webkit-backdrop-filter: blur(20px) saturate(180%);
   }
