@@ -4,7 +4,7 @@ import { useEffect, useState, useMemo, useCallback, useRef } from 'react'
 import { useRouter, usePathname } from 'next/navigation'
 import Link from 'next/link'
 import { useSession } from 'next-auth/react'
-import { Star, Users, ListChecks, Library, BookOpen, ChevronRight, ChevronDown, X, Heart, Folder, FolderPlus, Trash2, Edit, GripVertical, Plus, Bug, Coffee } from 'lucide-react'
+import { Award, BarChart3, Trophy, Star, Users, ListChecks, Library, BookOpen, ChevronRight, ChevronDown, X, Heart, Folder, FolderPlus, Trash2, Edit, GripVertical, Plus, Bug, Coffee } from 'lucide-react'
 import LogoIcon from './LogoIcon'
 import { cn } from '@/lib/utils'
 import { Progress } from '@/components/ui/progress'
@@ -961,6 +961,33 @@ export default function Sidebar() {
             </button>
 
             </div>
+
+            {/* Your progress, moved here from the top bar */}
+            {session?.user?.id && (
+              <div className="pt-5">
+                <div className="px-3 pb-2 text-xs font-semibold uppercase tracking-[0.06em] text-[var(--text-muted)]">You</div>
+                {[
+                  { href: '/statistics', label: 'Statistics', icon: BarChart3 },
+                  { href: '/achievements', label: 'Achievements', icon: Award },
+                  { href: '/leaderboard', label: 'Leaderboard', icon: Trophy },
+                ].map((item) => (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    onClick={() => setIsSidebarOpen(false)}
+                    className={cn(
+                      "w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-left smooth-transition",
+                      isActive(item.href)
+                        ? "bg-[var(--bg-secondary)] text-[var(--text-primary)]"
+                        : "text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-primary)]"
+                    )}
+                  >
+                    <item.icon className="h-[18px] w-[18px]" strokeWidth={2} />
+                    <span className="font-medium">{item.label}</span>
+                  </Link>
+                ))}
+              </div>
+            )}
           </nav>
 
           {/* Bottom Action Buttons */}

@@ -123,6 +123,14 @@ export default function CollectionDetail({ collectionId }: { collectionId: strin
   const [statusFilter, setStatusFilter] = useState<'all' | 'owned' | 'missing'>('all')
   const [searchInput, setSearchInput] = useState('')
   const [searchQuery, setSearchQuery] = useState('')
+  // Quick search in the top bar links here with ?search=
+  useEffect(() => {
+    const initial = new URLSearchParams(window.location.search).get('search')
+    if (initial) {
+      setSearchInput(initial)
+      setSearchQuery(initial)
+    }
+  }, [])
   const [selectedItemId, setSelectedItemId] = useState<string | null>(null)
   // One key for sort + filter + search: drives fetching, caching and prefetching
   const listKey = `${sortBy}|${statusFilter}|${searchQuery.replace(/\|/g, ' ')}`

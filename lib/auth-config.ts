@@ -60,8 +60,23 @@ export const authOptions: NextAuthOptions = {
     error: '/auth/signin',
   },
   callbacks: {
-    async jwt({ token, user }) {
+    async jwt({ token, user, trigger }) {
       try {
+        if (trigger === 'update' && token.id && !user) {
+          // Profile or settings changed: reload the shown fields from the database.
+          // Values sent by the client with update() are ignored on purpose.
+          const fresh = await prisma.user.findUnique({
+            where: { id: token.id as string },
+            select: { name: true, image: true, badge: true, accentColor: true },
+          })
+          if (fresh) {
+            token.name = fresh.name
+            token.picture = fresh.image
+            token.badge = fresh.badge || null
+            token.accentColor = fresh.accentColor || '#FFD45C'
+          }
+          return token
+        }
         if (user) {
           // Only query database when user first logs in (user object is only present on initial login)
           // This prevents querying the database on every request

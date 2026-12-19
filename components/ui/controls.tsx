@@ -119,3 +119,69 @@ export function TileSkeletons({ count = 8, className }: { count?: number; classN
     </>
   )
 }
+
+/** On/off switch with a real switch role, so screen readers announce its state. */
+export function Switch({
+  checked,
+  onChange,
+  label,
+  disabled,
+}: {
+  checked: boolean
+  onChange: (checked: boolean) => void
+  label: string
+  disabled?: boolean
+}) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={checked}
+      aria-label={label}
+      disabled={disabled}
+      onClick={() => onChange(!checked)}
+      className={cn(
+        'relative inline-flex h-7 w-12 shrink-0 items-center rounded-full transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color-mix(in_srgb,var(--accent-color)_55%,transparent)] disabled:cursor-not-allowed disabled:opacity-50',
+        checked ? 'bg-[var(--accent-color)]' : 'bg-[var(--track-color)]'
+      )}
+    >
+      <span
+        className={cn(
+          'inline-block h-5 w-5 rounded-full shadow transition-transform',
+          checked ? 'translate-x-6 bg-[var(--accent-ink)]' : 'translate-x-1 bg-[var(--text-primary)]'
+        )}
+      />
+    </button>
+  )
+}
+
+/** A titled block of settings. */
+export function SettingsSection({ id, title, description, children, tone }: { id: string; title: ReactNode; description?: ReactNode; children: ReactNode; tone?: 'danger' }) {
+  return (
+    <section id={id} className="scroll-mt-28">
+      <h2 className={cn('text-xl font-extrabold tracking-[-0.02em]', tone === 'danger' ? 'text-[var(--danger-color)]' : 'text-[var(--text-primary)]')}>{title}</h2>
+      {description && <p className="mt-1 text-sm text-[var(--text-secondary)]">{description}</p>}
+      <div
+        className={cn(
+          'mt-4 divide-y divide-[var(--border-color)] overflow-hidden rounded-[22px] bg-[var(--bg-secondary)]',
+          tone === 'danger' && 'ring-1 ring-[color-mix(in_srgb,var(--danger-color)_40%,transparent)]'
+        )}
+      >
+        {children}
+      </div>
+    </section>
+  )
+}
+
+/** One setting: name and help on the left, the control on the right (below on phones when wide). */
+export function SettingRow({ title, help, children, stack }: { title: ReactNode; help?: ReactNode; children?: ReactNode; stack?: boolean }) {
+  return (
+    <div className={cn('flex gap-4 px-5 py-4 sm:px-6', stack ? 'flex-col' : 'flex-col sm:flex-row sm:items-center sm:justify-between')}>
+      <div className="min-w-0">
+        <div className="font-semibold text-[var(--text-primary)]">{title}</div>
+        {help && <div className="mt-0.5 text-sm text-[var(--text-secondary)]">{help}</div>}
+      </div>
+      {children && <div className={cn('shrink-0', stack && 'w-full')}>{children}</div>}
+    </div>
+  )
+}
