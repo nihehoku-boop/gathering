@@ -26,8 +26,8 @@ export default function CookieSettingsBlock() {
 
   return (
     <section className="rounded-lg border border-[var(--border-color)] bg-[var(--bg-primary)] p-4 sm:p-5">
-      <h2 className="text-xl font-semibold text-[#fafafa] mb-2">Your cookie choice</h2>
-      <p className="text-sm text-[#969696] mb-4">
+      <h2 className="text-xl font-semibold text-[var(--text-primary)] mb-2">Your cookie choice</h2>
+      <p className="text-sm text-[var(--text-secondary)] mb-4">
         {consent === null
           ? 'You have not yet made a choice. Use the buttons below to accept or restrict cookies.'
           : consent === 'all'
@@ -40,7 +40,7 @@ export default function CookieSettingsBlock() {
           onClick={() => save('essential')}
           className={`px-4 py-2 rounded-lg text-sm font-medium border smooth-transition ${
             consent === 'essential'
-              ? 'border-[var(--accent-color)] bg-[var(--accent-color)]/10 text-[var(--accent-color)]'
+              ? 'border-[var(--accent-color)] bg-[var(--accent-color)]/10 text-[var(--accent-text)]'
               : 'border-[var(--border-hover)] text-[var(--text-primary)] hover:bg-[var(--bg-tertiary)]'
           }`}
         >
@@ -51,7 +51,7 @@ export default function CookieSettingsBlock() {
           onClick={() => save('all')}
           className={`px-4 py-2 rounded-lg text-sm font-medium border smooth-transition ${
             consent === 'all'
-              ? 'border-[var(--accent-color)] bg-[var(--accent-color)] text-white'
+              ? 'border-[var(--accent-color)] bg-[var(--accent-color)] text-[var(--accent-ink)]'
               : 'border-[var(--border-hover)] text-[var(--text-primary)] hover:bg-[var(--bg-tertiary)]'
           }`}
         >

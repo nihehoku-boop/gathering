@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
+import LogoIcon from '@/components/LogoIcon'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -78,10 +79,14 @@ export default function SignUpPage() {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-[var(--bg-primary)] px-4">
-      <Card className="w-full max-w-md bg-[var(--bg-secondary)] border-[var(--border-color)] shadow-2xl">
+    <div className="min-h-screen flex flex-col items-center justify-center gap-7 bg-[var(--bg-primary)] px-4 py-10">
+      <Link href="/" className="flex items-center gap-2.5 text-[var(--text-primary)]" aria-label="Colletro home">
+          <LogoIcon width={36} height={36} />
+          <span className="text-xl font-extrabold tracking-[-0.02em]">Colletro</span>
+        </Link>
+        <Card className="w-full max-w-md bg-[var(--bg-secondary)] border-[var(--border-color)]">
         <CardHeader className="space-y-2">
-          <CardTitle className="text-3xl font-semibold text-center text-[var(--text-primary)] tracking-tight">
+          <CardTitle className="text-[30px] font-extrabold text-center text-[var(--text-primary)] tracking-[-0.03em]">
             Create Account
           </CardTitle>
           <CardDescription className="text-center text-[var(--text-secondary)]">
@@ -91,7 +96,7 @@ export default function SignUpPage() {
         <CardContent>
           {success ? (
             <div className="text-center py-8">
-              <CheckCircle className="mx-auto h-16 w-16 text-[var(--accent-color)] mb-4" />
+              <CheckCircle className="mx-auto h-16 w-16 text-[var(--accent-text)] mb-4" />
               <h3 className="text-xl font-semibold text-[var(--text-primary)] mb-2">
                 Account Created!
               </h3>
@@ -105,7 +110,7 @@ export default function SignUpPage() {
           ) : (
             <>
               {error && (
-                <div className="mb-4 p-3 bg-[#FF3B30]/10 border border-[#FF3B30]/50 rounded-lg flex items-center gap-2 text-[#FF3B30] text-sm">
+                <div className="mb-4 p-3 bg-[#E5484D]/10 border border-[#E5484D]/50 rounded-lg flex items-center gap-2 text-[var(--danger-color)] text-sm">
                   <AlertCircle className="h-4 w-4" />
                   <span>{error}</span>
                 </div>
@@ -201,7 +206,7 @@ export default function SignUpPage() {
                   Already have an account?{' '}
                   <Link 
                     href="/auth/signin" 
-                    className="text-[var(--accent-color)] hover:underline font-medium"
+                    className="text-[var(--accent-text)] hover:underline font-medium"
                   >
                     Sign in
                   </Link>

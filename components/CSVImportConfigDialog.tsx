@@ -282,7 +282,7 @@ export default function CSVImportConfigDialog({
             
             <div className="space-y-2">
               <Label htmlFor="csv-collection-name" className="text-[var(--text-primary)]">
-                Collection Name <span className="text-[#FF3B30]">*</span>
+                Collection Name <span className="text-[var(--danger-color)]">*</span>
               </Label>
               <Input
                 id="csv-collection-name"
@@ -347,7 +347,7 @@ export default function CSVImportConfigDialog({
               Select which CSV columns correspond to each field. Found {csvData.length} rows with {availableColumns.length} columns.
             </p>
             {availableColumns.length > 0 && (
-              <div className="text-xs text-[var(--text-muted)] bg-[#2a2d35] p-2 rounded border border-[#353842]">
+              <div className="text-xs text-[var(--text-muted)] bg-[var(--bg-tertiary)] p-2 rounded border border-[var(--border-hover)]">
                 <strong>Available columns:</strong> {availableColumns.join(', ')}
               </div>
             )}
@@ -355,13 +355,13 @@ export default function CSVImportConfigDialog({
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
                 <Label htmlFor="name-column" className="text-[var(--text-primary)]">
-                  Item Name Column <span className="text-[#FF3B30]">*</span>
+                  Item Name Column <span className="text-[var(--danger-color)]">*</span>
                 </Label>
                 <select
                   id="name-column"
                   value={nameColumn}
                   onChange={(e) => setNameColumn(e.target.value)}
-                  className="w-full bg-[#2a2d35] border border-[#353842] text-[var(--text-primary)] rounded-lg px-3 py-2 text-sm focus:border-[var(--accent-color)] focus:outline-none"
+                  className="w-full bg-[var(--bg-tertiary)] border border-[var(--border-hover)] text-[var(--text-primary)] rounded-lg px-3 py-2 text-sm focus:border-[var(--accent-color)] focus:outline-none"
                 >
                   <option value="">Select column...</option>
                   {availableColumns.map(col => (
@@ -376,7 +376,7 @@ export default function CSVImportConfigDialog({
                   id="number-column"
                   value={numberColumn}
                   onChange={(e) => setNumberColumn(e.target.value)}
-                  className="w-full bg-[#2a2d35] border border-[#353842] text-[var(--text-primary)] rounded-lg px-3 py-2 text-sm focus:border-[var(--accent-color)] focus:outline-none"
+                  className="w-full bg-[var(--bg-tertiary)] border border-[var(--border-hover)] text-[var(--text-primary)] rounded-lg px-3 py-2 text-sm focus:border-[var(--accent-color)] focus:outline-none"
                 >
                   <option value="">None</option>
                   {availableColumns.map(col => (
@@ -391,7 +391,7 @@ export default function CSVImportConfigDialog({
                   id="image-column"
                   value={imageColumn}
                   onChange={(e) => setImageColumn(e.target.value)}
-                  className="w-full bg-[#2a2d35] border border-[#353842] text-[var(--text-primary)] rounded-lg px-3 py-2 text-sm focus:border-[var(--accent-color)] focus:outline-none"
+                  className="w-full bg-[var(--bg-tertiary)] border border-[var(--border-hover)] text-[var(--text-primary)] rounded-lg px-3 py-2 text-sm focus:border-[var(--accent-color)] focus:outline-none"
                 >
                   <option value="">None</option>
                   {availableColumns.map(col => (
@@ -406,7 +406,7 @@ export default function CSVImportConfigDialog({
                   id="notes-column"
                   value={notesColumn}
                   onChange={(e) => setNotesColumn(e.target.value)}
-                  className="w-full bg-[#2a2d35] border border-[#353842] text-[var(--text-primary)] rounded-lg px-3 py-2 text-sm focus:border-[var(--accent-color)] focus:outline-none"
+                  className="w-full bg-[var(--bg-tertiary)] border border-[var(--border-hover)] text-[var(--text-primary)] rounded-lg px-3 py-2 text-sm focus:border-[var(--accent-color)] focus:outline-none"
                 >
                   <option value="">None</option>
                   {availableColumns.map(col => (
@@ -426,12 +426,12 @@ export default function CSVImportConfigDialog({
                   Showing first 10 of {allItems.length} items
                 </span>
               </div>
-              <div className="bg-[#2a2d35] rounded-lg border border-[#353842] p-4 max-h-64 overflow-y-auto">
+              <div className="bg-[var(--bg-tertiary)] rounded-lg border border-[var(--border-hover)] p-4 max-h-64 overflow-y-auto">
                 <div className="space-y-2">
                   {previewItems.map((item, index) => (
                     <div
                       key={index}
-                      className="flex items-center gap-3 p-2 bg-[#1a1d24] rounded border border-[#353842]"
+                      className="flex items-center gap-3 p-2 bg-[var(--bg-secondary)] rounded border border-[var(--border-hover)]"
                     >
                       {item.number !== null && (
                         <span className="text-xs text-[var(--text-secondary)] min-w-[3rem]">#{item.number}</span>
@@ -452,33 +452,33 @@ export default function CSVImportConfigDialog({
           {/* Validation Warnings */}
           <div className="space-y-2">
             {!nameColumn && (
-              <div className="flex items-center gap-2 p-3 bg-[#FF3B30]/10 border border-[#FF3B30] rounded-lg">
-                <AlertCircle className="h-4 w-4 text-[#FF3B30]" />
-                <span className="text-sm text-[#FF3B30]">
+              <div className="flex items-center gap-2 p-3 bg-[#E5484D]/10 border border-[var(--danger-color)] rounded-lg">
+                <AlertCircle className="h-4 w-4 text-[var(--danger-color)]" />
+                <span className="text-sm text-[var(--danger-color)]">
                   Please select a column for item names
                 </span>
               </div>
             )}
             {nameColumn && emptyNameCount > 0 && (
-              <div className="flex items-center gap-2 p-3 bg-[#FF9500]/10 border border-[#FF9500] rounded-lg">
-                <AlertCircle className="h-4 w-4 text-[#FF9500]" />
-                <span className="text-sm text-[#FF9500]">
+              <div className="flex items-center gap-2 p-3 bg-[#FFA94D]/10 border border-[var(--warning-color)] rounded-lg">
+                <AlertCircle className="h-4 w-4 text-[var(--warning-color)]" />
+                <span className="text-sm text-[var(--warning-color)]">
                   Warning: {emptyNameCount} item(s) have empty names and will be skipped
                 </span>
               </div>
             )}
             {nameColumn && duplicateNames > 0 && (
-              <div className="flex items-center gap-2 p-3 bg-[#FF9500]/10 border border-[#FF9500] rounded-lg">
-                <AlertCircle className="h-4 w-4 text-[#FF9500]" />
-                <span className="text-sm text-[#FF9500]">
+              <div className="flex items-center gap-2 p-3 bg-[#FFA94D]/10 border border-[var(--warning-color)] rounded-lg">
+                <AlertCircle className="h-4 w-4 text-[var(--warning-color)]" />
+                <span className="text-sm text-[var(--warning-color)]">
                   Note: {duplicateNames} duplicate item name(s) found (this is allowed)
                 </span>
               </div>
             )}
             {nameColumn && allItems.length === 0 && (
-              <div className="flex items-center gap-2 p-3 bg-[#FF3B30]/10 border border-[#FF3B30] rounded-lg">
-                <AlertCircle className="h-4 w-4 text-[#FF3B30]" />
-                <span className="text-sm text-[#FF3B30]">
+              <div className="flex items-center gap-2 p-3 bg-[#E5484D]/10 border border-[var(--danger-color)] rounded-lg">
+                <AlertCircle className="h-4 w-4 text-[var(--danger-color)]" />
+                <span className="text-sm text-[var(--danger-color)]">
                   No valid items found. Please check your column mappings.
                 </span>
               </div>
@@ -486,11 +486,11 @@ export default function CSVImportConfigDialog({
           </div>
 
           {/* Actions */}
-          <div className="flex justify-end gap-2 pt-4 border-t border-[#2a2d35]">
+          <div className="flex justify-end gap-2 pt-4 border-t border-[var(--border-color)]">
             <Button
               variant="outline"
               onClick={() => onOpenChange(false)}
-              className="border-[#353842] text-[var(--text-primary)] hover:bg-[#2a2d35] smooth-transition rounded-full"
+              className="border-[var(--border-hover)] text-[var(--text-primary)] hover:bg-[var(--bg-tertiary)] smooth-transition rounded-full"
             >
               Cancel
             </Button>

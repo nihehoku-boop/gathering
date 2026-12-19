@@ -202,7 +202,7 @@ export default function EditRecommendedCollectionDialog({
                 <select
                   value={newField.type || 'text'}
                   onChange={(e) => setNewField({ ...newField, type: e.target.value as TemplateField['type'] })}
-                  className="w-full px-3 py-2 bg-[#1a1d24] border border-[#353842] rounded-md text-[var(--text-primary)] text-sm"
+                  className="w-full px-3 py-2 bg-[var(--bg-secondary)] border border-[var(--border-hover)] rounded-md text-[var(--text-primary)] text-sm"
                 >
                   <option value="text">Text</option>
                   <option value="number">Number</option>
@@ -251,7 +251,7 @@ export default function EditRecommendedCollectionDialog({
                 id={`required-${index}`}
                 checked={newField.required || false}
                 onChange={(e) => setNewField({ ...newField, required: e.target.checked })}
-                className="w-4 h-4 rounded border-[#353842] bg-[#1a1d24] text-[var(--accent-color)]"
+                className="w-4 h-4 rounded border-[var(--border-hover)] bg-[var(--bg-secondary)] text-[var(--accent-text)]"
               />
               <Label htmlFor={`required-${index}`} className="text-[var(--text-primary)] text-sm cursor-pointer">
                 Required field
@@ -279,7 +279,7 @@ export default function EditRecommendedCollectionDialog({
                   setNewField({ id: '', label: '', type: 'text' })
                 }}
                 disabled={!newField.label || !newField.type}
-                className="border-[#353842] text-[var(--text-primary)] hover:bg-[#2a2d35] text-sm"
+                className="border-[var(--border-hover)] text-[var(--text-primary)] hover:bg-[var(--bg-tertiary)] text-sm"
               >
                 Save
               </Button>
@@ -291,7 +291,7 @@ export default function EditRecommendedCollectionDialog({
                   setEditingFieldIndex(null)
                   setNewField({ id: '', label: '', type: 'text' })
                 }}
-                className="border-[#353842] text-[var(--text-primary)] hover:bg-[#2a2d35] text-sm"
+                className="border-[var(--border-hover)] text-[var(--text-primary)] hover:bg-[var(--bg-tertiary)] text-sm"
               >
                 Cancel
               </Button>
@@ -326,7 +326,7 @@ export default function EditRecommendedCollectionDialog({
                   setEditingFieldIndex(index)
                   setNewField(field)
                 }}
-                className="text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[#1a1d24]"
+                className="text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-secondary)]"
               >
                 Edit
               </Button>
@@ -337,7 +337,7 @@ export default function EditRecommendedCollectionDialog({
                 onClick={() => {
                   setCustomFieldDefinitions(customFieldDefinitions.filter((_, i) => i !== index))
                 }}
-                className="text-[#FF3B30] hover:text-[#C0392B] hover:bg-[#1a1d24]"
+                className="text-[var(--danger-color)] hover:text-[var(--danger-color)] hover:bg-[var(--bg-secondary)]"
               >
                 <Trash2 className="h-4 w-4" />
               </Button>
@@ -369,7 +369,7 @@ export default function EditRecommendedCollectionDialog({
                 onChange={(e) => setName(e.target.value)}
                 placeholder="e.g., Tintin, Lucky Luke"
                 required
-                className="bg-[var(--bg-tertiary)] border-[var(--border-hover)] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[#007AFF] smooth-transition"
+                className="bg-[var(--bg-tertiary)] border-[var(--border-hover)] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--info-color)] smooth-transition"
               />
             </div>
             <div className="space-y-2">
@@ -394,7 +394,7 @@ export default function EditRecommendedCollectionDialog({
                 id="template"
                 value={template}
                 onChange={(e) => setTemplate(e.target.value)}
-                className="w-full px-3 py-2 bg-[#2a2d35] border border-[#353842] rounded-md text-[var(--text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-color)]"
+                className="w-full px-3 py-2 bg-[var(--bg-tertiary)] border border-[var(--border-hover)] rounded-md text-[var(--text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-color)]"
               >
                 {ITEM_TEMPLATES.map((t) => (
                   <option key={t.id} value={t.id}>
@@ -409,7 +409,7 @@ export default function EditRecommendedCollectionDialog({
             
             {/* Custom Field Builder - only show for "custom" template */}
             {template === 'custom' && (
-              <div className="space-y-4 pt-4 border-t border-[#2a2d35]">
+              <div className="space-y-4 pt-4 border-t border-[var(--border-color)]">
                 <div className="flex items-center justify-between">
                   <Label className="text-[var(--text-primary)]">Custom Fields</Label>
                   <Button
@@ -429,7 +429,7 @@ export default function EditRecommendedCollectionDialog({
                       setEditingFieldIndex(customFieldDefinitions.length)
                       setNewField(newFieldDef)
                     }}
-                    className="border-[#353842] text-[var(--text-primary)] hover:bg-[#2a2d35] smooth-transition"
+                    className="border-[var(--border-hover)] text-[var(--text-primary)] hover:bg-[var(--bg-tertiary)] smooth-transition"
                   >
                     <Plus className="h-4 w-4 mr-1" />
                     Add Field
@@ -469,7 +469,7 @@ export default function EditRecommendedCollectionDialog({
                 onChange={(e) => setDescription(e.target.value)}
                 placeholder="Optional description"
                 rows={3}
-                className="bg-[var(--bg-tertiary)] border-[var(--border-hover)] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[#007AFF] smooth-transition"
+                className="bg-[var(--bg-tertiary)] border-[var(--border-hover)] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--info-color)] smooth-transition"
               />
             </div>
             <div className="space-y-2">
@@ -488,7 +488,7 @@ export default function EditRecommendedCollectionDialog({
                   value={coverImage}
                   onChange={(e) => setCoverImage(e.target.value)}
                   placeholder="https://example.com/image.jpg"
-                  className="bg-[var(--bg-tertiary)] border-[var(--border-hover)] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[#007AFF] smooth-transition mt-1"
+                  className="bg-[var(--bg-tertiary)] border-[var(--border-hover)] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--info-color)] smooth-transition mt-1"
                 />
               </div>
               <div className="mt-2">
@@ -497,7 +497,7 @@ export default function EditRecommendedCollectionDialog({
                   id="coverImageFit"
                   value={coverImageFit}
                   onChange={(e) => setCoverImageFit(e.target.value)}
-                  className="w-full px-3 py-2 bg-[#2a2d35] border border-[#353842] rounded-md text-[var(--text-primary)] text-sm focus:outline-none focus:ring-2 focus:ring-[var(--accent-color)] mt-1"
+                  className="w-full px-3 py-2 bg-[var(--bg-tertiary)] border border-[var(--border-hover)] rounded-md text-[var(--text-primary)] text-sm focus:outline-none focus:ring-2 focus:ring-[var(--accent-color)] mt-1"
                 >
                   <option value="cover">Fill (Cover) - Image fills the entire box, may be cropped</option>
                   <option value="contain">Fit (Contain) - Image fits within box, may have empty space</option>
@@ -519,7 +519,7 @@ export default function EditRecommendedCollectionDialog({
                 id="isPublic"
                 checked={isPublic}
                 onChange={(e) => setIsPublic(e.target.checked)}
-                className="w-4 h-4 rounded border-[#353842] bg-[#2a2d35] text-[var(--accent-color)] focus:ring-[var(--accent-color)]"
+                className="w-4 h-4 rounded border-[var(--border-hover)] bg-[var(--bg-tertiary)] text-[var(--accent-text)] focus:ring-[var(--accent-color)]"
               />
               <Label htmlFor="isPublic" className="text-[var(--text-primary)] cursor-pointer">
                 Make this collection visible to all users
@@ -529,12 +529,12 @@ export default function EditRecommendedCollectionDialog({
               Uncheck to hide from public view
             </p>
           </CardContent>
-          <CardFooter className="flex justify-end gap-2 flex-shrink-0 border-t border-[#2a2d35] pt-4">
+          <CardFooter className="flex justify-end gap-2 flex-shrink-0 border-t border-[var(--border-color)] pt-4">
             <Button
               type="button"
               variant="outline"
               onClick={() => onOpenChange(false)}
-              className="border-[#353842] text-[var(--text-primary)] hover:bg-[#2a2d35] smooth-transition"
+              className="border-[var(--border-hover)] text-[var(--text-primary)] hover:bg-[var(--bg-tertiary)] smooth-transition"
             >
               Cancel
             </Button>

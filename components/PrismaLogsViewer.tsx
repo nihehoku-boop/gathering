@@ -178,7 +178,7 @@ export default function PrismaLogsViewer() {
               <CardTitle className="text-lg">Total Operations</CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="text-3xl font-bold text-[var(--accent-color)]">
+              <div className="text-3xl font-bold text-[var(--accent-text)]">
                 {stats.totalOperations.toLocaleString()}
               </div>
             </CardContent>
@@ -189,7 +189,7 @@ export default function PrismaLogsViewer() {
               <CardTitle className="text-lg">Average Duration</CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="text-3xl font-bold text-[var(--accent-color)]">
+              <div className="text-3xl font-bold text-[var(--accent-text)]">
                 {formatDuration(stats.averageDuration)}
               </div>
             </CardContent>
@@ -265,7 +265,7 @@ export default function PrismaLogsViewer() {
                         </span>
                       </td>
                       <td className="p-2 text-[var(--text-secondary)]">{log.model}</td>
-                      <td className="p-2 text-right font-semibold text-[var(--accent-color)]">
+                      <td className="p-2 text-right font-semibold text-[var(--accent-text)]">
                         {formatDuration(log.duration)}
                       </td>
                       <td className="p-2 text-[var(--text-secondary)] text-xs">
@@ -377,10 +377,10 @@ export default function PrismaLogsViewer() {
                           <td className="p-2 text-[var(--text-secondary)]">{log.model}</td>
                           <td className="p-2 text-right">
                             <span className={`font-semibold ${
-                              log.duration > 1000 ? 'text-red-500' :
+                              log.duration > 1000 ? 'text-[var(--danger-color)]' :
                               log.duration > 500 ? 'text-orange-500' :
                               log.duration > 100 ? 'text-yellow-500' :
-                              'text-green-500'
+                              'text-[var(--accent-text)]'
                             }`}>
                               {formatDuration(log.duration)}
                             </span>

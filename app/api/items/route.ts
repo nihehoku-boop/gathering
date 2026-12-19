@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { invalidateCollectionCaches } from '@/lib/server-cache'
 import { getServerSession } from 'next-auth'
 import { authOptions } from "@/lib/auth-config"
 import { prisma } from '@/lib/prisma'
@@ -126,6 +127,8 @@ async function createItemHandler(request: NextRequest) {
         { status: 500 }
       )
     }
+
+    invalidateCollectionCaches(collectionId, session.user.id)
 
     // Check and unlock achievements (don't fail if this errors)
     let newlyUnlocked: string[] = []

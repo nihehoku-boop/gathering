@@ -135,7 +135,7 @@ export default function TagSelector({
                   placeholder="Search tags..."
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  className="pl-8 bg-[#2a2d35] border-[#353842] text-[var(--text-primary)] text-sm"
+                  className="pl-8 bg-[var(--bg-tertiary)] border-[var(--border-hover)] text-[var(--text-primary)] text-sm"
                   autoFocus
                 />
               </div>
@@ -191,13 +191,13 @@ export default function TagSelector({
                         addCustomTag()
                       }
                     }}
-                    className="flex-1 bg-[#2a2d35] border-[#353842] text-[var(--text-primary)] text-sm"
+                    className="flex-1 bg-[var(--bg-tertiary)] border-[var(--border-hover)] text-[var(--text-primary)] text-sm"
                   />
                   <button
                     type="button"
                     onClick={addCustomTag}
                     disabled={!customTagInput.trim() || selectedTags.includes(customTagInput.trim())}
-                    className="px-3 py-2 bg-[var(--accent-color)] text-white rounded-md hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed smooth-transition flex items-center gap-1"
+                    className="px-3 py-2 bg-[var(--accent-color)] text-[var(--accent-ink)] rounded-md hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed smooth-transition flex items-center gap-1"
                   >
                     <Plus className="h-4 w-4" />
                     Add
@@ -282,7 +282,7 @@ export default function TagSelector({
                   placeholder="Search tags..."
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  className="pl-8 bg-[#2a2d35] border-[#353842] text-[var(--text-primary)] text-sm"
+                  className="pl-8 bg-[var(--bg-tertiary)] border-[var(--border-hover)] text-[var(--text-primary)] text-sm"
                   autoFocus
                 />
               </div>
@@ -338,13 +338,13 @@ export default function TagSelector({
                         addCustomTag()
                       }
                     }}
-                    className="flex-1 bg-[#2a2d35] border-[#353842] text-[var(--text-primary)] text-sm"
+                    className="flex-1 bg-[var(--bg-tertiary)] border-[var(--border-hover)] text-[var(--text-primary)] text-sm"
                   />
                   <button
                     type="button"
                     onClick={addCustomTag}
                     disabled={!customTagInput.trim() || selectedTags.includes(customTagInput.trim())}
-                    className="px-3 py-2 bg-[var(--accent-color)] text-white rounded-md hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed smooth-transition flex items-center gap-1"
+                    className="px-3 py-2 bg-[var(--accent-color)] text-[var(--accent-ink)] rounded-md hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed smooth-transition flex items-center gap-1"
                   >
                     <Plus className="h-4 w-4" />
                     Add

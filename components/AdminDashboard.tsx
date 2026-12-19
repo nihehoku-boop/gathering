@@ -453,7 +453,7 @@ export default function AdminDashboard() {
                       variant="ghost"
                       size="icon"
                       onClick={() => handleToggleVisibility(collection.id, collection.isPublic || false)}
-                      className={collection.isPublic ? "text-green-600 hover:text-green-700" : "text-gray-400 hover:text-gray-600"}
+                      className={collection.isPublic ? "text-[var(--accent-text)] hover:text-green-700" : "text-gray-400 hover:text-gray-600"}
                       title={collection.isPublic ? "Hide from public" : "Make public"}
                     >
                       {collection.isPublic ? <Eye className="h-4 w-4" /> : <EyeOff className="h-4 w-4" />}
@@ -462,7 +462,7 @@ export default function AdminDashboard() {
                       variant="ghost"
                       size="icon"
                       onClick={() => setEditingCollection(collection)}
-                      className="hover:text-[var(--accent-color)]"
+                      className="hover:text-[var(--accent-text)]"
                     >
                       <Edit className="h-4 w-4" />
                     </Button>

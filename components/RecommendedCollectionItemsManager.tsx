@@ -209,7 +209,7 @@ export default function RecommendedCollectionItemsManager({
               {collection.items.map((item) => (
                 <div
                   key={item.id}
-                  className="relative group rounded-lg border-2 overflow-hidden transition-all border-[#2a2d35] hover:border-[var(--border-hover)] bg-[#1a1d24]"
+                  className="relative group rounded-lg border-2 overflow-hidden transition-all border-[var(--border-color)] hover:border-[var(--border-hover)] bg-[var(--bg-secondary)]"
                 >
                   <div 
                     className="bg-[var(--bg-tertiary)] relative"
@@ -226,7 +226,7 @@ export default function RecommendedCollectionItemsManager({
                         className="w-full h-full object-cover"
                       />
                     ) : (
-                      <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-[#2a2d35] to-[#1a1d24]">
+                      <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-[var(--bg-tertiary)] to-[var(--bg-secondary)]">
                         <div className="text-center p-2">
                           <div className="text-xs font-semibold text-[var(--text-secondary)]">
                             {item.number && `#${item.number}`}
@@ -243,7 +243,7 @@ export default function RecommendedCollectionItemsManager({
                           e.stopPropagation()
                           setEditingItem(item)
                         }}
-                        className="w-6 h-6 rounded-full accent-button text-white flex items-center justify-center shadow-md hover:bg-[#0051D5] smooth-transition"
+                        className="w-6 h-6 rounded-full accent-button text-white flex items-center justify-center shadow-md hover:bg-[var(--info-color)] smooth-transition"
                       >
                         <Edit className="h-3 w-3" />
                       </button>
@@ -252,13 +252,13 @@ export default function RecommendedCollectionItemsManager({
                           e.stopPropagation()
                           handleDeleteItem(item.id)
                         }}
-                        className="w-6 h-6 rounded-full bg-[#FF3B30] text-white flex items-center justify-center shadow-md hover:bg-[#D32F2F] smooth-transition"
+                        className="w-6 h-6 rounded-full bg-[var(--danger-color)] text-white flex items-center justify-center shadow-md hover:bg-[var(--danger-color)] smooth-transition"
                       >
                         <X className="h-3 w-3" />
                       </button>
                     </div>
                   </div>
-                  <div className="p-2 bg-[#1a1d24]">
+                  <div className="p-2 bg-[var(--bg-secondary)]">
                     <div className="text-xs font-medium truncate text-[var(--text-primary)]">
                       {item.number && `#${item.number} `}
                       {item.name}
@@ -290,7 +290,7 @@ export default function RecommendedCollectionItemsManager({
                       variant="ghost"
                       size="icon"
                       onClick={() => setEditingItem(item)}
-                      className="text-[var(--accent-color)] hover:text-[var(--accent-color-hover)] hover:bg-[var(--bg-tertiary)] smooth-transition"
+                      className="text-[var(--accent-text)] hover:text-[var(--accent-color-hover)] hover:bg-[var(--bg-tertiary)] smooth-transition"
                     >
                       <Edit className="h-4 w-4" />
                     </Button>
@@ -298,7 +298,7 @@ export default function RecommendedCollectionItemsManager({
                       variant="ghost"
                       size="icon"
                       onClick={() => handleDeleteItem(item.id)}
-                      className="text-[#FF3B30] hover:text-[#FF3B30] hover:bg-[var(--bg-tertiary)] smooth-transition"
+                      className="text-[var(--danger-color)] hover:text-[var(--danger-color)] hover:bg-[var(--bg-tertiary)] smooth-transition"
                     >
                       <Trash2 className="h-4 w-4" />
                     </Button>

@@ -7,7 +7,6 @@ import Navbar from '@/components/Navbar'
 import Sidebar from '@/components/Sidebar'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Progress } from '@/components/ui/progress'
-import Image from 'next/image'
 import { ArrowLeft, TrendingUp, Package, CheckCircle, Star, Tag, BarChart3 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 
@@ -91,7 +90,7 @@ export default function StatisticsPage() {
       <Sidebar />
       <Navbar />
       <div className="min-h-screen bg-[var(--bg-primary)] lg:ml-64">
-        <div className="container mx-auto px-4 sm:px-6 py-6 sm:py-8">
+        <div className="mx-auto w-full max-w-[1600px] px-4 pb-16 pt-7 sm:px-8 lg:px-10">
           <div className="mb-6 sm:mb-10">
             <div className="flex items-center gap-2 sm:gap-4 mb-4 sm:mb-6">
               <Button
@@ -104,8 +103,7 @@ export default function StatisticsPage() {
               </Button>
             </div>
             <div className="flex items-center gap-2 sm:gap-3 mb-2 sm:mb-3">
-              <Image src="/icons/statistic.png" alt="" width={32} height={32} className="h-6 w-6 sm:h-8 sm:w-8" />
-              <h1 className="text-3xl sm:text-4xl lg:text-5xl font-semibold text-[var(--text-primary)] tracking-tight">Statistics Dashboard</h1>
+              <h1 className="text-[34px] font-extrabold leading-[1.02] tracking-[-0.03em] text-[var(--text-primary)] sm:text-[46px]">Statistics Dashboard</h1>
             </div>
             <p className="text-sm sm:text-base lg:text-lg text-[var(--text-secondary)] mb-6 sm:mb-10">
               Insights into your collection
@@ -245,7 +243,7 @@ export default function StatisticsPage() {
                       <div className="flex justify-between items-center mb-2">
                         <div className="flex items-center gap-2">
                           <span
-                            className="text-[var(--text-primary)] font-medium cursor-pointer hover:text-[var(--accent-color)] smooth-transition"
+                            className="text-[var(--text-primary)] font-medium cursor-pointer hover:text-[var(--accent-text)] smooth-transition"
                             onClick={() => router.push(`/collections/${collection.id}`)}
                           >
                             {collection.name}
@@ -287,7 +285,7 @@ export default function StatisticsPage() {
                         {collection.ownedCount} owned of {collection.itemCount} items
                       </div>
                     </div>
-                    <div className="text-lg font-semibold text-[var(--accent-color)]">
+                    <div className="text-lg font-semibold text-[var(--accent-text)]">
                       {collection.itemCount}
                     </div>
                   </div>

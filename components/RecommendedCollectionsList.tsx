@@ -1,23 +1,17 @@
 'use client'
 
-import { useEffect, useState, useRef } from 'react'
-import { useRouter, useSearchParams, usePathname } from 'next/navigation'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { Button } from '@/components/ui/button'
-import { Plus, BookOpen, Search, Filter, X, ChevronDown } from 'lucide-react'
-import { Input } from '@/components/ui/input'
-import { parseTags, getTagColor, AVAILABLE_TAGS } from '@/lib/tags'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { usePathname, useRouter, useSearchParams } from 'next/navigation'
+import Link from 'next/link'
+import { Check, Eye, ListChecks, Plus } from 'lucide-react'
+import { parseTags } from '@/lib/tags'
+import TagSelector from '@/components/TagSelector'
 import AlertDialog from './ui/alert-dialog'
 import { useAlert } from '@/hooks/useAlert'
-import CollectionCardSkeleton from './CollectionCardSkeleton'
-import CollectionCoverImage from './CollectionCoverImage'
 import AddCollectionPreviewDialog from './AddCollectionPreviewDialog'
-
-interface RecommendedItem {
-  id: string
-  name: string
-  number: number | null
-}
+import { CatalogCard, CategoryChips, SortSelect } from './catalog/CatalogCard'
+import { EmptyState, SearchField, TileSkeletons, btn } from './ui/controls'
+import { useDebounce } from '@/hooks/useDebounce'
 
 interface RecommendedCollection {
   id: string
@@ -27,591 +21,254 @@ interface RecommendedCollection {
   coverImage: string | null
   coverImageFit?: string | null
   tags: string
-  items: RecommendedItem[]
+  itemCount: number
+  previewImages: string[]
   createdAt?: string
 }
 
 type SortOption = 'newest' | 'oldest' | 'mostItems' | 'leastItems' | 'alphabetical'
-const SORT_OPTIONS: SortOption[] = ['newest', 'oldest', 'mostItems', 'leastItems', 'alphabetical']
 
-interface CategoryWithCount {
-  name: string
-  count: number
-}
+const SORTS: Array<{ value: SortOption; label: string }> = [
+  { value: 'newest', label: 'Newest first' },
+  { value: 'alphabetical', label: 'Name, A to Z' },
+  { value: 'mostItems', label: 'Most items' },
+  { value: 'leastItems', label: 'Fewest items' },
+  { value: 'oldest', label: 'Oldest first' },
+]
 
 export default function RecommendedCollectionsList() {
   const router = useRouter()
   const pathname = usePathname()
   const searchParams = useSearchParams()
   const [collections, setCollections] = useState<RecommendedCollection[]>([])
-  const [filteredCollections, setFilteredCollections] = useState<RecommendedCollection[]>([])
   const [loading, setLoading] = useState(true)
-  const [addingCollection, setAddingCollection] = useState<string | null>(null)
-  const [searchInput, setSearchInput] = useState('')
-  const [searchQuery, setSearchQuery] = useState('')
-  const [selectedCategory, setSelectedCategory] = useState<string>('')
+  const [failed, setFailed] = useState(false)
+  const [searchInput, setSearchInput] = useState(() => searchParams.get('q') ?? '')
+  const [category, setCategory] = useState(() => searchParams.get('category') ?? '')
+  const [sortBy, setSortBy] = useState<SortOption>(() => {
+    const s = searchParams.get('sort') as SortOption | null
+    return s && SORTS.some((o) => o.value === s) ? s : 'newest'
+  })
   const [selectedTags, setSelectedTags] = useState<string[]>([])
-  const [sortBy, setSortBy] = useState<SortOption>('newest')
-  const [showFilters, setShowFilters] = useState(false)
-  const [categoryChips, setCategoryChips] = useState<CategoryWithCount[]>([])
-  const hasSyncedFromUrl = useRef(false)
+  const [owned, setOwned] = useState<Map<string, string>>(new Map()) // recommended id -> own collection id
+  const [previewId, setPreviewId] = useState<string | null>(null)
+  const [adding, setAdding] = useState(false)
   const { alertDialog, showAlert, closeAlert } = useAlert()
+  const searchQuery = useDebounce(searchInput, 300)
 
-  // Sync URL -> state (on load and back/forward)
+  // Keep filters in the address so they can be shared and survive back/forward.
+  // Only write when something changed, and keep any other parameters.
   useEffect(() => {
-    const q = searchParams.get('q') ?? ''
-    const cat = searchParams.get('category') ?? ''
-    const sort = searchParams.get('sort')
-    setSearchInput(q)
-    setSearchQuery(q)
-    setSelectedCategory(cat)
-    if (sort && SORT_OPTIONS.includes(sort as SortOption)) {
-      setSortBy(sort as SortOption)
-    }
-    hasSyncedFromUrl.current = true
-  }, [searchParams])
-
-  // Sync state -> URL (shareable filters)
-  useEffect(() => {
-    if (!hasSyncedFromUrl.current) return
-    const params = new URLSearchParams()
-    if (searchQuery.trim()) params.set('q', searchQuery.trim())
-    if (selectedCategory) params.set('category', selectedCategory)
-    if (sortBy && sortBy !== 'newest') params.set('sort', sortBy)
+    const params = new URLSearchParams(window.location.search)
+    const set = (key: string, value: string) => (value ? params.set(key, value) : params.delete(key))
+    set('q', searchQuery.trim())
+    set('category', category)
+    set('sort', sortBy !== 'newest' ? sortBy : '')
     const qs = params.toString()
+    if (qs === window.location.search.replace(/^\?/, '')) return
     router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false })
-  }, [searchQuery, selectedCategory, sortBy, pathname, router])
+  }, [searchQuery, category, sortBy, pathname, router])
 
-  // Fetch category counts for chips
-  useEffect(() => {
-    let cancelled = false
-    fetch('/api/recommended-collections/categories', { cache: 'no-store' })
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data: { categories?: CategoryWithCount[] } | null) => {
-        if (!cancelled && data?.categories) setCategoryChips(data.categories)
-      })
-      .catch(() => {})
-    return () => {
-      cancelled = true
-    }
-  }, [])
-
-  // Debounce search input
-  useEffect(() => {
-    const timer = setTimeout(() => setSearchQuery(searchInput), 500)
-    return () => clearTimeout(timer)
-  }, [searchInput])
-
-  useEffect(() => {
-    fetchCollections()
-
-    const handleUpdate = () => {
-      setTimeout(() => fetchCollections(true), 100)
-    }
-    window.addEventListener('recommendedCollectionsUpdated', handleUpdate)
-    return () => window.removeEventListener('recommendedCollectionsUpdated', handleUpdate)
-  }, [])
-
-  const fetchCollections = async (forceRefresh = false) => {
+  const fetchCollections = useCallback(async () => {
     try {
-      setLoading(true) // Set loading state when fetching
-      console.log('[RecommendedCollectionsList] Fetching collections...', { forceRefresh })
-      const startTime = performance.now()
-      // Always add cache-busting query parameter to ensure fresh data
-      // The API will bypass cache when this parameter is present
-      const url = `/api/recommended-collections?t=${Date.now()}`
-      const res = await fetch(url, {
-        cache: 'no-store',
-        headers: { 
-          'Cache-Control': 'no-cache, no-store, must-revalidate',
-          'Pragma': 'no-cache',
-        }
-      })
-      const endTime = performance.now()
-      console.log(`[RecommendedCollectionsList] Fetch completed in ${(endTime - startTime).toFixed(2)}ms`)
-      if (res.ok) {
-        const data = await res.json()
-        console.log('[RecommendedCollectionsList] Received collections:', data.length)
-        setCollections(data)
-        setFilteredCollections(data)
-      } else {
-        console.error('[RecommendedCollectionsList] Fetch failed:', res.status, res.statusText)
-      }
-    } catch (error) {
-      console.error('Error fetching recommended collections:', error)
+      const res = await fetch('/api/recommended-collections?summary=1&t=' + Date.now(), { cache: 'no-store' })
+      if (!res.ok) throw new Error()
+      setCollections(await res.json())
+      setFailed(false)
+    } catch {
+      setFailed(true)
     } finally {
       setLoading(false)
     }
-  }
+  }, [])
+
+  // Which lists are already in the user's account
+  const fetchOwned = useCallback(async () => {
+    try {
+      const res = await fetch('/api/collections', { cache: 'no-store' })
+      if (!res.ok) return
+      const mine: Array<{ id: string; recommendedCollectionId: string | null }> = await res.json()
+      setOwned(new Map(mine.filter((c) => c.recommendedCollectionId).map((c) => [c.recommendedCollectionId as string, c.id])))
+    } catch {}
+  }, [])
 
   useEffect(() => {
-    let filtered = [...collections]
+    fetchCollections()
+    fetchOwned()
+    const onUpdate = () => fetchCollections()
+    window.addEventListener('recommendedCollectionsUpdated', onUpdate)
+    return () => window.removeEventListener('recommendedCollectionsUpdated', onUpdate)
+  }, [fetchCollections, fetchOwned])
 
-    // Search filter
-    if (searchQuery.trim()) {
-      const query = searchQuery.toLowerCase()
-      filtered = filtered.filter(collection => {
-        const nameMatch = collection.name.toLowerCase().includes(query)
-        const descriptionMatch = collection.description?.toLowerCase().includes(query)
-        const categoryMatch = collection.category?.toLowerCase().includes(query)
-        return nameMatch || descriptionMatch || categoryMatch
-      })
-    }
+  const categories = useMemo(() => {
+    const counts = new Map<string, number>()
+    collections.forEach((c) => {
+      if (c.category) counts.set(c.category, (counts.get(c.category) || 0) + 1)
+    })
+    return Array.from(counts, ([name, count]) => ({ name, count })).sort((a, b) => b.count - a.count || a.name.localeCompare(b.name))
+  }, [collections])
 
-    // Category filter
-    if (selectedCategory) {
-      filtered = filtered.filter(collection => 
-        collection.category?.toLowerCase() === selectedCategory.toLowerCase()
-      )
-    }
-
-    // Tag filter
-    if (selectedTags.length > 0) {
-      filtered = filtered.filter(collection => {
-        const collectionTags = parseTags(collection.tags || '[]')
-        return selectedTags.every(tag => collectionTags.includes(tag))
-      })
-    }
-
-    // Sort
-    filtered.sort((a, b) => {
+  const visible = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase()
+    const list = collections.filter((c) => {
+      if (q && ![c.name, c.description, c.category].join(' ').toLowerCase().includes(q)) return false
+      if (category && c.category?.toLowerCase() !== category.toLowerCase()) return false
+      if (selectedTags.length) {
+        const tags = parseTags(c.tags || '[]')
+        if (!selectedTags.every((t) => tags.includes(t))) return false
+      }
+      return true
+    })
+    const time = (s?: string) => new Date(s || 0).getTime()
+    list.sort((a, b) => {
       switch (sortBy) {
-        case 'newest':
-          return new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime()
         case 'oldest':
-          return new Date(a.createdAt || 0).getTime() - new Date(b.createdAt || 0).getTime()
+          return time(a.createdAt) - time(b.createdAt)
         case 'mostItems':
-          return b.items.length - a.items.length
+          return b.itemCount - a.itemCount
         case 'leastItems':
-          return a.items.length - b.items.length
+          return a.itemCount - b.itemCount
         case 'alphabetical':
           return a.name.localeCompare(b.name)
         default:
-          return 0
+          return time(b.createdAt) - time(a.createdAt)
       }
     })
+    return list
+  }, [collections, searchQuery, category, selectedTags, sortBy])
 
-    setFilteredCollections(filtered)
-  }, [searchQuery, collections, selectedCategory, selectedTags, sortBy])
-
-  const toggleTag = (tag: string) => {
-    setSelectedTags(prev =>
-      prev.includes(tag) ? prev.filter(t => t !== tag) : [...prev, tag]
-    )
-  }
-
-  const getUniqueCategories = () => {
-    const categories = collections
-      .map(c => c.category)
-      .filter((cat): cat is string => cat !== null && cat !== '')
-    return Array.from(new Set(categories)).sort()
-  }
-
-  const [showPreviewDialog, setShowPreviewDialog] = useState(false)
-  const [previewCollectionId, setPreviewCollectionId] = useState<string | null>(null)
-
-  const handleAddToAccount = async (collectionId: string) => {
-    setPreviewCollectionId(collectionId)
-    setShowPreviewDialog(true)
-  }
-
-  const confirmAddToAccount = async () => {
-    if (!previewCollectionId) return
-    setAddingCollection(previewCollectionId)
+  const confirmAdd = async () => {
+    if (!previewId) return
+    setAdding(true)
     try {
-      const res = await fetch(`/api/recommended-collections/${previewCollectionId}/add-to-account`, {
-        method: 'POST',
-      })
-
-      if (res.ok) {
-        const data = await res.json()
-        showAlert({
-          title: 'Success',
-          message: `Collection "${data.name}" added to your account!`,
-          type: 'success',
-          onConfirm: () => {
-            // Don't auto-redirect, let user stay or navigate manually
-          },
-          confirmText: 'OK',
-          showCancel: false,
-        })
-        // Close preview dialog
-        setShowPreviewDialog(false)
-        setPreviewCollectionId(null)
-        
-        // Dispatch event to notify CollectionsList to refresh
-        setTimeout(() => {
-          window.dispatchEvent(new CustomEvent('collectionsUpdated'))
-        }, 100)
-        
-        // Refresh collections list
-        fetchCollections()
-      } else {
-        const error = await res.json()
-        showAlert({
-          title: 'Error',
-          message: error.error || 'Failed to add collection',
-          type: 'error',
-        })
-      }
-    } catch (error) {
-      console.error('Error adding collection:', error)
+      const res = await fetch(`/api/recommended-collections/${previewId}/add-to-account`, { method: 'POST' })
+      const data = await res.json().catch(() => ({}))
+      if (!res.ok) throw new Error(data.error)
+      setOwned((prev) => new Map(prev).set(previewId, data.id))
+      setPreviewId(null)
+      window.dispatchEvent(new CustomEvent('collectionsUpdated'))
       showAlert({
-        title: 'Error',
-        message: 'Failed to add collection',
-        type: 'error',
+        title: 'Added to your collections',
+        message: `“${data.name}” is ready. Open it to start ticking off what you own.`,
+        type: 'success',
+        confirmText: 'Open it',
+        showCancel: true,
+        cancelText: 'Keep browsing',
+        onConfirm: () => router.push(`/collections/${data.id}`),
       })
+    } catch (error) {
+      showAlert({ title: 'Not added', message: (error as Error)?.message || 'The list could not be added. Please try again.', type: 'error' })
     } finally {
-      setAddingCollection(null)
+      setAdding(false)
     }
   }
 
-  if (loading) {
-    return (
-      <div>
-        {/* Search and Filter Skeleton */}
-        <div className="mb-6 space-y-4">
-          <div className="flex gap-3">
-            <div className="flex-1 h-10 bg-[var(--bg-tertiary)] rounded-md animate-pulse"></div>
-            <div className="w-24 h-10 bg-[var(--bg-tertiary)] rounded-md animate-pulse"></div>
-          </div>
-        </div>
-
-        {/* Collection Cards Skeleton */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {[...Array(6)].map((_, i) => (
-            <CollectionCardSkeleton key={i} />
-          ))}
-        </div>
-      </div>
-    )
+  const clearFilters = () => {
+    setSearchInput('')
+    setCategory('')
+    setSelectedTags([])
   }
 
   return (
     <div>
-      <div className="mb-6 space-y-4">
-        {/* Quick category chips */}
-        {categoryChips.length > 0 && (
-          <div className="flex flex-wrap gap-2">
-            <button
-              type="button"
-              onClick={() => setSelectedCategory('')}
-              className={`px-3 py-1.5 rounded-full text-sm font-medium smooth-transition ${
-                !selectedCategory
-                  ? 'bg-[var(--accent-color)] text-white'
-                  : 'bg-[var(--bg-tertiary)] text-[var(--text-primary)] border border-[var(--border-hover)] hover:border-[var(--accent-color)]'
-              }`}
-            >
-              All
+      <CategoryChips categories={categories} value={category} onChange={setCategory} />
+
+      <div className="mb-6 flex flex-wrap items-center gap-3">
+        <SearchField value={searchInput} onChange={setSearchInput} placeholder="Search lists" label="Search ready-made lists" className="w-full sm:w-[320px]" />
+        <div className="ml-auto flex items-center gap-2">
+          <TagSelector selectedTags={selectedTags} onChange={setSelectedTags} label="Tags" allowCustom={false} compact />
+          <SortSelect value={sortBy} onChange={setSortBy} options={SORTS} />
+        </div>
+      </div>
+
+      {loading ? (
+        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4" aria-busy="true">
+          <TileSkeletons count={8} className="h-[360px] rounded-3xl" />
+        </div>
+      ) : failed ? (
+        <EmptyState
+          title="The lists did not load"
+          actions={
+            <button type="button" className={btn.ghost} onClick={() => { setLoading(true); fetchCollections() }}>
+              Try again
             </button>
-            {categoryChips.map(({ name, count }) => {
-              const isSelected = selectedCategory.toLowerCase() === name.toLowerCase()
+          }
+        >
+          Check your connection and try again.
+        </EmptyState>
+      ) : visible.length === 0 ? (
+        <EmptyState
+          icon={<ListChecks className="h-6 w-6" />}
+          title={collections.length === 0 ? 'No ready-made lists yet' : 'No list matches'}
+          actions={
+            collections.length > 0 && (
+              <button type="button" className={btn.ghost} onClick={clearFilters}>
+                Clear filters
+              </button>
+            )
+          }
+        >
+          {collections.length === 0 ? 'New lists are on their way.' : 'Try another word or another category.'}
+        </EmptyState>
+      ) : (
+        <>
+          <p className="mb-4 text-sm text-[var(--text-muted)]">
+            {visible.length === collections.length ? `${collections.length} lists` : `${visible.length} of ${collections.length} lists`}
+          </p>
+          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
+            {visible.map((c) => {
+              const mine = owned.get(c.id)
               return (
-                <button
-                  key={name}
-                  type="button"
-                  onClick={() => setSelectedCategory(isSelected ? '' : name)}
-                  className={`px-3 py-1.5 rounded-full text-sm font-medium smooth-transition ${
-                    isSelected
-                      ? 'bg-[var(--accent-color)] text-white'
-                      : 'bg-[var(--bg-tertiary)] text-[var(--text-primary)] border border-[var(--border-hover)] hover:border-[var(--accent-color)]'
-                  }`}
-                >
-                  {name}
-                  <span className={isSelected ? ' opacity-90' : ' text-[var(--text-secondary)]'}> ({count})</span>
-                </button>
+                <CatalogCard
+                  key={c.id}
+                  name={c.name}
+                  description={c.description}
+                  category={c.category}
+                  coverImage={c.coverImage}
+                  coverImageFit={c.coverImageFit}
+                  previewImages={c.previewImages}
+                  tags={c.tags}
+                  itemCount={c.itemCount}
+                  onOpen={() => setPreviewId(c.id)}
+                  onTagClick={(tag) => setSelectedTags([tag])}
+                  badge={
+                    mine && (
+                      <span className="inline-flex items-center gap-1 rounded-full bg-[var(--accent-color)] px-2.5 py-1 text-xs font-bold text-[var(--accent-ink)]">
+                        <Check className="h-3.5 w-3.5" strokeWidth={3} />
+                        In your collections
+                      </span>
+                    )
+                  }
+                  footer={
+                    mine ? (
+                      <>
+                        <Link href={`/collections/${mine}`} className={btn.ghost}>
+                          Open yours
+                        </Link>
+                        <button type="button" className={btn.icon} onClick={() => setPreviewId(c.id)} aria-label={`Preview ${c.name}`} title="Preview">
+                          <Eye className="h-4 w-4" />
+                        </button>
+                      </>
+                    ) : (
+                      <button type="button" className={btn.primary} onClick={() => setPreviewId(c.id)}>
+                        <Plus className="h-4 w-4" />
+                        Preview and add
+                      </button>
+                    )
+                  }
+                />
               )
             })}
           </div>
-        )}
-        <div className="flex gap-3">
-          <div className="relative flex-1">
-            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-[var(--text-secondary)]" />
-            <Input
-              type="text"
-              placeholder="Search collections by name, description, or category..."
-              value={searchInput}
-              onChange={(e) => setSearchInput(e.target.value)}
-              className="pl-10 bg-[var(--bg-tertiary)] border-[var(--border-hover)] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent-color)] smooth-transition"
-            />
-          </div>
-          <Button
-            variant="outline"
-            onClick={() => setShowFilters(!showFilters)}
-            className={`border-[var(--border-hover)] text-[var(--text-primary)] hover:bg-[var(--bg-tertiary)] smooth-transition ${
-              (selectedCategory || selectedTags.length > 0) ? 'border-[var(--accent-color)]' : ''
-            }`}
-          >
-            <Filter className="mr-2 h-4 w-4" />
-            Filters
-            {(selectedCategory || selectedTags.length > 0) && (
-              <span className="ml-2 px-1.5 py-0.5 bg-[var(--accent-color)] text-white rounded-full text-xs">
-                {[selectedCategory && '1', selectedTags.length > 0 && selectedTags.length].filter(Boolean).join('+')}
-              </span>
-            )}
-          </Button>
-        </div>
-
-        {showFilters && (
-          <Card className="bg-[var(--bg-secondary)] border-[var(--border-color)] p-4">
-            <div className="space-y-4">
-              <div className="flex items-center justify-between">
-                <h3 className="text-sm font-semibold text-[var(--text-primary)]">Filters</h3>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => {
-                    setSelectedCategory('')
-                    setSelectedTags([])
-                  }}
-                  className="text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
-                >
-                  Clear All
-                </Button>
-              </div>
-
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                {/* Category Filter */}
-                <div className="space-y-2">
-                  <label className="text-xs font-medium text-[var(--text-secondary)]">Category</label>
-                  <div className="relative">
-                    <select
-                      value={selectedCategory}
-                      onChange={(e) => setSelectedCategory(e.target.value)}
-                      className="w-full bg-[var(--bg-tertiary)] border border-[var(--border-hover)] text-[var(--text-primary)] rounded-lg px-3 py-2 text-sm focus:border-[var(--accent-color)] focus:outline-none appearance-none"
-                    >
-                      <option value="">All Categories</option>
-                      {getUniqueCategories().map(category => (
-                        <option key={category} value={category}>{category}</option>
-                      ))}
-                    </select>
-                    <ChevronDown className="absolute right-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-[var(--text-secondary)] pointer-events-none" />
-                  </div>
-                </div>
-
-                {/* Tag Filter */}
-                <div className="space-y-2">
-                  <label className="text-xs font-medium text-[var(--text-secondary)]">Tags</label>
-                  <div className="flex flex-wrap gap-2">
-                    {AVAILABLE_TAGS.map((tag) => {
-                      const isSelected = selectedTags.includes(tag)
-                      const colors = getTagColor(tag)
-                      return (
-                        <button
-                          key={tag}
-                          type="button"
-                          onClick={() => toggleTag(tag)}
-                          className={`px-2 py-1 rounded-full text-xs smooth-transition border ${
-                            isSelected ? 'opacity-100' : 'opacity-60 hover:opacity-100'
-                          }`}
-                          style={{
-                            backgroundColor: isSelected ? colors.bg : '#2a2d35',
-                            color: isSelected ? colors.text : '#fafafa',
-                            borderColor: isSelected ? colors.border : '#353842',
-                          }}
-                        >
-                          {tag}
-                        </button>
-                      )
-                    })}
-                  </div>
-                </div>
-
-                {/* Sort Filter */}
-                <div className="space-y-2">
-                  <label className="text-xs font-medium text-[var(--text-secondary)]">Sort By</label>
-                  <div className="relative">
-                    <select
-                      value={sortBy}
-                      onChange={(e) => setSortBy(e.target.value as any)}
-                      className="w-full bg-[var(--bg-tertiary)] border border-[var(--border-hover)] text-[var(--text-primary)] rounded-lg px-3 py-2 text-sm focus:border-[var(--accent-color)] focus:outline-none appearance-none"
-                    >
-                      <option value="newest">Newest First</option>
-                      <option value="oldest">Oldest First</option>
-                      <option value="mostItems">Most Items</option>
-                      <option value="leastItems">Least Items</option>
-                      <option value="alphabetical">Alphabetical</option>
-                    </select>
-                    <ChevronDown className="absolute right-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-[var(--text-secondary)] pointer-events-none" />
-                  </div>
-                </div>
-              </div>
-
-              {(selectedCategory || selectedTags.length > 0) && (
-                <div className="flex flex-wrap gap-2 pt-2 border-t border-[#2a2d35]">
-                  {selectedCategory && (
-                    <span className="inline-flex items-center gap-1 px-2 py-1 bg-[var(--bg-tertiary)] text-[var(--text-primary)] rounded-full text-xs">
-                      Category: {selectedCategory}
-                      <button
-                        onClick={() => setSelectedCategory('')}
-                        className="hover:text-[var(--accent-color)]"
-                      >
-                        <X className="h-3 w-3" />
-                      </button>
-                    </span>
-                  )}
-                  {selectedTags.map(tag => {
-                    const colors = getTagColor(tag)
-                    return (
-                      <span
-                        key={tag}
-                        className="inline-flex items-center gap-1 px-2 py-1 rounded-full text-xs border"
-                        style={{
-                          backgroundColor: colors.bg,
-                          color: colors.text,
-                          borderColor: colors.border,
-                        }}
-                      >
-                        {tag}
-                        <button
-                          onClick={() => toggleTag(tag)}
-                          className="hover:opacity-70"
-                        >
-                          <X className="h-3 w-3" />
-                        </button>
-                      </span>
-                    )
-                  })}
-                </div>
-              )}
-            </div>
-          </Card>
-        )}
-
-        {(searchQuery || selectedCategory || selectedTags.length > 0) && (
-          <p className="text-sm text-[var(--text-secondary)]">
-            Showing {filteredCollections.length} of {collections.length} collection{collections.length !== 1 ? 's' : ''}
-          </p>
-        )}
-      </div>
-
-      {collections.length === 0 ? (
-        <Card className="bg-[var(--bg-secondary)] border-[var(--border-color)]">
-          <CardContent className="py-12 text-center">
-            <BookOpen className="mx-auto h-12 w-12 text-[#353842] mb-4" />
-            <h3 className="text-lg font-semibold text-[var(--text-primary)] mb-2">
-              No recommended collections available
-            </h3>
-            <p className="text-[var(--text-secondary)]">
-              Check back later for curated collections!
-            </p>
-          </CardContent>
-        </Card>
-      ) : filteredCollections.length === 0 ? (
-        <Card className="bg-[var(--bg-secondary)] border-[var(--border-color)]">
-          <CardContent className="py-12 text-center">
-            <Search className="mx-auto h-12 w-12 text-[#353842] mb-4" />
-            <h3 className="text-lg font-semibold text-[var(--text-primary)] mb-2">
-              No collections found
-            </h3>
-            <p className="text-[var(--text-secondary)]">
-              Try adjusting your search query
-            </p>
-          </CardContent>
-        </Card>
-      ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {filteredCollections.map((collection, index) => (
-            <Card 
-              key={collection.id} 
-              className="bg-[var(--bg-secondary)] border-[var(--border-color)] hover:border-[var(--border-hover)] hover-lift cursor-pointer overflow-hidden smooth-transition group relative flex flex-col h-full animate-fade-up"
-              style={{
-                animationDelay: `${index * 50}ms`,
-              }}
-            >
-              {collection.coverImage && (
-                <div className="flex-shrink-0">
-                  <CollectionCoverImage
-                    src={collection.coverImage}
-                    alt={collection.name}
-                    coverImageFit={collection.coverImageFit}
-                    imageClassName="group-hover:scale-105 smooth-transition"
-                    unoptimized={
-                      collection.coverImage.startsWith('/ltbcover/') ||
-                      collection.coverImage.includes('localhost') ||
-                      collection.coverImage.includes('tcgdx') ||
-                      collection.coverImage.includes('tcgdex') ||
-                      collection.coverImage.toLowerCase().includes('ygoprodeck') ||
-                      collection.coverImage.toLowerCase().includes('images.ygoprodeck.com')
-                    }
-                  />
-                </div>
-              )}
-              <CardHeader className="flex-shrink-0">
-                <CardTitle className="text-xl text-[var(--text-primary)]">{collection.name}</CardTitle>
-                {collection.category && (
-                  <div className="mt-1">
-                    <span className="text-xs text-[var(--text-secondary)] bg-[var(--bg-tertiary)] px-2 py-1 rounded-full inline-block" title={collection.category}>
-                      {collection.category}
-                    </span>
-                  </div>
-                )}
-                {collection.description && (
-                  <CardDescription className="mt-2 text-[var(--text-secondary)] line-clamp-3">
-                    {collection.description}
-                  </CardDescription>
-                )}
-                {(() => {
-                  const tags = parseTags(collection.tags || '[]')
-                  return tags.length > 0 && (
-                    <div className="flex flex-wrap gap-1 mt-2">
-                      {tags.map((tag) => {
-                        const colors = getTagColor(tag)
-                        return (
-                          <span
-                            key={tag}
-                            className="inline-flex items-center px-2 py-0.5 text-xs rounded-full border"
-                            style={{
-                              backgroundColor: colors.bg,
-                              color: colors.text,
-                              borderColor: colors.border,
-                            }}
-                          >
-                            {tag}
-                          </span>
-                        )
-                      })}
-                    </div>
-                  )
-                })()}
-              </CardHeader>
-              <CardContent className="flex-1 flex flex-col justify-end">
-                <div className="space-y-4">
-                  <p className="text-sm text-[var(--text-secondary)]">
-                    {collection.items.length} items included
-                  </p>
-                  <div className="flex justify-end">
-                    <Button
-                      onClick={(e) => {
-                        e.stopPropagation()
-                        handleAddToAccount(collection.id)
-                      }}
-                      disabled={addingCollection === collection.id}
-                      className="accent-button text-white smooth-transition"
-                      size="sm"
-                    >
-                      {addingCollection === collection.id ? (
-                        'Adding...'
-                      ) : (
-                        <>
-                          <Plus className="mr-2 h-4 w-4" />
-                          Add to My Collections
-                        </>
-                      )}
-                    </Button>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-          ))}
-        </div>
+        </>
       )}
+
       <AddCollectionPreviewDialog
-        open={showPreviewDialog}
-        onOpenChange={setShowPreviewDialog}
-        collectionId={previewCollectionId || ''}
+        open={previewId !== null}
+        onOpenChange={(open) => !open && !adding && setPreviewId(null)}
+        collectionId={previewId || ''}
         collectionType="recommended"
-        onConfirm={confirmAddToAccount}
+        onConfirm={confirmAdd}
       />
       <AlertDialog
         open={alertDialog.open}
@@ -628,4 +285,3 @@ export default function RecommendedCollectionsList() {
     </div>
   )
 }
-

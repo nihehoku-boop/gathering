@@ -82,13 +82,13 @@ export default function EmailVerificationBanner() {
   return (
     <div 
       data-email-banner
-      className="bg-amber-500/10 border-b border-amber-500/50 px-4 sm:px-6 py-3 fixed top-0 left-0 right-0 z-[60] lg:left-64"
+      className="bg-[color-mix(in_srgb,var(--warning-color)_14%,var(--bg-primary))] border-b border-[color-mix(in_srgb,var(--warning-color)_45%,transparent)] px-4 sm:px-6 py-3 fixed top-0 left-0 right-0 z-[60] lg:left-64"
     >
       <div className="container mx-auto flex items-center justify-between gap-4">
         <div className="flex items-center gap-3 flex-1 min-w-0">
-          <AlertCircle className="h-5 w-5 text-amber-500 flex-shrink-0" />
+          <AlertCircle className="h-5 w-5 text-[var(--warning-color)] flex-shrink-0" />
           <div className="flex-1 min-w-0">
-            <p className="text-sm font-medium text-amber-500">
+            <p className="text-sm font-medium text-[var(--warning-color)]">
               Please verify your email address
             </p>
             <p className="text-xs text-[var(--text-secondary)] mt-0.5">
@@ -102,7 +102,7 @@ export default function EmailVerificationBanner() {
             disabled={resending || resendSuccess}
             size="sm"
             variant="outline"
-            className="border-amber-500/50 text-amber-500 hover:bg-amber-500/10 text-xs sm:text-sm"
+            className="border-[var(--warning-color)] text-[var(--warning-color)] hover:bg-[var(--bg-secondary)] text-xs sm:text-sm"
           >
             {resending ? (
               <>

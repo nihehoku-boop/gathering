@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
-import { Bricolage_Grotesque } from 'next/font/google'
+import { funnelDisplay, funnelSans } from '@/lib/fonts'
+import { DEFAULT_ACCENT, LEGACY_ACCENTS } from '@/lib/accent'
 import './globals.css'
 import { Providers } from './providers'
 import ServiceWorkerRegistration from '@/components/ServiceWorkerRegistration'
@@ -8,14 +9,6 @@ import CookieConsentBanner from '@/components/CookieConsentBanner'
 import GatedAnalytics from '@/components/GatedAnalytics'
 import StructuredData from '@/components/StructuredData'
 
-const bricolageGrotesque = Bricolage_Grotesque({ 
-  subsets: ['latin'],
-  display: 'swap',
-  variable: '--font-bricolage-grotesque',
-  weight: ['300', '400', '500', '600', '700'],
-  preload: true,
-  adjustFontFallback: true,
-})
 
 // Helper to safely create URL
 const getMetadataBase = (): URL => {
@@ -91,7 +84,7 @@ export default async function RootLayout({
 }) {
   // Don't try to get accent color server-side - let client-side component handle it
   // This avoids hydration mismatches and ensures we always get the latest value
-  const defaultAccentColor = '#34C759'
+  const defaultAccentColor = DEFAULT_ACCENT
   const defaultAccentColorHover = adjustBrightness(defaultAccentColor, -20)
 
   return (
@@ -104,7 +97,8 @@ export default async function RootLayout({
         <link rel="dns-prefetch" href="https://assets.tcgdex.net" />
         <link rel="dns-prefetch" href="https://images.unsplash.com" />
         
-        {/* Favicons - Using custom favicon */}
+        {/* Favicons: the SVG mark first, the PNG for browsers without SVG icons */}
+        <link rel="icon" type="image/svg+xml" href="/logo-mark.svg" />
         <link rel="icon" type="image/png" href="/favicon.png" />
         <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
         <link rel="manifest" href="/manifest.json" />
@@ -125,17 +119,18 @@ export default async function RootLayout({
                 // Apply accent color
                 let c='${defaultAccentColor}';
                 try{c=localStorage.getItem('accentColor')||c}catch(e){}
+                const L=${JSON.stringify(LEGACY_ACCENTS)};c=(L[c.toUpperCase()]||c).toUpperCase();if(!/^#[0-9A-F]{6}$/.test(c))c='${DEFAULT_ACCENT}';
                 const a=(c,p)=>{const n=parseInt(c.replace('#',''),16),m=Math.round(2.55*p),R=Math.max(0,Math.min(255,(n>>16)+m)),G=Math.max(0,Math.min(255,((n>>8)&0xFF)+m)),B=Math.max(0,Math.min(255,(n&0xFF)+m));return'#'+(0x1000000+R*0x10000+G*0x100+B).toString(16).slice(1)};
                 const h=(h)=>{const n=h.replace('#',''),r=parseInt(n.substring(0,2),16)/255,g=parseInt(n.substring(2,4),16)/255,b=parseInt(n.substring(4,6),16)/255,m=Math.max(r,g,b),i=Math.min(r,g,b),l=(m+i)/2;let s=0,d=0;if(m!==i){d=m-i;s=l>0.5?d/(2-m-i):d/(m+i);switch(m){case r:d=((g-b)/d+(g<b?6:0))/6;break;case g:d=((b-r)/d+2)/6;break;case b:d=((r-g)/d+4)/6;break}}return Math.round(d*360)+' '+Math.round(s*100)+'% '+Math.round(l*100)+'%'};
                 document.documentElement.style.setProperty('--accent-color',c);
-                document.documentElement.style.setProperty('--accent-color-hover',a(c,-20));
+                document.documentElement.style.setProperty('--accent-color-hover',a(c,8));
                 document.documentElement.style.setProperty('--ring',h(c));
               })();
             `,
           }}
         />
       </head>
-      <body className={`${bricolageGrotesque.variable} ${bricolageGrotesque.className} antialiased`}>
+      <body className={`${funnelSans.variable} ${funnelDisplay.variable} ${funnelSans.className} antialiased`}>
         {/* Hide native splash when running inside Capacitor app */}
         <script
           dangerouslySetInnerHTML={{

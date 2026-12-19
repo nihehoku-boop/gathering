@@ -1,365 +1,176 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { useParams, useRouter } from 'next/navigation'
+import Link from 'next/link'
+import { useParams } from 'next/navigation'
 import { useSession } from 'next-auth/react'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { Button } from '@/components/ui/button'
-import { Progress } from '@/components/ui/progress'
-import { ArrowLeft, User, Lock, Trophy, CheckCircle2 } from 'lucide-react'
-import Sidebar from '@/components/Sidebar'
-import Navbar from '@/components/Navbar'
-import { parseTags, getTagColor } from '@/lib/tags'
-import { getBadgeEmoji } from '@/lib/badges'
-
-interface Collection {
-  id: string
-  name: string
-  description: string | null
-  category: string | null
-  coverImage: string | null
-  tags: string
-  ownedItems: number
-  totalItems: number
-  progress: number
-}
+import { Check, Library, Link2, Lock, Pencil, UserX } from 'lucide-react'
+import AppShell from '@/components/AppShell'
+import { ProfileHero, ShowcaseGrid, type ShowcaseCollection } from '@/components/profile/ProfileHero'
+import { EmptyState, btn } from '@/components/ui/controls'
+import type { ProfileTheme } from '@/lib/profile-theme'
 
 interface PublicProfile {
   id: string
   name: string
-  email: string
   image: string | null
   isVerified: boolean
   badge: string | null
   bio: string | null
   bannerImage: string | null
-  profileTheme: string | null
-  topCollections: Collection[]
+  profileTheme: ProfileTheme
+  memberSince: string
+  achievementsCount: number
+  topCollections: ShowcaseCollection[]
   totalCollections: number
+  completedCollections: number
   totalItems: number
   totalOwnedItems: number
-  isPrivate?: boolean
+  isPrivate?: false
 }
+
+type LoadState =
+  | { kind: 'loading' }
+  | { kind: 'missing' }
+  | { kind: 'error' }
+  | { kind: 'private'; name: string }
+  | { kind: 'ready'; profile: PublicProfile }
 
 export default function PublicProfilePage() {
   const params = useParams()
-  const router = useRouter()
-  const { data: session } = useSession()
   const userId = params.userId as string
-  const [profile, setProfile] = useState<PublicProfile | null>(null)
-  const [loading, setLoading] = useState(true)
+  const { data: session } = useSession()
+  const [state, setState] = useState<LoadState>({ kind: 'loading' })
+  const [copied, setCopied] = useState(false)
+  const isOwn = session?.user?.id === userId
 
   useEffect(() => {
-    if (userId) {
-      fetchProfile()
+    if (!userId) return
+    let cancelled = false
+    setState({ kind: 'loading' })
+    fetch(`/api/profile/${encodeURIComponent(userId)}`)
+      .then(async (res) => {
+        if (cancelled) return
+        if (res.status === 404) return setState({ kind: 'missing' })
+        if (!res.ok) return setState({ kind: 'error' })
+        const data = await res.json()
+        setState(data.isPrivate ? { kind: 'private', name: data.name } : { kind: 'ready', profile: data })
+      })
+      .catch(() => !cancelled && setState({ kind: 'error' }))
+    return () => {
+      cancelled = true
     }
   }, [userId])
 
-  const fetchProfile = async () => {
+  const copyLink = async () => {
     try {
-      const res = await fetch(`/api/profile/${userId}`)
-      if (res.ok) {
-        const data = await res.json()
-        setProfile(data)
-      } else if (res.status === 404) {
-        setProfile(null)
-      }
-    } catch (error) {
-      console.error('Error fetching profile:', error)
-    } finally {
-      setLoading(false)
+      await navigator.clipboard.writeText(window.location.href)
+      setCopied(true)
+      setTimeout(() => setCopied(false), 1800)
+    } catch {
+      // Clipboard can be blocked; the address bar still has the link
     }
   }
 
-  if (loading) {
-    return (
-      <>
-        <Sidebar />
-        <Navbar />
-        <div className="min-h-screen bg-[var(--bg-primary)] lg:ml-64">
-          <div className="container mx-auto px-6 py-8">
-            <div className="text-center text-[var(--text-secondary)]">Loading profile...</div>
-          </div>
-        </div>
-      </>
-    )
-  }
-
-  if (!profile) {
-    return (
-      <>
-        <Sidebar />
-        <Navbar />
-        <div className="min-h-screen bg-[var(--bg-primary)] lg:ml-64">
-          <div className="container mx-auto px-6 py-8">
-            <Card className="bg-[var(--bg-secondary)] border-[var(--border-color)]">
-              <CardContent className="py-16 text-center">
-                <User className="mx-auto h-16 w-16 text-[#353842] mb-6" />
-                <h3 className="text-xl font-semibold text-[var(--text-primary)] mb-3">
-                  Profile not found
-                </h3>
-                <p className="text-[var(--text-secondary)]">
-                  This profile doesn't exist or is private.
-                </p>
-              </CardContent>
-            </Card>
-          </div>
-        </div>
-      </>
-    )
-  }
-
-  if (profile.isPrivate) {
-    return (
-      <>
-        <Sidebar />
-        <Navbar />
-        <div className="min-h-screen bg-[var(--bg-primary)] lg:ml-64">
-          <div className="container mx-auto px-6 py-8">
-            <div className="mb-10">
-              <div className="flex items-center gap-4 mb-6">
-                <Button
-                  variant="ghost"
-                  onClick={() => router.push('/')}
-                  className="border-[var(--border-hover)] text-[var(--text-primary)] hover:bg-[#2a2d35] smooth-transition"
-                >
-                  <ArrowLeft className="mr-2 h-4 w-4" />
-                  Back
-                </Button>
-              </div>
-            </div>
-            <Card className="bg-[var(--bg-secondary)] border-[var(--border-color)]">
-              <CardContent className="py-16 text-center">
-                <Lock className="mx-auto h-16 w-16 text-[#353842] mb-6" />
-                <h3 className="text-xl font-semibold text-[var(--text-primary)] mb-3">
-                  Private Profile
-                </h3>
-                <p className="text-[var(--text-secondary)]">
-                  This profile is set to private.
-                </p>
-              </CardContent>
-            </Card>
-          </div>
-        </div>
-      </>
-    )
-  }
-
-  // Parse profile theme
-  let themeStyles: React.CSSProperties = {}
-  let cardClassName = 'bg-[var(--bg-secondary)] border-[var(--border-color)]'
-  let fontSizeClass = ''
-  
-  try {
-    const theme = profile.profileTheme ? (typeof profile.profileTheme === 'string' ? JSON.parse(profile.profileTheme) : profile.profileTheme) : {}
-    
-    // Background style
-    if (theme.backgroundGradient) {
-      themeStyles.background = theme.backgroundGradient
-    } else if (theme.backgroundColor) {
-      themeStyles.backgroundColor = theme.backgroundColor
-    }
-    
-    // Card style
-    if (theme.cardStyle === 'minimal') {
-      cardClassName = 'bg-transparent border-none'
-    } else if (theme.cardStyle === 'bordered') {
-      cardClassName = 'bg-[#1a1d24] border-2 border-[var(--accent-color)]'
-    }
-    
-    // Font size
-    if (theme.fontSize === 'small') {
-      fontSizeClass = 'text-sm'
-    } else if (theme.fontSize === 'large') {
-      fontSizeClass = 'text-lg'
-    }
-  } catch (e) {
-    // Invalid theme, use defaults
-  }
+  const editAction = isOwn ? (
+    <Link href="/profile" className={btn.ghost}>
+      <Pencil className="h-4 w-4" aria-hidden="true" /> Edit profile
+    </Link>
+  ) : null
 
   return (
-    <>
-      <Sidebar />
-      <Navbar />
-      <div className="min-h-screen lg:ml-64" style={themeStyles}>
-        <div className="container mx-auto px-6 py-8">
-          <div className="mb-10">
-            <div className="flex items-center gap-4 mb-6">
-              <Button
-                variant="ghost"
-                onClick={() => router.push('/')}
-                className="border-[var(--border-hover)] text-[var(--text-primary)] hover:bg-[#2a2d35] smooth-transition"
-              >
-                <ArrowLeft className="mr-2 h-4 w-4" />
-                Back
-              </Button>
+    <AppShell>
+      <div className="mx-auto max-w-5xl">
+        {state.kind === 'loading' && (
+          <div className="animate-pulse overflow-hidden rounded-[26px] bg-[var(--bg-secondary)]">
+            <div className="h-36 bg-[var(--bg-tertiary)] sm:h-52" />
+            <div className="space-y-3 p-8">
+              <div className="h-10 w-64 rounded-full bg-[var(--bg-tertiary)]" />
+              <div className="h-4 w-96 max-w-full rounded-full bg-[var(--bg-tertiary)]" />
             </div>
           </div>
+        )}
 
-          <div className="max-w-4xl">
-            {/* Profile Header with Banner */}
-            <Card className="bg-[var(--bg-secondary)] border-[var(--border-color)] mb-6 overflow-hidden">
-              {profile.bannerImage && (
-                <div 
-                  className="w-full h-48 bg-cover bg-center"
-                  style={{ backgroundImage: `url(${profile.bannerImage})` }}
-                />
-              )}
-              <CardContent className="p-6">
-                <div className="flex items-start gap-6">
-                  {profile.image ? (
-                    <img
-                      src={profile.image}
-                      alt={profile.name}
-                      className={`w-24 h-24 rounded-full border-2 border-[var(--border-hover)] ${profile.bannerImage ? '-mt-12 bg-[#1a1d24] p-1' : ''}`}
-                    />
-                  ) : (
-                    <div className={`w-24 h-24 rounded-full bg-[#2a2d35] border-2 border-[var(--border-hover)] flex items-center justify-center ${profile.bannerImage ? '-mt-12 bg-[#1a1d24]' : ''}`}>
-                      <span className="text-3xl font-semibold text-[var(--text-primary)]">
-                        {profile.name.charAt(0).toUpperCase()}
-                      </span>
-                    </div>
-                  )}
-                  <div className="flex-1">
-                    <div className="flex items-center gap-3 mb-2">
-                      <h1 className="text-3xl font-semibold text-[var(--text-primary)] flex items-center gap-2">
-                        {profile.badge && (
-                          <span className="text-2xl">{getBadgeEmoji(profile.badge) || profile.badge}</span>
-                        )}
-                        {profile.name}
-                        {profile.isVerified && (
-                          <span title="Verified account">
-                            <CheckCircle2 className="h-6 w-6 text-blue-500 flex-shrink-0" />
-                          </span>
-                        )}
-                      </h1>
-                    </div>
-                    {profile.bio && (
-                      <p className="text-[var(--text-secondary)] mb-4 leading-relaxed">
-                        {profile.bio}
-                      </p>
-                    )}
-                    <div className="grid grid-cols-3 gap-4 mt-4">
-                      <div>
-                        <div className="text-sm text-[var(--text-secondary)]">Collections</div>
-                        <div className="text-2xl font-semibold text-[var(--text-primary)]">
-                          {profile.totalCollections}
-                        </div>
-                      </div>
-                      <div>
-                        <div className="text-sm text-[var(--text-secondary)]">Total Items</div>
-                        <div className="text-2xl font-semibold text-[var(--text-primary)]">
-                          {profile.totalItems}
-                        </div>
-                      </div>
-                      <div>
-                        <div className="text-sm text-[var(--text-secondary)]">Owned</div>
-                        <div className="text-2xl font-semibold text-[var(--text-primary)]">
-                          {profile.totalOwnedItems}
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
+        {state.kind === 'missing' && (
+          <EmptyState icon={<UserX className="h-6 w-6" />} title="No collector here">
+            This profile does not exist. The link may be old or mistyped.
+          </EmptyState>
+        )}
 
-            {/* Top Collections */}
-            {profile.topCollections.length > 0 ? (
-              <Card className={cardClassName}>
-                <CardHeader>
-                  <CardTitle className="text-[var(--text-primary)] flex items-center gap-2">
-                    <Trophy className="h-5 w-5 text-[var(--accent-color)]" />
-                    Top Collections
-                  </CardTitle>
-                  <CardDescription className="text-[var(--text-secondary)]">
-                    Showcasing the top 3 collections by owned items
-                  </CardDescription>
-                </CardHeader>
-                <CardContent>
-                  <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                    {profile.topCollections.map((collection) => (
-                      <div
-                        key={collection.id}
-                        className="bg-[#2a2d35] rounded-lg overflow-hidden hover:border-[var(--accent-color)]/50 border border-[var(--border-hover)] smooth-transition cursor-pointer"
-                        onClick={() => router.push(`/collections/${collection.id}`)}
-                      >
-                        {collection.coverImage && (
-                          <div className="w-full h-48 overflow-hidden bg-[#1a1d24]">
-                            <img
-                              src={collection.coverImage}
-                              alt={collection.name}
-                              className="w-full h-full object-cover"
-                            />
-                          </div>
-                        )}
-                        <div className="p-4">
-                          <h3 className="font-semibold text-[var(--text-primary)] mb-2">
-                            {collection.name}
-                          </h3>
-                          {collection.category && (
-                            <span className="text-xs text-[var(--text-secondary)] bg-[#1a1d24] px-2 py-1 rounded-md mb-2 inline-block">
-                              {collection.category}
-                            </span>
-                          )}
-                          {(() => {
-                            const tags = parseTags(collection.tags || '[]')
-                            return tags.length > 0 && (
-                              <div className="flex flex-wrap gap-1 mb-3">
-                                {tags.slice(0, 2).map((tag) => {
-                                  const colors = getTagColor(tag)
-                                  return (
-                                    <span
-                                      key={tag}
-                                      className="inline-flex items-center px-2 py-0.5 text-xs rounded-full border"
-                                      style={{
-                                        backgroundColor: colors.bg,
-                                        color: colors.text,
-                                        borderColor: colors.border,
-                                      }}
-                                    >
-                                      {tag}
-                                    </span>
-                                  )
-                                })}
-                              </div>
-                            )
-                          })()}
-                          <div className="space-y-2">
-                            <div className="flex justify-between text-sm">
-                              <span className="text-[var(--text-secondary)]">Progress</span>
-                              <span className="font-semibold text-[var(--text-primary)]">
-                                {collection.progress}%
-                              </span>
-                            </div>
-                            <Progress value={collection.progress} className="h-2 bg-[#1a1d24]" />
-                            <div className="text-xs text-[var(--text-secondary)] text-center">
-                              {collection.ownedItems} / {collection.totalItems} items
-                            </div>
-                          </div>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </CardContent>
-              </Card>
-            ) : (
-              <Card className="bg-[var(--bg-secondary)] border-[var(--border-color)]">
-                <CardContent className="py-16 text-center">
-                  <Trophy className="mx-auto h-16 w-16 text-[#353842] mb-6" />
-                  <h3 className="text-xl font-semibold text-[var(--text-primary)] mb-3">
-                    No collections yet
-                  </h3>
-                  <p className="text-[var(--text-secondary)]">
-                    This user hasn't created any collections.
+        {state.kind === 'error' && (
+          <EmptyState
+            icon={<UserX className="h-6 w-6" />}
+            title="The profile did not load"
+            actions={
+              <button type="button" className={btn.primary} onClick={() => window.location.reload()}>
+                Try again
+              </button>
+            }
+          >
+            Check your connection and try again.
+          </EmptyState>
+        )}
+
+        {state.kind === 'private' && (
+          <EmptyState icon={<Lock className="h-6 w-6" />} title={`${state.name} keeps their shelf private`} actions={editAction}>
+            {isOwn
+              ? 'Your profile is private, so other people see only this message. Make it public in the profile editor.'
+              : 'Only they can see their collections.'}
+          </EmptyState>
+        )}
+
+        {state.kind === 'ready' && (
+          <div className="space-y-10">
+            <ProfileHero
+              name={state.profile.name}
+              image={state.profile.image}
+              badge={state.profile.badge}
+              isVerified={state.profile.isVerified}
+              bio={state.profile.bio}
+              bannerImage={state.profile.bannerImage}
+              backdrop={state.profile.profileTheme?.backdrop}
+              memberSince={state.profile.memberSince}
+              stats={
+                state.profile.profileTheme?.showStats === false
+                  ? undefined
+                  : [
+                      { label: 'Collections', value: state.profile.totalCollections },
+                      { label: 'Items owned', value: state.profile.totalOwnedItems },
+                      { label: 'Completed', value: state.profile.completedCollections },
+                      { label: 'Achievements', value: state.profile.achievementsCount },
+                    ]
+              }
+              actions={
+                <>
+                  {editAction}
+                  <button type="button" onClick={copyLink} className={btn.ghost}>
+                    {copied ? <Check className="h-4 w-4" aria-hidden="true" /> : <Link2 className="h-4 w-4" aria-hidden="true" />}
+                    {copied ? 'Copied' : 'Copy link'}
+                  </button>
+                </>
+              }
+            />
+
+            <section>
+              <div className="mb-4 flex items-end justify-between gap-4">
+                <h2 className="text-2xl font-extrabold tracking-[-0.02em] text-[var(--text-primary)]">On the shelf</h2>
+                {state.profile.totalCollections > state.profile.topCollections.length && (
+                  <p className="text-sm text-[var(--text-muted)]">
+                    {state.profile.topCollections.length} of {state.profile.totalCollections} collections
                   </p>
-                </CardContent>
-              </Card>
-            )}
+                )}
+              </div>
+              {state.profile.topCollections.length > 0 ? (
+                <ShowcaseGrid collections={state.profile.topCollections} />
+              ) : (
+                <EmptyState icon={<Library className="h-6 w-6" />} title="Nothing on the shelf yet">
+                  {isOwn ? 'Your collections will show up here.' : 'This collector has not started a collection yet.'}
+                </EmptyState>
+              )}
+            </section>
           </div>
-        </div>
+        )}
       </div>
-    </>
+    </AppShell>
   )
 }
-

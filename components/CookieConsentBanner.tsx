@@ -48,7 +48,7 @@ export default function CookieConsentBanner() {
       <div className="max-w-4xl mx-auto rounded-xl border border-[var(--border-color)] bg-[var(--bg-secondary)] shadow-lg p-4 sm:p-5 text-[var(--text-primary)]">
         <p className="text-sm sm:text-base text-[var(--text-secondary)] mb-4">
           We use cookies and similar technologies for essential functionality, analytics, and to improve the service. By clicking &quot;Accept all&quot; you consent to analytics and error monitoring. You can choose &quot;Essential only&quot; to use only strictly necessary cookies.{' '}
-          <Link href="/cookies" className="text-[var(--accent-color)] hover:underline">
+          <Link href="/cookies" className="text-[var(--accent-text)] hover:underline">
             Cookie Policy
           </Link>
         </p>
@@ -63,7 +63,7 @@ export default function CookieConsentBanner() {
           <button
             type="button"
             onClick={() => save('all')}
-            className="px-4 py-2 rounded-lg text-sm font-medium bg-[var(--accent-color)] text-white hover:opacity-90 smooth-transition"
+            className="px-4 py-2 rounded-lg text-sm font-medium bg-[var(--accent-color)] text-[var(--accent-ink)] hover:opacity-90 smooth-transition"
           >
             Accept all
           </button>

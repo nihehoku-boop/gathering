@@ -82,17 +82,17 @@ export default function UserManagement() {
   }
 
   return (
-    <Card className="bg-[#1a1d24] border-[#2a2d35]">
+    <Card className="bg-[var(--bg-secondary)] border-[var(--border-color)]">
       <CardHeader>
         <div className="flex items-center justify-between">
           <div>
-            <CardTitle className="text-[#fafafa]">User Management</CardTitle>
-            <CardDescription className="text-[#969696]">
+            <CardTitle className="text-[var(--text-primary)]">User Management</CardTitle>
+            <CardDescription className="text-[var(--text-secondary)]">
               Manage user verification status
             </CardDescription>
           </div>
           {!loading && totalCount > 0 && (
-            <div className="text-sm text-[#969696]">
+            <div className="text-sm text-[var(--text-secondary)]">
               {users.length} of {totalCount} {totalCount === 1 ? 'member' : 'members'}
             </div>
           )}
@@ -101,20 +101,20 @@ export default function UserManagement() {
       <CardContent className="space-y-4">
         {/* Search */}
         <div className="relative">
-          <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-[#969696]" />
+          <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-[var(--text-secondary)]" />
           <Input
             type="text"
             placeholder="Search by name or email..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="pl-10 bg-[#0f1114] border-[#2a2d35] text-[#fafafa] placeholder:text-[#969696] focus:border-[var(--accent-color)]"
+            className="pl-10 bg-[var(--bg-primary)] border-[var(--border-color)] text-[var(--text-primary)] placeholder:text-[var(--text-secondary)] focus:border-[var(--accent-color)]"
           />
         </div>
 
         {/* Users List */}
         {loading ? (
           <div className="flex items-center justify-center py-8">
-            <Loader2 className="h-6 w-6 animate-spin text-[var(--accent-color)]" />
+            <Loader2 className="h-6 w-6 animate-spin text-[var(--accent-text)]" />
           </div>
         ) : users.length === 0 ? (
           <div className="text-center py-8 text-[var(--text-secondary)]">
@@ -145,12 +145,12 @@ export default function UserManagement() {
                         {user.name || user.email}
                       </span>
                       {user.isAdmin && (
-                        <span className="px-2 py-0.5 text-xs bg-[var(--accent-color)] text-black rounded font-semibold">
+                        <span className="px-2 py-0.5 text-xs bg-[var(--accent-color)] text-[var(--accent-ink)] rounded font-semibold">
                           Admin
                         </span>
                       )}
                       {user.isVerified && (
-                        <CheckCircle2 className="h-4 w-4 text-blue-500 flex-shrink-0" />
+                        <CheckCircle2 className="h-4 w-4 text-[var(--info-color)] flex-shrink-0" />
                       )}
                     </div>
                     <div className="text-sm text-[var(--text-secondary)] truncate">
@@ -168,7 +168,7 @@ export default function UserManagement() {
                   size="sm"
                   className={user.isVerified 
                     ? "border-[var(--border-color)] text-[var(--text-secondary)] hover:bg-[var(--bg-tertiary)]" 
-                    : "bg-[var(--accent-color)] text-black hover:opacity-90"
+                    : "bg-[var(--accent-color)] text-[var(--accent-ink)] hover:opacity-90"
                   }
                 >
                   {updatingUsers.has(user.id) ? (

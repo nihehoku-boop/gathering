@@ -281,7 +281,7 @@ export default function BlogManagement() {
                       variant="ghost"
                       size="sm"
                       onClick={() => handleDelete(post.id)}
-                      className="text-red-500 hover:bg-red-500/10"
+                      className="text-[var(--danger-color)] hover:bg-red-500/10"
                     >
                       <Trash2 className="h-3 w-3" />
                     </Button>

@@ -97,7 +97,7 @@ export default function CreateRecommendedItemDialog({
                 onChange={(e) => setName(e.target.value)}
                 placeholder="e.g., Tintin in America"
                 required
-                className="bg-[var(--bg-tertiary)] border-[var(--border-hover)] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[#007AFF] smooth-transition"
+                className="bg-[var(--bg-tertiary)] border-[var(--border-hover)] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--info-color)] smooth-transition"
               />
             </div>
             <div className="space-y-2">
@@ -108,7 +108,7 @@ export default function CreateRecommendedItemDialog({
                 value={number}
                 onChange={(e) => setNumber(e.target.value)}
                 placeholder="e.g., 1, 2, 3"
-                className="bg-[var(--bg-tertiary)] border-[var(--border-hover)] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[#007AFF] smooth-transition"
+                className="bg-[var(--bg-tertiary)] border-[var(--border-hover)] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--info-color)] smooth-transition"
               />
             </div>
             <div className="space-y-2">
@@ -119,7 +119,7 @@ export default function CreateRecommendedItemDialog({
                 onChange={(e) => setNotes(e.target.value)}
                 placeholder="Optional notes about this item"
                 rows={3}
-                className="bg-[var(--bg-tertiary)] border-[var(--border-hover)] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[#007AFF] smooth-transition"
+                className="bg-[var(--bg-tertiary)] border-[var(--border-hover)] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--info-color)] smooth-transition"
               />
             </div>
             <div className="space-y-2">
@@ -137,7 +137,7 @@ export default function CreateRecommendedItemDialog({
                   value={image}
                   onChange={(e) => setImage(e.target.value)}
                   placeholder="https://example.com/image.jpg"
-                  className="bg-[var(--bg-tertiary)] border-[var(--border-hover)] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[#007AFF] smooth-transition mt-1"
+                  className="bg-[var(--bg-tertiary)] border-[var(--border-hover)] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--info-color)] smooth-transition mt-1"
                 />
               </div>
             </div>
@@ -148,7 +148,7 @@ export default function CreateRecommendedItemDialog({
               variant="outline"
               onClick={() => onOpenChange(false)}
               disabled={loading}
-              className="border-[#353842] text-[var(--text-primary)] hover:bg-[#2a2d35] smooth-transition"
+              className="border-[var(--border-hover)] text-[var(--text-primary)] hover:bg-[var(--bg-tertiary)] smooth-transition"
             >
               Cancel
             </Button>

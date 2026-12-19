@@ -150,7 +150,7 @@ export default function CreateCollectionDialog({
                 onChange={(e) => setName(e.target.value)}
                 placeholder="e.g., Marvel Comics, Vintage Toys"
                 required
-                className="bg-[var(--bg-tertiary)] border-[var(--border-hover)] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[#007AFF] smooth-transition"
+                className="bg-[var(--bg-tertiary)] border-[var(--border-hover)] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--info-color)] smooth-transition"
               />
             </div>
             <div className="grid grid-cols-2 gap-4">
@@ -179,7 +179,7 @@ export default function CreateCollectionDialog({
                   id="folder"
                   value={folderId}
                   onChange={(e) => setFolderId(e.target.value)}
-                  className="w-full px-3 py-2 bg-[#2a2d35] border border-[#353842] rounded-md text-[var(--text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-color)]"
+                  className="w-full px-3 py-2 bg-[var(--bg-tertiary)] border border-[var(--border-hover)] rounded-md text-[var(--text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-color)]"
                 >
                   <option value="">No Folder</option>
                   {folders.map((folder) => (
@@ -200,7 +200,7 @@ export default function CreateCollectionDialog({
                   setTemplate(e.target.value)
                 }}
                 disabled={loading}
-                className="w-full px-3 py-2 bg-[#2a2d35] border border-[#353842] rounded-md text-[var(--text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-color)] disabled:opacity-50 disabled:cursor-not-allowed"
+                className="w-full px-3 py-2 bg-[var(--bg-tertiary)] border border-[var(--border-hover)] rounded-md text-[var(--text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-color)] disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 {ITEM_TEMPLATES.map((t) => (
                   <option key={t.id} value={t.id}>
@@ -215,7 +215,7 @@ export default function CreateCollectionDialog({
                 <button
                   type="button"
                   onClick={() => setShowTemplatePreview(!showTemplatePreview)}
-                  className="flex items-center gap-1 text-xs text-[var(--accent-color)] hover:text-[var(--accent-color-hover)] smooth-transition"
+                  className="flex items-center gap-1 text-xs text-[var(--accent-text)] hover:text-[var(--accent-color-hover)] smooth-transition"
                 >
                   <Info className="h-3 w-3" />
                   {showTemplatePreview ? 'Hide' : 'Preview'} Fields
@@ -231,7 +231,7 @@ export default function CreateCollectionDialog({
                     {getSelectedTemplate()?.fields.map((field) => (
                       <li key={field.id} className="text-xs text-[var(--text-secondary)] flex items-center gap-2">
                         <span className="w-1.5 h-1.5 rounded-full bg-[var(--accent-color)]"></span>
-                        {field.label} {field.required && <span className="text-red-400">*</span>}
+                        {field.label} {field.required && <span className="text-[var(--danger-color)]">*</span>}
                       </li>
                     ))}
                   </ul>
@@ -246,7 +246,7 @@ export default function CreateCollectionDialog({
                 onChange={(e) => setDescription(e.target.value)}
                 placeholder="Optional description of your collection"
                 rows={3}
-                className="bg-[var(--bg-tertiary)] border-[var(--border-hover)] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[#007AFF] smooth-transition"
+                className="bg-[var(--bg-tertiary)] border-[var(--border-hover)] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--info-color)] smooth-transition"
               />
             </div>
             <div className="space-y-2">
@@ -255,7 +255,7 @@ export default function CreateCollectionDialog({
                 <button
                   type="button"
                   onClick={() => setShowCoverImageUrl(!showCoverImageUrl)}
-                  className="text-xs text-[var(--accent-color)] hover:text-[var(--accent-color-hover)] smooth-transition"
+                  className="text-xs text-[var(--accent-text)] hover:text-[var(--accent-color-hover)] smooth-transition"
                 >
                   {showCoverImageUrl ? 'Use Upload' : 'Or enter URL'}
                 </button>
@@ -275,7 +275,7 @@ export default function CreateCollectionDialog({
                   value={coverImage}
                   onChange={(e) => setCoverImage(e.target.value)}
                   placeholder="https://example.com/image.jpg"
-                  className="bg-[var(--bg-tertiary)] border-[var(--border-hover)] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[#007AFF] smooth-transition"
+                  className="bg-[var(--bg-tertiary)] border-[var(--border-hover)] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--info-color)] smooth-transition"
                 />
               )}
               <div className="mt-2">
@@ -284,7 +284,7 @@ export default function CreateCollectionDialog({
                   id="coverImageFit"
                   value={coverImageFit}
                   onChange={(e) => setCoverImageFit(e.target.value)}
-                  className="w-full px-3 py-2 bg-[#2a2d35] border border-[#353842] rounded-md text-[var(--text-primary)] text-sm focus:outline-none focus:ring-2 focus:ring-[var(--accent-color)] mt-1"
+                  className="w-full px-3 py-2 bg-[var(--bg-tertiary)] border border-[var(--border-hover)] rounded-md text-[var(--text-primary)] text-sm focus:outline-none focus:ring-2 focus:ring-[var(--accent-color)] mt-1"
                 >
                   <option value="cover">Fill (Cover) - Image fills the entire box, may be cropped</option>
                   <option value="contain">Fit (Contain) - Image fits within box, may have empty space</option>
@@ -337,7 +337,7 @@ export default function CreateCollectionDialog({
               type="button"
               variant="outline"
               onClick={() => onOpenChange(false)}
-              className="border-[#353842] text-[var(--text-primary)] hover:bg-[#2a2d35] smooth-transition"
+              className="border-[var(--border-hover)] text-[var(--text-primary)] hover:bg-[var(--bg-tertiary)] smooth-transition"
             >
               Cancel
             </Button>

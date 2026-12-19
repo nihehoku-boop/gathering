@@ -55,7 +55,7 @@ export default function AlternativeCoversView({
               Alternative Covers ({currentIndex + 1} / {allImages.length})
             </h3>
             {isMainImage && (
-              <span className="text-xs bg-[var(--accent-color)] text-white px-2 py-0.5 rounded-full">
+              <span className="text-xs bg-[var(--accent-color)] text-[var(--accent-ink)] px-2 py-0.5 rounded-full">
                 Main
               </span>
             )}
@@ -115,7 +115,7 @@ export default function AlternativeCoversView({
                   className={`relative flex-shrink-0 w-16 h-20 rounded overflow-hidden border-2 transition-all ${
                     index === currentIndex
                       ? 'border-[var(--accent-color)] ring-2 ring-[var(--accent-color)]/50'
-                      : 'border-[var(--border-hover)] hover:border-[#666]'
+                      : 'border-[var(--border-hover)] hover:border-[var(--text-muted)]'
                   }`}
                 >
                   <img
@@ -124,7 +124,7 @@ export default function AlternativeCoversView({
                     className="w-full h-full object-cover"
                   />
                   {index === 0 && mainImage && (
-                    <div className="absolute top-0 right-0 bg-[var(--accent-color)] text-white text-[8px] px-1 rounded-bl">
+                    <div className="absolute top-0 right-0 bg-[var(--accent-color)] text-[var(--accent-ink)] text-[8px] px-1 rounded-bl">
                       Main
                     </div>
                   )}

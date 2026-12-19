@@ -312,7 +312,7 @@ export default function AddItemDialog({
                         newAlts.splice(index, 1)
                         setAlternativeImages(newAlts)
                       }}
-                      className="text-[#FF3B30] hover:text-[#C0392B] hover:bg-[var(--bg-tertiary)] rounded-full h-8 w-8"
+                      className="text-[var(--danger-color)] hover:text-[var(--danger-color)] hover:bg-[var(--bg-tertiary)] rounded-full h-8 w-8"
                     >
                       <X className="h-4 w-4" />
                     </Button>
@@ -357,7 +357,7 @@ export default function AddItemDialog({
                       }
                     }}
                     disabled={!newAltImage.trim()}
-                    className="border-[#353842] text-[var(--text-primary)] hover:bg-[#2a2d35] rounded-full"
+                    className="border-[var(--border-hover)] text-[var(--text-primary)] hover:bg-[var(--bg-tertiary)] rounded-full"
                   >
                     <Plus className="h-4 w-4" />
                   </Button>
@@ -422,7 +422,7 @@ export default function AddItemDialog({
                   <div key={field.id} className="space-y-2">
                     <Label htmlFor={`custom-${field.id}`} className="text-[var(--text-primary)]">
                       {field.label}
-                      {field.required && <span className="text-[#FF3B30] ml-1">*</span>}
+                      {field.required && <span className="text-[var(--danger-color)] ml-1">*</span>}
                     </Label>
                     {field.type === 'text' && (
                       <Input
@@ -463,7 +463,7 @@ export default function AddItemDialog({
                         value={customFields[field.id] || ''}
                         onChange={(e) => setCustomFields({ ...customFields, [field.id]: e.target.value })}
                         required={field.required}
-                        className="w-full px-3 py-2 bg-[#2a2d35] border border-[#353842] rounded-md text-[var(--text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-color)]"
+                        className="w-full px-3 py-2 bg-[var(--bg-tertiary)] border border-[var(--border-hover)] rounded-md text-[var(--text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-color)]"
                       >
                         <option value="">Select {field.label}</option>
                         {field.options.map((option: string) => (
@@ -494,7 +494,7 @@ export default function AddItemDialog({
               type="button"
               variant="outline"
               onClick={() => onOpenChange(false)}
-              className="border-[#353842] text-[var(--text-primary)] hover:bg-[#2a2d35] smooth-transition"
+              className="border-[var(--border-hover)] text-[var(--text-primary)] hover:bg-[var(--bg-tertiary)] smooth-transition"
             >
               Cancel
             </Button>

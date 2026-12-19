@@ -296,9 +296,9 @@ export default function ImportCollectionDialog({
                   <div className="flex items-center gap-2 flex-1">
                     <div className="flex items-center gap-2 flex-1 bg-[var(--bg-tertiary)] px-3 py-2 rounded border border-[var(--border-hover)]">
                       {file.name.endsWith('.json') ? (
-                        <FileJson className="h-4 w-4 text-[var(--accent-color)]" />
+                        <FileJson className="h-4 w-4 text-[var(--accent-text)]" />
                       ) : (
-                        <FileText className="h-4 w-4 text-[var(--accent-color)]" />
+                        <FileText className="h-4 w-4 text-[var(--accent-text)]" />
                       )}
                       <span className="text-sm text-[var(--text-primary)] truncate">{file.name}</span>
                       <span className="text-xs text-[var(--text-secondary)]">
@@ -311,7 +311,7 @@ export default function ImportCollectionDialog({
                       size="icon"
                       onClick={handleRemoveFile}
                       disabled={uploading}
-                      className="text-[#FF3B30] hover:text-[#C0392B] hover:bg-[var(--bg-tertiary)]"
+                      className="text-[var(--danger-color)] hover:text-[var(--danger-color)] hover:bg-[var(--bg-tertiary)]"
                     >
                       <X className="h-4 w-4" />
                     </Button>

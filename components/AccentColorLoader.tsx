@@ -1,4 +1,5 @@
 'use client'
+import { normalizeAccent, accentHover } from '@/lib/accent'
 
 import { useEffect } from 'react'
 import { useSession } from 'next-auth/react'
@@ -52,11 +53,11 @@ export default function AccentColorLoader() {
     fetch('/api/user/profile')
       .then(res => res.json())
       .then(data => {
-        const accentColor = data.accentColor || '#34C759'
+        const accentColor = normalizeAccent(data.accentColor)
         
         // Apply accent color to CSS variables
         document.documentElement.style.setProperty('--accent-color', accentColor)
-        document.documentElement.style.setProperty('--accent-color-hover', adjustBrightness(accentColor, -20))
+        document.documentElement.style.setProperty('--accent-color-hover', accentHover(accentColor))
         
         // Also update ring color to match accent color (for focus states)
         const accentHsl = hexToHsl(accentColor)
@@ -73,10 +74,11 @@ export default function AccentColorLoader() {
         console.error('Error loading accent color:', err)
         // Fallback to localStorage if API fails
         try {
-          const savedColor = localStorage.getItem('accentColor')
-          if (savedColor) {
+          const storedColor = localStorage.getItem('accentColor')
+          if (storedColor) {
+            const savedColor = normalizeAccent(storedColor)
             document.documentElement.style.setProperty('--accent-color', savedColor)
-            document.documentElement.style.setProperty('--accent-color-hover', adjustBrightness(savedColor, -20))
+            document.documentElement.style.setProperty('--accent-color-hover', accentHover(savedColor))
             const accentHsl = hexToHsl(savedColor)
             document.documentElement.style.setProperty('--ring', accentHsl)
           }

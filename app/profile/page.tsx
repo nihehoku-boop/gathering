@@ -1,889 +1,588 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useSession } from 'next-auth/react'
-import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { ArrowLeft, User, Upload, X, Image as ImageIcon, Palette, Type, Layout } from 'lucide-react'
-import { Textarea } from '@/components/ui/textarea'
-import Sidebar from '@/components/Sidebar'
-import Navbar from '@/components/Navbar'
-import { getAvailableBadges, getBadgeEmoji, isBadgeAvailable } from '@/lib/badges'
-import { parseAchievements } from '@/lib/achievements'
+import { Camera, Check, ExternalLink, Globe, ImagePlus, Lock, Star, Trash2, X } from 'lucide-react'
+import AppShell from '@/components/AppShell'
+import { PageHeader } from '@/components/ui/page-header'
+import { Segmented, SettingRow, SettingsSection, Switch, btn } from '@/components/ui/controls'
+import { ProfileHero, ShowcaseGrid, type ShowcaseCollection } from '@/components/profile/ProfileHero'
+import { useToast } from '@/components/Toaster'
+import { ACHIEVEMENTS } from '@/lib/achievements'
+import { BASIC_BADGES } from '@/lib/badges'
+import { BACKDROPS, MAX_SHOWCASE, normalizeProfileTheme, type ProfileTheme } from '@/lib/profile-theme'
+import { cn } from '@/lib/utils'
 
-export default function ProfilePage() {
+const NAME_MAX = 50
+const BIO_MAX = 300
+const UPLOAD_MAX_MB = 10
+
+const fieldClass =
+  'w-full rounded-xl border border-[var(--border-color)] bg-[var(--bg-primary)] px-3.5 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--border-hover)] focus:outline-none focus:ring-2 focus:ring-[color-mix(in_srgb,var(--accent-color)_45%,transparent)]'
+
+interface Draft {
+  name: string
+  bio: string
+  image: string
+  bannerImage: string
+  badge: string
+  isPrivate: boolean
+  theme: ProfileTheme
+}
+
+interface CollectionOption extends ShowcaseCollection {}
+
+const RARITY_ORDER = ['common', 'uncommon', 'rare', 'epic', 'legendary'] as const
+
+async function uploadImage(file: File): Promise<string> {
+  if (!file.type.startsWith('image/')) throw new Error('Pick an image file (JPG, PNG, WebP or GIF).')
+  if (file.size > UPLOAD_MAX_MB * 1024 * 1024) throw new Error(`Images can be up to ${UPLOAD_MAX_MB} MB.`)
+  const form = new FormData()
+  form.append('file', file)
+  const res = await fetch('/api/upload', { method: 'POST', body: form })
+  const data = await res.json().catch(() => ({}))
+  if (!res.ok || !data.url) throw new Error(data.error || 'The upload did not work. Please try again.')
+  return data.url as string
+}
+
+export default function ProfileEditorPage() {
   const router = useRouter()
-  const { data: session, update } = useSession()
-  const [name, setName] = useState('')
-  const [email, setEmail] = useState('')
-  const [isPrivate, setIsPrivate] = useState(false)
-  const [badge, setBadge] = useState('')
-  const [bio, setBio] = useState('')
-  const [bannerImage, setBannerImage] = useState('')
-  const [profileImage, setProfileImage] = useState('')
-  const [accentColor, setAccentColor] = useState('#34C759')
-  const [profileTheme, setProfileTheme] = useState<{
-    backgroundColor?: string
-    backgroundGradient?: string
-    cardStyle?: 'default' | 'minimal' | 'bordered'
-    fontSize?: 'small' | 'medium' | 'large'
-  }>({ cardStyle: 'default', fontSize: 'medium' })
-  const [uploadingBanner, setUploadingBanner] = useState(false)
-  const [uploadingProfileImage, setUploadingProfileImage] = useState(false)
-  const [loading, setLoading] = useState(true)
+  const { data: session, status, update } = useSession()
+  const toast = useToast()
+
+  const [saved, setSaved] = useState<Draft | null>(null)
+  const [draft, setDraft] = useState<Draft | null>(null)
+  const [loadError, setLoadError] = useState(false)
+  const [unlocked, setUnlocked] = useState<string[]>([])
+  const [collections, setCollections] = useState<CollectionOption[]>([])
+  const [memberSince, setMemberSince] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
-  const [stats, setStats] = useState({ collectionsCount: 0, itemsCount: 0 })
-  const [unlockedAchievements, setUnlockedAchievements] = useState<string[]>([])
-  const [availableBadges, setAvailableBadges] = useState<Array<{ emoji: string; name: string; id: string; source: 'basic' | 'achievement'; achievementId?: string }>>(() => {
-    // Initialize with basic badges immediately
-    const basicBadges = [
-      { emoji: '🌟', name: 'Star', id: 'basic_star', source: 'basic' as const },
-      { emoji: '⭐', name: 'Star 2', id: 'basic_star2', source: 'basic' as const },
-      { emoji: '💫', name: 'Dizzy', id: 'basic_dizzy', source: 'basic' as const },
-      { emoji: '✨', name: 'Sparkles', id: 'basic_sparkles', source: 'basic' as const },
-      { emoji: '🎯', name: 'Target', id: 'basic_target', source: 'basic' as const },
-    ]
-    return basicBadges
-  })
+  const [uploading, setUploading] = useState<'image' | 'bannerImage' | null>(null)
+  const [badgeFilter, setBadgeFilter] = useState<'all' | 'unlocked'>('all')
+  const avatarInput = useRef<HTMLInputElement>(null)
+  const bannerInput = useRef<HTMLInputElement>(null)
 
-  useEffect(() => {
-    // Load accent color from profile
-    const loadAccentColor = async () => {
-      try {
-        const res = await fetch('/api/user/profile')
-        if (res.ok) {
-          const data = await res.json()
-          setAccentColor(data.accentColor || '#34C759')
+  const load = useCallback(async () => {
+    setLoadError(false)
+    try {
+      const [profileRes, achievementsRes, collectionsRes] = await Promise.all([
+        fetch('/api/user/profile'),
+        fetch('/api/user/achievements'),
+        fetch('/api/collections'),
+      ])
+      if (!profileRes.ok) throw new Error()
+      const p = await profileRes.json()
+      const next: Draft = {
+        name: p.name || '',
+        bio: p.bio || '',
+        image: p.image || '',
+        bannerImage: p.bannerImage || '',
+        badge: p.badge || '',
+        isPrivate: Boolean(p.isPrivate),
+        theme: normalizeProfileTheme(p.profileTheme),
+      }
+      setSaved(next)
+      setDraft(next)
+      if (p.createdAt) setMemberSince(p.createdAt)
+      if (achievementsRes.ok) {
+        const a = await achievementsRes.json()
+        setUnlocked(Array.isArray(a.achievements) ? a.achievements : [])
+      }
+      if (collectionsRes.ok) {
+        const list = await collectionsRes.json()
+        if (Array.isArray(list)) {
+          setCollections(
+            list.map((c: any) => {
+              const totalItems = c._count?.items || 0
+              const ownedItems = c.ownedCount || 0
+              return {
+                id: c.id,
+                name: c.name,
+                category: c.category,
+                coverImage: c.coverImage,
+                totalItems,
+                ownedItems,
+                progress: totalItems > 0 ? Math.round((ownedItems / totalItems) * 100) : 0,
+              }
+            })
+          )
         }
-      } catch (error) {
-        console.error('Error loading accent color:', error)
       }
-    }
-    loadAccentColor()
-
-    // Listen for accent color changes from settings
-    const handleAccentColorChange = (e: CustomEvent) => {
-      if (e.detail?.color) {
-        setAccentColor(e.detail.color)
-      }
-    }
-    window.addEventListener('accent-color-changed', handleAccentColorChange as EventListener)
-    
-    return () => {
-      window.removeEventListener('accent-color-changed', handleAccentColorChange as EventListener)
+    } catch {
+      setLoadError(true)
     }
   }, [])
 
+  // Load once per signed-in user; session refreshes after saving must not reset the form
+  const userId = session?.user?.id
   useEffect(() => {
-    if (session?.user) {
-      setEmail(session.user.email || '')
-      fetchProfileStats()
-    } else {
-      setLoading(false)
+    if (status === 'unauthenticated') router.replace('/auth/signin?callbackUrl=/profile')
+  }, [status, router])
+  useEffect(() => {
+    if (userId) load()
+  }, [userId, load])
+
+  const dirty = useMemo(() => Boolean(draft && saved && JSON.stringify(draft) !== JSON.stringify(saved)), [draft, saved])
+
+  // Ask before leaving with unsaved changes
+  useEffect(() => {
+    if (!dirty) return
+    const warn = (e: BeforeUnloadEvent) => {
+      e.preventDefault()
+      e.returnValue = ''
     }
-  }, [session])
+    window.addEventListener('beforeunload', warn)
+    return () => window.removeEventListener('beforeunload', warn)
+  }, [dirty])
 
-  const fetchProfileStats = async () => {
+  const set = <K extends keyof Draft>(key: K, value: Draft[K]) => setDraft((d) => (d ? { ...d, [key]: value } : d))
+  const setTheme = (patch: Partial<ProfileTheme>) => setDraft((d) => (d ? { ...d, theme: { ...d.theme, ...patch } } : d))
+
+  const onPickFile = async (field: 'image' | 'bannerImage', file?: File | null) => {
+    if (!file) return
+    setUploading(field)
     try {
-      console.log('[Profile] Fetching profile stats and achievements...')
-      
-      const [profileRes, achievementsRes] = await Promise.all([
-        fetch('/api/user/profile'),
-        fetch('/api/user/achievements'),
-      ])
-
-      if (profileRes.ok) {
-        const data = await profileRes.json()
-        setName(data.name || '')
-        setIsPrivate(data.isPrivate || false)
-        setBadge(data.badge || '')
-        setBio(data.bio || '')
-        setBannerImage(data.bannerImage || '')
-        setProfileImage(data.image || '')
-        try {
-          const theme = data.profileTheme ? (typeof data.profileTheme === 'string' ? JSON.parse(data.profileTheme) : data.profileTheme) : {}
-          // Ensure cardStyle has a default value if not set
-          setProfileTheme({
-            ...theme,
-            cardStyle: theme.cardStyle || 'default',
-            fontSize: theme.fontSize || 'medium',
-          })
-        } catch (e) {
-          setProfileTheme({ cardStyle: 'default', fontSize: 'medium' })
-        }
-        setStats({
-          collectionsCount: data.collectionsCount || 0,
-          itemsCount: data.itemsCount || 0,
-        })
-        console.log('[Profile] Profile data loaded:', { name: data.name, badge: data.badge })
-      } else {
-        console.error('[Profile] Failed to fetch profile:', profileRes.status)
-      }
-
-      if (achievementsRes.ok) {
-        const achievementsData = await achievementsRes.json()
-        console.log('[Profile] Raw achievements response:', achievementsData)
-        
-        // Handle both array and JSON string formats
-        let unlocked: string[] = []
-        if (Array.isArray(achievementsData.achievements)) {
-          // API already returns an array - use it directly
-          unlocked = achievementsData.achievements
-          console.log('[Profile] Achievements are already an array, using directly')
-        } else if (typeof achievementsData.achievements === 'string') {
-          // Parse JSON string
-          unlocked = parseAchievements(achievementsData.achievements)
-          console.log('[Profile] Parsed achievements from JSON string')
-        } else {
-          // Fallback: empty array
-          unlocked = []
-          console.warn('[Profile] Unknown achievements format:', typeof achievementsData.achievements)
-        }
-        
-        console.log('[Profile] Final unlocked achievements:', unlocked)
-        setUnlockedAchievements(unlocked)
-        const badges = getAvailableBadges(unlocked)
-        console.log('[Profile] Generated badges:', badges)
-        console.log('[Profile] Achievement badges:', badges.filter(b => b.source === 'achievement'))
-        setAvailableBadges(badges)
-        console.log('[Profile] Achievement badges count:', badges.filter(b => b.source === 'achievement').length)
-        console.log('[Profile] Current badge:', badge)
-      } else {
-        const errorData = await achievementsRes.json().catch(() => ({}))
-        console.error('[Profile] Failed to fetch achievements:', achievementsRes.status, errorData)
-      }
+      const url = await uploadImage(file)
+      set(field, url)
     } catch (error) {
-      console.error('[Profile] Error fetching profile stats:', error)
+      toast.error(error instanceof Error ? error.message : 'The upload did not work.')
     } finally {
-      setLoading(false)
+      setUploading(null)
+      if (avatarInput.current) avatarInput.current.value = ''
+      if (bannerInput.current) bannerInput.current.value = ''
     }
   }
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault()
+  const toggleShowcase = (id: string) => {
+    if (!draft) return
+    const has = draft.theme.showcase.includes(id)
+    if (!has && draft.theme.showcase.length >= MAX_SHOWCASE) {
+      toast.error(`You can showcase up to ${MAX_SHOWCASE} collections. Remove one first.`)
+      return
+    }
+    setTheme({ showcase: has ? draft.theme.showcase.filter((x) => x !== id) : [...draft.theme.showcase, id] })
+  }
+
+  const save = async () => {
+    if (!draft) return
     setSaving(true)
-
     try {
-      // Validate badge is available
-      if (badge && !isBadgeAvailable(badge, unlockedAchievements)) {
-        alert('You cannot select a badge you haven\'t unlocked yet!')
-        setSaving(false)
-        return
-      }
-
-      // Update session with new name, badge, and image
-      await update({
-        ...session,
-        user: {
-          ...session?.user,
-          name: name.trim() || null,
-          badge: badge || null,
-          image: profileImage || (session?.user as any)?.image || null,
-        },
-      })
-
-      // Update in database
       const res = await fetch('/api/user/profile', {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ 
-          name: name.trim() || null,
-          isPrivate,
-          badge: badge || null,
-          bio: bio.trim() || null,
-          bannerImage: bannerImage || null,
-          profileImage: profileImage || null,
-          profileTheme: JSON.stringify(profileTheme),
+        body: JSON.stringify({
+          name: draft.name.trim() || null,
+          bio: draft.bio.trim() || null,
+          profileImage: draft.image || null,
+          bannerImage: draft.bannerImage || null,
+          badge: draft.badge || null,
+          isPrivate: draft.isPrivate,
+          profileTheme: draft.theme,
         }),
       })
-
-      if (res.ok) {
-        const updatedData = await res.json()
-        // Update badge in state
-        setBadge(updatedData.badge || '')
-        // Refresh stats and achievements to update available badges
-        await fetchProfileStats()
-        // Refresh session to update badge in navbar - force a full refresh
-        window.location.reload()
-      } else {
-        const error = await res.json()
-        alert(`Error: ${error.error || 'Failed to update profile'}`)
+      const data = await res.json().catch(() => ({}))
+      if (!res.ok) throw new Error(data.error || data.message || 'Your profile was not saved.')
+      const next: Draft = {
+        name: data.name || '',
+        bio: data.bio || '',
+        image: data.image || '',
+        bannerImage: data.bannerImage || '',
+        badge: data.badge || '',
+        isPrivate: Boolean(data.isPrivate),
+        theme: normalizeProfileTheme(data.profileTheme),
       }
+      setSaved(next)
+      setDraft(next)
+      await update() // the session reloads name, picture and badge from the database
+      window.dispatchEvent(new CustomEvent('profile-updated'))
+      toast.success('Profile saved')
     } catch (error) {
-      console.error('Error updating profile:', error)
-      alert('Failed to update profile')
+      toast.error(error instanceof Error ? error.message : 'Your profile was not saved.')
     } finally {
       setSaving(false)
     }
   }
 
-  if (!session) {
-    return null
-  }
+  // Badges: basic ones are always open; achievement badges need the achievement
+  const badges = useMemo(() => {
+    const basic = BASIC_BADGES.map((b) => ({ id: b.id, emoji: b.emoji, name: b.name, hint: 'Free for everyone', locked: false, rarity: 'common' as const }))
+    const earned = ACHIEVEMENTS.map((a) => ({
+      id: `achievement_${a.id}`,
+      emoji: a.badge,
+      name: a.name,
+      hint: a.description,
+      locked: !unlocked.includes(a.id),
+      rarity: a.rarity,
+    })).sort((a, b) => Number(a.locked) - Number(b.locked) || RARITY_ORDER.indexOf(a.rarity) - RARITY_ORDER.indexOf(b.rarity))
+    return { basic, earned }
+  }, [unlocked])
+  const earnedCount = badges.earned.filter((b) => !b.locked).length
+  const shownEarned = badgeFilter === 'unlocked' ? badges.earned.filter((b) => !b.locked) : badges.earned
+
+  // Preview numbers, the same ones the public profile shows
+  const preview = useMemo(() => {
+    const owned = collections.reduce((s, c) => s + c.ownedItems, 0)
+    const completed = collections.filter((c) => c.totalItems > 0 && c.progress === 100).length
+    const picked = (draft?.theme.showcase || []).map((id) => collections.find((c) => c.id === id)).filter((c): c is CollectionOption => Boolean(c))
+    const rest = collections.filter((c) => !draft?.theme.showcase.includes(c.id)).sort((a, b) => b.ownedItems - a.ownedItems)
+    const shelf = [...picked, ...rest].slice(0, 4).map((c) => ({ ...c, isShowcase: draft?.theme.showcase.includes(c.id) }))
+    return {
+      stats: [
+        { label: 'Collections', value: collections.length },
+        { label: 'Items owned', value: owned },
+        { label: 'Completed', value: completed },
+        { label: 'Achievements', value: unlocked.length },
+      ],
+      shelf,
+    }
+  }, [collections, draft, unlocked])
+
+  const displayName = draft?.name.trim() || 'Collector'
+  const publicUrl = session?.user?.id ? `/profile/${session.user.id}` : null
 
   return (
-    <>
-      <Sidebar />
-      <Navbar />
-      <div className="min-h-screen bg-[var(--bg-primary)] lg:ml-64">
-        <div className="container mx-auto px-6 py-8">
-          <div className="mb-10">
-            <div className="flex items-center gap-4 mb-6">
-              <Button
-                variant="ghost"
-                onClick={() => router.push('/')}
-                className="border-[var(--border-hover)] text-[var(--text-primary)] hover:bg-[#2a2d35] smooth-transition"
-              >
-                <ArrowLeft className="mr-2 h-4 w-4" />
-                Back
-              </Button>
-            </div>
-            <div className="flex items-center justify-between mb-3">
-              <div className="flex items-center gap-3">
-                <User className="h-8 w-8 text-[var(--text-primary)]" />
-                <h1 className="text-5xl font-semibold text-[var(--text-primary)] tracking-tight">Edit Profile</h1>
-              </div>
-              {session?.user?.id && (
-                <Button
-                  variant="outline"
-                  onClick={() => router.push(`/profile/${session.user.id}`)}
-                  className="border-[var(--border-hover)] text-[var(--text-primary)] hover:bg-[#2a2d35] smooth-transition"
-                >
-                  <User className="h-4 w-4 mr-2" />
-                  View Public Profile
-                </Button>
-              )}
-            </div>
-            <p className="text-[var(--text-secondary)] text-lg mb-10">
-              Update your profile information
-            </p>
+    <AppShell>
+      <PageHeader
+        title="Your profile"
+        description="What other collectors see when they open your profile from the leaderboard or a shared list."
+        actions={
+          publicUrl && (
+            <Link href={publicUrl} className={btn.ghost}>
+              <ExternalLink className="h-4 w-4" aria-hidden="true" /> View public profile
+            </Link>
+          )
+        }
+      />
+
+      {loadError && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-[22px] bg-[var(--bg-secondary)] px-5 py-4">
+          <p className="text-sm text-[var(--text-secondary)]">Your profile did not load.</p>
+          <button type="button" className={btn.ghost} onClick={load}>
+            Try again
+          </button>
+        </div>
+      )}
+
+      {!draft && !loadError && (
+        <div className="grid gap-8 xl:grid-cols-[minmax(0,1fr)_420px]" aria-hidden="true">
+          <div className="space-y-4">
+            {[0, 1, 2].map((i) => (
+              <div key={i} className="h-44 animate-pulse rounded-[22px] bg-[var(--bg-secondary)]" />
+            ))}
           </div>
+          <div className="hidden h-[520px] animate-pulse rounded-[26px] bg-[var(--bg-secondary)] xl:block" />
+        </div>
+      )}
 
-          <div className="max-w-2xl">
-            <Card className="bg-[var(--bg-secondary)] border-[var(--border-color)]">
-              <CardHeader>
-                <CardTitle className="text-[var(--text-primary)]">Profile Information</CardTitle>
-                <CardDescription className="text-[var(--text-secondary)]">
-                  Manage your account details
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
-                <form onSubmit={handleSubmit} className="space-y-6">
-                  <div className="space-y-2">
-                    <Label htmlFor="name" className="text-[var(--text-primary)]">Display Name</Label>
-                    <Input
-                      id="name"
-                      type="text"
-                      value={name}
-                      onChange={(e) => setName(e.target.value)}
-                      placeholder="Enter your display name"
-                      className="bg-[var(--bg-tertiary)] border-[var(--border-hover)] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent-color)] smooth-transition"
-                    />
-                    <p className="text-xs text-[var(--text-secondary)]">
-                      This name will be displayed throughout the application
-                    </p>
-                  </div>
-
-                  <div className="space-y-2">
-                    <Label htmlFor="email" className="text-[var(--text-primary)]">Email</Label>
-                    <Input
-                      id="email"
-                      type="email"
-                      value={email}
-                      disabled
-                      className="bg-[var(--bg-tertiary)] border-[var(--border-hover)] text-[var(--text-muted)] cursor-not-allowed"
-                    />
-                    <p className="text-xs text-[var(--text-secondary)]">
-                      Email cannot be changed. It's used for authentication.
-                    </p>
-                  </div>
-
-                  <div className="space-y-2">
-                    <Label className="text-[var(--text-primary)]">Profile Picture</Label>
-                    <div className="flex items-center gap-4">
-                      {profileImage || (session.user as any)?.image ? (
-                        <div className="relative">
-                          <img
-                            src={profileImage || (session.user as any).image}
-                            alt="Profile"
-                            className="w-20 h-20 rounded-full border-2 border-[var(--border-hover)] object-cover"
-                          />
-                          {profileImage && (
-                            <Button
-                              type="button"
-                              variant="destructive"
-                              size="sm"
-                              onClick={() => setProfileImage('')}
-                              className="absolute -top-1 -right-1 h-6 w-6 rounded-full p-0"
-                            >
-                              <X className="h-3 w-3" />
-                            </Button>
-                          )}
-                        </div>
-                      ) : (
-                        <div className="w-20 h-20 rounded-full bg-[#2a2d35] border-2 border-[var(--border-hover)] flex items-center justify-center">
-                          <User className="h-8 w-8 text-[var(--text-muted)]" />
-                        </div>
-                      )}
-                      <div className="flex-1">
-                        <input
-                          type="file"
-                          accept="image/*"
-                          id="profile-image-upload"
-                          className="hidden"
-                          onChange={async (e) => {
-                            const file = e.target.files?.[0]
-                            if (!file) return
-                            
-                            setUploadingProfileImage(true)
-                            try {
-                              const formData = new FormData()
-                              formData.append('file', file)
-                              
-                              const res = await fetch('/api/upload', {
-                                method: 'POST',
-                                body: formData,
-                              })
-                              
-                              if (res.ok) {
-                                const data = await res.json()
-                                setProfileImage(data.url)
-                              } else {
-                                const error = await res.json()
-                                alert(error.error || 'Failed to upload image')
-                              }
-                            } catch (error) {
-                              console.error('Error uploading profile image:', error)
-                              alert('Failed to upload image')
-                            } finally {
-                              setUploadingProfileImage(false)
-                            }
-                          }}
-                          disabled={uploadingProfileImage}
-                        />
-                        <label htmlFor="profile-image-upload" className="cursor-pointer inline-block">
-                          <Button
-                            type="button"
-                            variant="outline"
-                            disabled={uploadingProfileImage}
-                            className="border-[var(--border-hover)] text-[var(--text-primary)] hover:bg-[#2a2d35] smooth-transition"
-                            onClick={(e) => {
-                              e.preventDefault()
-                              document.getElementById('profile-image-upload')?.click()
-                            }}
-                          >
-                            <Upload className="h-4 w-4 mr-2" />
-                            {uploadingProfileImage ? 'Uploading...' : profileImage ? 'Change Picture' : 'Upload Picture'}
-                          </Button>
-                        </label>
-                        <p className="text-xs text-[var(--text-secondary)] mt-2">
-                          Upload a profile picture (recommended: square, at least 200x200px)
-                        </p>
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="space-y-2">
-                    <Label htmlFor="bio" className="text-[var(--text-primary)]">Bio / About</Label>
-                    <Textarea
-                      id="bio"
-                      value={bio}
-                      onChange={(e) => setBio(e.target.value)}
-                      placeholder="Tell others about yourself and your collections..."
-                      rows={4}
-                      maxLength={500}
-                      className="bg-[var(--bg-tertiary)] border-[var(--border-hover)] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent-color)] smooth-transition resize-none"
-                    />
-                    <p className="text-xs text-[var(--text-secondary)]">
-                      {bio.length}/500 characters. This will be displayed on your public profile.
-                    </p>
-                  </div>
-
-                  <div className="space-y-2">
-                    <Label className="text-[var(--text-primary)]">Profile Banner</Label>
-                    {bannerImage ? (
-                      <div className="relative">
-                        <img
-                          src={bannerImage}
-                          alt="Banner"
-                          className="w-full h-48 object-cover rounded-lg border border-[var(--border-hover)]"
-                        />
-                        <Button
-                          type="button"
-                          variant="destructive"
-                          size="sm"
-                          onClick={() => setBannerImage('')}
-                          className="absolute top-2 right-2"
-                        >
-                          <X className="h-4 w-4" />
-                        </Button>
-                      </div>
+      {draft && (
+        <div className="grid gap-10 pb-24 xl:grid-cols-[minmax(0,1fr)_420px]">
+          <div className="min-w-0 space-y-10">
+            <SettingsSection id="basics" title="About you">
+              <SettingRow title="Picture" help="Square images look best. Up to 10 MB.">
+                <div className="flex items-center gap-3">
+                  <div className="h-16 w-16 overflow-hidden rounded-full bg-[var(--bg-tertiary)]">
+                    {draft.image ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img src={draft.image} alt="" className="h-full w-full object-cover" />
                     ) : (
-                      <div className="border-2 border-dashed border-[var(--border-hover)] rounded-lg p-8 text-center hover:border-[var(--accent-color)] smooth-transition">
-                        <ImageIcon className="h-12 w-12 text-[var(--text-muted)] mx-auto mb-4" />
-                        <p className="text-sm text-[var(--text-secondary)] mb-4">
-                          Upload a banner image for your profile (recommended: 1200x300px)
-                        </p>
-                        <input
-                          type="file"
-                          accept="image/*"
-                          id="banner-upload"
-                          className="hidden"
-                          onChange={async (e) => {
-                            const file = e.target.files?.[0]
-                            if (!file) return
-                            
-                            setUploadingBanner(true)
-                            try {
-                              const formData = new FormData()
-                              formData.append('file', file)
-                              
-                              const res = await fetch('/api/upload', {
-                                method: 'POST',
-                                body: formData,
-                              })
-                              
-                              if (res.ok) {
-                                const data = await res.json()
-                                setBannerImage(data.url)
-                              } else {
-                                const error = await res.json()
-                                alert(error.error || 'Failed to upload image')
-                              }
-                            } catch (error) {
-                              console.error('Error uploading banner:', error)
-                              alert('Failed to upload image')
-                            } finally {
-                              setUploadingBanner(false)
-                            }
-                          }}
-                          disabled={uploadingBanner}
-                        />
-                        <label htmlFor="banner-upload" className="cursor-pointer inline-block">
-                          <Button
-                            type="button"
-                            variant="outline"
-                            disabled={uploadingBanner}
-                            className="border-[var(--border-hover)] text-[var(--text-primary)] hover:bg-[#2a2d35] smooth-transition"
-                            onClick={(e) => {
-                              e.preventDefault()
-                              document.getElementById('banner-upload')?.click()
-                            }}
-                          >
-                            <Upload className="h-4 w-4 mr-2" />
-                            {uploadingBanner ? 'Uploading...' : 'Upload Banner'}
-                          </Button>
-                        </label>
+                      <div className="flex h-full w-full items-center justify-center bg-[var(--accent-color)] text-xl font-extrabold text-[var(--accent-ink)]">
+                        {displayName[0]?.toUpperCase()}
                       </div>
                     )}
-                    <p className="text-xs text-[var(--text-secondary)]">
-                      This banner will be displayed at the top of your public profile.
-                    </p>
                   </div>
+                  <input ref={avatarInput} type="file" accept="image/*" className="hidden" onChange={(e) => onPickFile('image', e.target.files?.[0])} />
+                  <button type="button" className={btn.ghost} disabled={uploading === 'image'} onClick={() => avatarInput.current?.click()}>
+                    <Camera className="h-4 w-4" aria-hidden="true" /> {uploading === 'image' ? 'Uploading…' : draft.image ? 'Change' : 'Upload'}
+                  </button>
+                  {draft.image && (
+                    <button type="button" className={btn.icon} aria-label="Remove picture" onClick={() => set('image', '')}>
+                      <Trash2 className="h-4 w-4" />
+                    </button>
+                  )}
+                </div>
+              </SettingRow>
+              <SettingRow title="Display name" help="Shown on your profile, the leaderboard and lists you share." stack>
+                <div>
+                  <input
+                    value={draft.name}
+                    maxLength={NAME_MAX}
+                    onChange={(e) => set('name', e.target.value)}
+                    placeholder="How should other collectors call you?"
+                    aria-label="Display name"
+                    className={cn(fieldClass, 'h-11')}
+                  />
+                  <p className="mt-1.5 text-right text-xs tabular-nums text-[var(--text-muted)]">
+                    {draft.name.length}/{NAME_MAX}
+                  </p>
+                </div>
+              </SettingRow>
+              <SettingRow title="Bio" help="What you collect, what you are hunting for, where to find you." stack>
+                <div>
+                  <textarea
+                    value={draft.bio}
+                    maxLength={BIO_MAX}
+                    rows={4}
+                    onChange={(e) => set('bio', e.target.value)}
+                    placeholder="Hunting the last 40 Lustige Taschenbücher before 1990…"
+                    aria-label="Bio"
+                    className={cn(fieldClass, 'resize-y py-2.5 leading-relaxed')}
+                  />
+                  <p className={cn('mt-1.5 text-right text-xs tabular-nums', draft.bio.length > BIO_MAX - 20 ? 'text-[var(--warning-color)]' : 'text-[var(--text-muted)]')}>
+                    {draft.bio.length}/{BIO_MAX}
+                  </p>
+                </div>
+              </SettingRow>
+            </SettingsSection>
 
-                  <div className="space-y-2">
-                    <div className="flex items-center justify-between">
-                      <div>
-                        <Label className="text-[var(--text-primary)]">Privacy Settings</Label>
-                        <p className="text-xs text-[var(--text-secondary)] mt-1">
-                          Hide your profile from leaderboards and public profiles
-                        </p>
-                      </div>
-                      <label className="relative inline-flex items-center cursor-pointer">
-                        <input
-                          type="checkbox"
-                          checked={isPrivate}
-                          onChange={(e) => setIsPrivate(e.target.checked)}
-                          className="sr-only peer"
-                        />
-                        <div 
-                          className="w-11 h-6 peer-focus:outline-none peer-focus:ring-2 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all"
-                          style={{
-                            backgroundColor: isPrivate ? accentColor : '#2a2d35',
-                            '--tw-ring-color': accentColor,
-                          } as React.CSSProperties}
-                        ></div>
-                      </label>
-                    </div>
-                  </div>
-
-                  <div className="space-y-3">
-                    <div className="flex items-center justify-between">
-                      <div>
-                        <Label className="text-[var(--text-primary)]">Badge</Label>
-                        <p className="text-xs text-[var(--text-secondary)]">
-                          Choose a badge to display next to your name. Unlock more badges by earning achievements!
-                        </p>
-                      </div>
-                      <Button
+            <SettingsSection id="look" title="Look" description="The top of your profile. A banner image wins over the backdrop.">
+              <SettingRow title="Banner image" help="Wide images work best, around 1500 × 500." stack>
+                <div className="flex flex-wrap items-center gap-3">
+                  <div
+                    className="h-16 w-40 overflow-hidden rounded-xl bg-[var(--bg-tertiary)] bg-cover bg-center"
+                    style={draft.bannerImage ? { backgroundImage: `url(${JSON.stringify(draft.bannerImage)})` } : undefined}
+                    aria-hidden="true"
+                  />
+                  <input ref={bannerInput} type="file" accept="image/*" className="hidden" onChange={(e) => onPickFile('bannerImage', e.target.files?.[0])} />
+                  <button type="button" className={btn.ghost} disabled={uploading === 'bannerImage'} onClick={() => bannerInput.current?.click()}>
+                    <ImagePlus className="h-4 w-4" aria-hidden="true" /> {uploading === 'bannerImage' ? 'Uploading…' : draft.bannerImage ? 'Change banner' : 'Upload banner'}
+                  </button>
+                  {draft.bannerImage && (
+                    <button type="button" className={btn.ghost} onClick={() => set('bannerImage', '')}>
+                      <X className="h-4 w-4" aria-hidden="true" /> Use a backdrop instead
+                    </button>
+                  )}
+                </div>
+              </SettingRow>
+              <SettingRow title="Backdrop" help={draft.bannerImage ? 'Shown when you remove the banner image.' : 'Pick the colours behind your picture.'} stack>
+                <div role="radiogroup" aria-label="Backdrop" className="grid grid-cols-3 gap-2.5 sm:grid-cols-6">
+                  {BACKDROPS.map((b) => {
+                    const selected = draft.theme.backdrop === b.id
+                    return (
+                      <button
+                        key={b.id}
                         type="button"
-                        variant="outline"
-                        size="sm"
-                        onClick={fetchProfileStats}
-                        className="border-[var(--border-hover)] text-[var(--text-primary)] hover:bg-[#2a2d35] smooth-transition"
+                        role="radio"
+                        aria-checked={selected}
+                        onClick={() => setTheme({ backdrop: b.id })}
+                        className={cn(
+                          'group overflow-hidden rounded-2xl text-left ring-offset-2 ring-offset-[var(--bg-secondary)] transition',
+                          selected ? 'ring-2 ring-[var(--text-primary)]' : 'hover:ring-2 hover:ring-[var(--border-hover)]'
+                        )}
                       >
-                        Refresh
-                      </Button>
-                    </div>
-                    {loading ? (
-                      <div className="text-center py-8 text-[var(--text-secondary)]">Loading badges...</div>
-                    ) : (
-                      <>
-                        <div className="space-y-4">
-                          {/* Basic Badges Section */}
-                          <div>
-                            <h3 className="text-sm font-medium text-[var(--text-primary)] mb-2">Basic Badges</h3>
-                            <div className="grid grid-cols-8 sm:grid-cols-10 md:grid-cols-12 gap-2 p-4 bg-[#2a2d35] rounded-lg border border-[var(--border-hover)]">
-                              {availableBadges
-                                .filter(b => b.source === 'basic')
-                                .map((badgeOption) => {
-                                  const isSelected = badge === badgeOption.id || badge === badgeOption.emoji
-                                  return (
-                                    <button
-                                      key={badgeOption.id}
-                                      type="button"
-                                      onClick={() => setBadge(badgeOption.id)}
-                                      className={`
-                                        w-10 h-10 rounded-lg border-2 flex items-center justify-center text-xl
-                                        transition-all smooth-transition
-                                        ${isSelected
-                                          ? 'border-[var(--accent-color)] bg-[var(--accent-color)]/20 scale-110'
-                                          : 'border-[var(--border-hover)] hover:border-[#666] hover:bg-[#353842]'
-                                        }
-                                      `}
-                                      title={badgeOption.name}
-                                    >
-                                      {badgeOption.emoji}
-                                    </button>
-                                  )
-                                })}
-                            </div>
-                          </div>
+                        <span className="flex h-14 items-end justify-end p-1.5" style={{ background: b.css }}>
+                          {selected && (
+                            <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[var(--bg-primary)]">
+                              <Check className="h-3.5 w-3.5 text-[var(--text-primary)]" aria-hidden="true" />
+                            </span>
+                          )}
+                        </span>
+                        <span className="block bg-[var(--bg-primary)] px-2.5 py-1.5 text-xs font-medium text-[var(--text-secondary)]">{b.name}</span>
+                      </button>
+                    )
+                  })}
+                </div>
+              </SettingRow>
+              <SettingRow title="Show your numbers" help="Collections, owned items, completed and achievements under your name.">
+                <Switch label="Show your numbers" checked={draft.theme.showStats} onChange={(v) => setTheme({ showStats: v })} />
+              </SettingRow>
+            </SettingsSection>
 
-                          {/* Achievement Badges Section */}
-                          <div>
-                            <h3 className="text-sm font-medium text-[var(--text-primary)] mb-2">
-                              Achievement Badges ({availableBadges.filter(b => b.source === 'achievement').length})
-                            </h3>
-                            {availableBadges.filter(b => b.source === 'achievement').length > 0 ? (
-                              <div className="grid grid-cols-8 sm:grid-cols-10 md:grid-cols-12 gap-2 p-4 bg-[#2a2d35] rounded-lg border border-[var(--border-hover)] max-h-64 overflow-y-auto">
-                                {availableBadges
-                                  .filter(b => b.source === 'achievement')
-                                  .map((badgeOption) => {
-                                    const isSelected = badge === badgeOption.id || badge === badgeOption.emoji
-                                    return (
-                                      <button
-                                        key={badgeOption.id}
-                                        type="button"
-                                        onClick={() => {
-                                          console.log('[Profile] Selecting achievement badge:', badgeOption.id, badgeOption.emoji, badgeOption.name)
-                                          setBadge(badgeOption.id)
-                                        }}
-                                        className={`
-                                          w-10 h-10 rounded-lg border-2 flex items-center justify-center text-xl
-                                          transition-all smooth-transition relative
-                                          ${isSelected
-                                            ? 'border-[var(--accent-color)] bg-[var(--accent-color)]/20 scale-110'
-                                            : 'border-[var(--border-hover)] hover:border-[#666] hover:bg-[#353842]'
-                                          }
-                                        `}
-                                        title={`${badgeOption.name} (Achievement)`}
-                                      >
-                                        {badgeOption.emoji}
-                                        {isSelected && (
-                                          <div className="absolute -top-1 -right-1 w-3 h-3 bg-[var(--accent-color)] rounded-full border-2 border-[#1a1d24]"></div>
-                                        )}
-                                      </button>
-                                    )
-                                  })}
-                              </div>
-                            ) : (
-                              <div className="text-sm text-[var(--text-secondary)] p-4 bg-[#2a2d35] rounded-lg border border-[var(--border-hover)]">
-                                <p>Unlock achievements to get more badges! 🎯</p>
-                                <p className="text-xs text-[var(--text-muted)] mt-2">
-                                  Go to the Achievements page and click "Check for New Achievements" to unlock badges.
-                                </p>
-                                {unlockedAchievements.length > 0 && (
-                                  <div className="mt-3 p-2 bg-[#1a1d24] rounded border border-[var(--border-hover)]">
-                                    <p className="text-xs text-[#FFD60A] mb-1">
-                                      Debug: You have {unlockedAchievements.length} unlocked achievement(s)
-                                    </p>
-                                    <p className="text-xs text-[var(--text-secondary)]">
-                                      Available badges: {availableBadges.length} total ({availableBadges.filter(b => b.source === 'basic').length} basic, {availableBadges.filter(b => b.source === 'achievement').length} achievement)
-                                    </p>
-                                    <p className="text-xs text-[var(--text-muted)] mt-1">
-                                      Check browser console (F12) for detailed logs.
-                                    </p>
-                                  </div>
-                                )}
-                              </div>
-                            )}
-                          </div>
-
-                          {/* Option to remove badge */}
-                          <div>
-                            <button
-                              type="button"
-                              onClick={() => setBadge('')}
-                              className={`
-                                px-4 py-2 rounded-lg border-2 text-sm
-                                transition-all smooth-transition
-                                ${!badge
-                                  ? 'border-[var(--accent-color)] bg-[var(--accent-color)]/20 text-[var(--accent-color)]'
-                                  : 'border-[var(--border-hover)] text-[var(--text-secondary)] hover:border-[#666] hover:text-[var(--text-primary)]'
-                                }
-                              `}
-                            >
-                              Remove Badge
-                            </button>
-                          </div>
-                        </div>
-                        {badge && (
-                          <div className="flex items-center gap-2 text-sm text-[var(--text-secondary)]">
-                            <span>Selected:</span>
-                            <span className="text-xl">{getBadgeEmoji(badge) || badge}</span>
-                            {badge.startsWith('achievement_') && (
-                              <span className="text-xs">(Achievement Badge)</span>
-                            )}
-                            {badge.startsWith('basic_') && (
-                              <span className="text-xs">(Basic Badge)</span>
-                            )}
-                          </div>
-                        )}
-                        {!badge && (
-                          <div className="text-sm text-[var(--text-muted)] italic">No badge selected</div>
-                        )}
-                      </>
-                    )}
-                  </div>
-
-                  {/* Theme Customization Section */}
-                  <div className="space-y-4 pt-6 border-t border-[var(--border-hover)]">
-                    <div className="flex items-center gap-2 mb-4">
-                      <Palette className="h-5 w-5 text-[var(--accent-color)]" />
-                      <Label className="text-[var(--text-primary)] text-lg">Profile Theme Customization</Label>
-                    </div>
-                    <p className="text-sm text-[var(--text-secondary)] mb-4">
-                      Customize how your public profile appears to others
-                    </p>
-
-                    {/* Background Color/Gradient */}
-                    <div className="space-y-3">
-                      <Label className="text-[var(--text-primary)] flex items-center gap-2">
-                        <Layout className="h-4 w-4" />
-                        Background Style
-                      </Label>
-                      <div className="grid grid-cols-2 gap-3">
-                        <div className="space-y-2">
-                          <Label className="text-xs text-[var(--text-secondary)]">Background Color</Label>
-                          <div className="flex gap-2">
-                            <Input
-                              type="color"
-                              value={profileTheme.backgroundColor || '#0f1114'}
-                              onChange={(e) => setProfileTheme({ ...profileTheme, backgroundColor: e.target.value, backgroundGradient: undefined })}
-                              className="w-20 h-10 p-1 bg-[var(--bg-tertiary)] border-[var(--border-hover)] cursor-pointer"
-                            />
-                            <Input
-                              type="text"
-                              value={profileTheme.backgroundColor || '#0f1114'}
-                              onChange={(e) => setProfileTheme({ ...profileTheme, backgroundColor: e.target.value, backgroundGradient: undefined })}
-                              placeholder="#0f1114"
-                              className="flex-1 bg-[var(--bg-tertiary)] border-[var(--border-hover)] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent-color)] smooth-transition"
-                            />
-                          </div>
-                        </div>
-                        <div className="space-y-2">
-                          <Label className="text-xs text-[var(--text-secondary)]">Gradient (e.g., linear-gradient(135deg, #667eea 0%, #764ba2 100%))</Label>
-                          <Input
-                            type="text"
-                            value={profileTheme.backgroundGradient || ''}
-                            onChange={(e) => setProfileTheme({ ...profileTheme, backgroundGradient: e.target.value, backgroundColor: undefined })}
-                            placeholder="linear-gradient(...)"
-                            className="bg-[var(--bg-tertiary)] border-[var(--border-hover)] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent-color)] smooth-transition"
-                          />
-                        </div>
-                      </div>
-                      <p className="text-xs text-[var(--text-muted)]">
-                        Choose either a solid color or a gradient. Gradient will override color if both are set.
+            <SettingsSection
+              id="badge"
+              title="Badge"
+              description={`Sits next to your name everywhere. You have unlocked ${earnedCount} of ${badges.earned.length} achievement badges.`}
+            >
+              <div className="space-y-5 px-5 py-5 sm:px-6">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <button
+                    type="button"
+                    onClick={() => set('badge', '')}
+                    className={cn(btn.ghost, !draft.badge && 'border-[var(--text-primary)]')}
+                    aria-pressed={!draft.badge}
+                  >
+                    No badge
+                  </button>
+                  <Segmented
+                    label="Which badges to show"
+                    value={badgeFilter}
+                    onChange={setBadgeFilter}
+                    options={[
+                      { value: 'all', label: 'All' },
+                      { value: 'unlocked', label: 'Unlocked' },
+                    ]}
+                  />
+                </div>
+                {[{ title: 'Everyone', list: badges.basic }, { title: 'From achievements', list: shownEarned }].map((group) => (
+                  <div key={group.title}>
+                    <h3 className="mb-2.5 text-xs font-semibold uppercase tracking-[0.08em] text-[var(--text-muted)]">{group.title}</h3>
+                    {group.list.length === 0 ? (
+                      <p className="text-sm text-[var(--text-secondary)]">
+                        None yet. <Link href="/achievements" className="font-medium text-[var(--accent-text)] hover:underline">See how to earn them</Link>
                       </p>
-                      {/* Background Preview */}
-                      <div className="mt-3 p-4 rounded-lg border border-[var(--border-hover)] overflow-hidden">
-                        <p className="text-xs font-medium text-[var(--text-secondary)] mb-2">Preview:</p>
-                        <div 
-                          className="h-24 rounded-lg flex items-center justify-center"
-                          style={{
-                            backgroundColor: profileTheme.backgroundGradient ? undefined : (profileTheme.backgroundColor || '#0f1114'),
-                            background: profileTheme.backgroundGradient || undefined,
-                          } as React.CSSProperties}
-                        >
-                          <span className="text-xs text-white/80 font-medium">Profile Background</span>
-                        </div>
-                      </div>
-                    </div>
-
-                    {/* Card Style */}
-                    <div className="space-y-3">
-                      <Label className="text-[var(--text-primary)] flex items-center gap-2">
-                        <Layout className="h-4 w-4" />
-                        Card Style
-                      </Label>
-                      <div className="grid grid-cols-3 gap-3">
-                        {(['default', 'minimal', 'bordered'] as const).map((style) => {
-                          // Determine card className based on style
-                          let cardClassName = 'bg-[var(--bg-secondary)] border-[var(--border-color)]'
-                          if (style === 'minimal') {
-                            cardClassName = 'bg-transparent border-none'
-                          } else if (style === 'bordered') {
-                            cardClassName = 'bg-[#1a1d24] border-2 border-[var(--accent-color)]'
-                          }
-                          
+                    ) : (
+                      <div className="grid grid-cols-5 gap-2 sm:grid-cols-8 lg:grid-cols-10">
+                        {group.list.map((b) => {
+                          const selected = draft.badge === b.id
                           return (
                             <button
-                              key={style}
+                              key={b.id}
                               type="button"
-                              onClick={() => setProfileTheme({ ...profileTheme, cardStyle: style })}
-                              className={`
-                                p-4 rounded-lg border-2 smooth-transition text-left
-                                ${profileTheme.cardStyle === style
-                                  ? 'bg-opacity-20'
-                                  : 'border-[var(--border-hover)] hover:border-[#666] bg-[#2a2d35]'
-                                }
-                              `}
-                              style={{
-                                borderColor: profileTheme.cardStyle === style ? accentColor : undefined,
-                                backgroundColor: profileTheme.cardStyle === style ? `${accentColor}20` : undefined,
-                              } as React.CSSProperties}
+                              disabled={b.locked}
+                              onClick={() => set('badge', b.id)}
+                              aria-pressed={selected}
+                              aria-label={`${b.name}${b.locked ? ', locked' : ''}`}
+                              title={b.locked ? `Locked: ${b.hint}` : `${b.name}: ${b.hint}`}
+                              className={cn(
+                                'relative flex aspect-square items-center justify-center rounded-2xl text-2xl transition',
+                                selected ? 'bg-[var(--accent-color)] ring-2 ring-[var(--accent-color)] ring-offset-2 ring-offset-[var(--bg-secondary)]' : 'bg-[var(--bg-primary)] hover:bg-[var(--bg-tertiary)]',
+                                b.locked && 'cursor-not-allowed opacity-35 grayscale hover:bg-[var(--bg-primary)]'
+                              )}
                             >
-                              <div className="text-sm font-medium text-[var(--text-primary)] mb-2 capitalize">
-                                {style}
-                              </div>
-                              {/* Preview Card */}
-                              <div 
-                                className={`rounded-lg p-3 mb-2 shadow-sm ${
-                                  style === 'minimal' 
-                                    ? 'bg-transparent border-none' 
-                                    : style === 'bordered'
-                                    ? 'bg-[#1a1d24] border-2'
-                                    : 'bg-[var(--bg-secondary)] border-[var(--border-color)]'
-                                }`}
-                                style={{
-                                  borderColor: style === 'bordered' ? accentColor : undefined,
-                                } as React.CSSProperties}
-                              >
-                                <div className="text-xs font-semibold text-[var(--text-primary)] mb-1">Collection Name</div>
-                                <div className="text-xs text-[var(--text-secondary)]">5 items collected</div>
-                              </div>
-                              <div className="text-xs text-[var(--text-secondary)]">
-                                {style === 'default' && 'Standard card with shadow'}
-                                {style === 'minimal' && 'Clean, minimal design'}
-                                {style === 'bordered' && 'Emphasized borders'}
-                              </div>
+                              <span aria-hidden="true">{b.emoji}</span>
+                              {b.locked && <Lock className="absolute bottom-1 right-1 h-3 w-3 text-[var(--text-muted)]" aria-hidden="true" />}
                             </button>
                           )
                         })}
                       </div>
-                    </div>
+                    )}
+                  </div>
+                ))}
+              </div>
+            </SettingsSection>
 
-                    {/* Font Size */}
-                    <div className="space-y-3">
-                      <Label className="text-[var(--text-primary)] flex items-center gap-2">
-                        <Type className="h-4 w-4" />
-                        Font Size
-                      </Label>
-                      <div className="grid grid-cols-3 gap-3">
-                        {(['small', 'medium', 'large'] as const).map((size) => (
+            <SettingsSection
+              id="showcase"
+              title="Showcase"
+              description={`Pick up to ${MAX_SHOWCASE} collections to show first. The rest of the shelf fills up with your biggest collections.`}
+            >
+              {collections.length === 0 ? (
+                <SettingRow title="No collections yet" help="Once you start one, you can show it off here." />
+              ) : (
+                <ul className="max-h-[420px] divide-y divide-[var(--border-color)] overflow-y-auto">
+                  {[...collections]
+                    .sort((a, b) => {
+                      const ia = draft.theme.showcase.indexOf(a.id)
+                      const ib = draft.theme.showcase.indexOf(b.id)
+                      if (ia !== -1 || ib !== -1) return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib)
+                      return a.name.localeCompare(b.name)
+                    })
+                    .map((c) => {
+                      const position = draft.theme.showcase.indexOf(c.id)
+                      const picked = position !== -1
+                      return (
+                        <li key={c.id}>
                           <button
-                            key={size}
                             type="button"
-                            onClick={() => setProfileTheme({ ...profileTheme, fontSize: size })}
-                            className={`
-                              p-4 rounded-lg border-2 smooth-transition text-center
-                              ${profileTheme.fontSize === size
-                                ? 'bg-opacity-20'
-                                : 'border-[var(--border-hover)] hover:border-[#666] bg-[#2a2d35]'
-                              }
-                            `}
-                            style={{
-                              borderColor: profileTheme.fontSize === size ? accentColor : undefined,
-                              backgroundColor: profileTheme.fontSize === size ? `${accentColor}20` : undefined,
-                            } as React.CSSProperties}
+                            onClick={() => toggleShowcase(c.id)}
+                            aria-pressed={picked}
+                            className="flex w-full items-center gap-3 px-5 py-3 text-left transition-colors hover:bg-[var(--bg-tertiary)] sm:px-6"
                           >
-                            <div className={`font-medium text-[var(--text-primary)] capitalize mb-2 ${size === 'small' ? 'text-xs' : size === 'medium' ? 'text-sm' : 'text-base'}`}>
-                              {size}
-                            </div>
-                            <div className={`text-[var(--text-secondary)] ${size === 'small' ? 'text-xs' : size === 'medium' ? 'text-sm' : 'text-base'}`}>
-                              Sample text preview
-                            </div>
+                            <span className="h-11 w-11 shrink-0 overflow-hidden rounded-xl bg-[var(--bg-tertiary)]">
+                              {c.coverImage && (
+                                // eslint-disable-next-line @next/next/no-img-element
+                                <img src={c.coverImage} alt="" className="h-full w-full object-cover" />
+                              )}
+                            </span>
+                            <span className="min-w-0 flex-1">
+                              <span className="block truncate font-semibold text-[var(--text-primary)]">{c.name}</span>
+                              <span className="block text-xs text-[var(--text-muted)]">
+                                {c.ownedItems} of {c.totalItems}, {c.progress}%
+                              </span>
+                            </span>
+                            <span
+                              className={cn(
+                                'flex h-8 min-w-8 items-center justify-center rounded-full px-2 text-sm font-bold',
+                                picked ? 'bg-[var(--accent-color)] text-[var(--accent-ink)]' : 'border border-[var(--border-hover)] text-[var(--text-muted)]'
+                              )}
+                            >
+                              {picked ? position + 1 : <Star className="h-3.5 w-3.5" aria-hidden="true" />}
+                            </span>
                           </button>
-                        ))}
-                      </div>
-                    </div>
+                        </li>
+                      )
+                    })}
+                </ul>
+              )}
+              <div className="px-5 py-3 text-xs text-[var(--text-muted)] sm:px-6">
+                Visitors can open a collection only if you share it by link from the collection page.
+              </div>
+            </SettingsSection>
 
-                    <div className="pt-2">
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        onClick={() => setProfileTheme({})}
-                        className="border-[var(--border-hover)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[#2a2d35] smooth-transition"
-                      >
-                        Reset to Default
-                      </Button>
-                    </div>
-                  </div>
+            <SettingsSection id="visibility" title="Who can see it">
+              <SettingRow
+                title="Profile visibility"
+                help={
+                  draft.isPrivate
+                    ? 'Private: others see only your name. You are left off the leaderboard.'
+                    : 'Public: anyone with the link sees your profile, and you appear on the leaderboard.'
+                }
+              >
+                <Segmented
+                  label="Profile visibility"
+                  value={draft.isPrivate ? 'private' : 'public'}
+                  onChange={(v) => set('isPrivate', v === 'private')}
+                  options={[
+                    { value: 'public', label: <span className="inline-flex items-center gap-1.5"><Globe className="h-4 w-4" aria-hidden="true" /> Public</span> },
+                    { value: 'private', label: <span className="inline-flex items-center gap-1.5"><Lock className="h-4 w-4" aria-hidden="true" /> Private</span> },
+                  ]}
+                />
+              </SettingRow>
+            </SettingsSection>
+          </div>
 
-                  <div className="flex justify-end gap-2 pt-4">
-                    <Button
-                      type="button"
-                      variant="outline"
-                      onClick={() => router.push('/')}
-                      className="border-[var(--border-hover)] text-[var(--text-primary)] hover:bg-[#2a2d35] smooth-transition"
-                    >
-                      Cancel
-                    </Button>
-                    <Button
-                      type="submit"
-                      disabled={saving || loading}
-                      className="accent-button text-white smooth-transition"
-                    >
-                      {saving ? 'Saving...' : 'Save Changes'}
-                    </Button>
-                  </div>
-                </form>
-              </CardContent>
-            </Card>
+          <aside className="min-w-0" aria-label="Preview">
+            <div className="space-y-4 xl:sticky xl:top-28">
+              <div className="flex items-center justify-between">
+                <h2 className="text-sm font-semibold uppercase tracking-[0.08em] text-[var(--text-muted)]">Preview</h2>
+                {draft.isPrivate && (
+                  <span className="inline-flex items-center gap-1 rounded-full bg-[var(--bg-secondary)] px-2.5 py-1 text-xs text-[var(--text-secondary)]">
+                    <Lock className="h-3 w-3" aria-hidden="true" /> Only you see this
+                  </span>
+                )}
+              </div>
+              <div className={cn('space-y-4 transition-opacity', draft.isPrivate && 'opacity-60')}>
+                <ProfileHero
+                  compact
+                  name={displayName}
+                  image={draft.image}
+                  badge={draft.badge}
+                  isVerified={Boolean(session?.user?.isVerified)}
+                  bio={draft.bio.trim() || null}
+                  bannerImage={draft.bannerImage}
+                  backdrop={draft.theme.backdrop}
+                  memberSince={memberSince}
+                  stats={draft.theme.showStats ? preview.stats : undefined}
+                />
+                {preview.shelf.length > 0 && <ShowcaseGrid compact collections={preview.shelf} />}
+              </div>
+            </div>
+          </aside>
+        </div>
+      )}
 
-            <Card className="bg-[var(--bg-secondary)] border-[var(--border-color)] mt-6">
-              <CardHeader>
-                <CardTitle className="text-[var(--text-primary)]">Account Statistics</CardTitle>
-                <CardDescription className="text-[var(--text-secondary)]">
-                  Your account overview
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                  <div className="grid grid-cols-2 gap-4">
-                  <div className="p-4 bg-[#2a2d35] rounded-lg">
-                    <p className="text-sm text-[var(--text-secondary)] mb-1">Collections</p>
-                    <p className="text-2xl font-semibold text-[var(--text-primary)]">
-                      {loading ? '...' : stats.collectionsCount}
-                    </p>
-                  </div>
-                  <div className="p-4 bg-[#2a2d35] rounded-lg">
-                    <p className="text-sm text-[var(--text-secondary)] mb-1">Total Items</p>
-                    <p className="text-2xl font-semibold text-[var(--text-primary)]">
-                      {loading ? '...' : stats.itemsCount}
-                    </p>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
+      {/* Save bar, shown only with unsaved changes */}
+      <div
+        className={cn(
+          'fixed inset-x-0 bottom-0 z-40 px-4 pb-4 transition-transform duration-200 lg:left-64',
+          dirty ? 'translate-y-0' : 'pointer-events-none translate-y-[140%]'
+        )}
+        aria-hidden={!dirty}
+      >
+        <div className="mx-auto flex max-w-3xl items-center justify-between gap-3 rounded-full bg-[var(--bg-tertiary)] py-2 pl-5 pr-2 shadow-2xl ring-1 ring-[var(--border-hover)]">
+          <p className="text-sm font-medium text-[var(--text-primary)]">You have unsaved changes</p>
+          <div className="flex items-center gap-2">
+            <button type="button" className={btn.ghost} disabled={saving} onClick={() => saved && setDraft(saved)} tabIndex={dirty ? 0 : -1}>
+              Discard
+            </button>
+            <button type="button" className={btn.primary} disabled={saving || Boolean(uploading)} onClick={save} tabIndex={dirty ? 0 : -1}>
+              {saving ? 'Saving…' : 'Save profile'}
+            </button>
           </div>
         </div>
       </div>
-    </>
+    </AppShell>
   )
 }
 

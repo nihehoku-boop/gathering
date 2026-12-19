@@ -5,7 +5,6 @@ import { useRouter } from 'next/navigation'
 import { useSession } from 'next-auth/react'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
-import Image from 'next/image'
 import { Trophy, Medal, Award, ArrowLeft, Crown, CheckCircle2 } from 'lucide-react'
 import Sidebar from '@/components/Sidebar'
 import Navbar from '@/components/Navbar'
@@ -53,7 +52,7 @@ export default function LeaderboardPage() {
       case 2:
         return <Medal className="h-6 w-6 text-[#C0C0C0]" />
       case 3:
-        return <Medal className="h-6 w-6 text-[#CD7F32]" />
+        return <Medal className="h-6 w-6 text-[#B87333]" />
       default:
         return <span className="text-lg font-semibold text-[var(--text-secondary)] w-6 text-center">{rank}</span>
     }
@@ -62,11 +61,11 @@ export default function LeaderboardPage() {
   const getRankColor = (rank: number) => {
     switch (rank) {
       case 1:
-        return 'bg-gradient-to-r from-[#FFD700]/20 to-[#FFA500]/20 border-[#FFD700]'
+        return 'bg-[color-mix(in_srgb,var(--accent-color)_14%,var(--bg-secondary))] border-[var(--accent-color)]'
       case 2:
-        return 'bg-gradient-to-r from-[#C0C0C0]/20 to-[#E8E8E8]/20 border-[#C0C0C0]'
+        return 'bg-[var(--bg-secondary)] border-[#C0C0C0]'
       case 3:
-        return 'bg-gradient-to-r from-[#CD7F32]/20 to-[#D4A574]/20 border-[#CD7F32]'
+        return 'bg-[var(--bg-secondary)] border-[#B87333]'
       default:
         return 'bg-[var(--bg-secondary)] border-[var(--border-color)]'
     }
@@ -81,7 +80,7 @@ export default function LeaderboardPage() {
       <Sidebar />
       <Navbar />
       <div className="min-h-screen bg-[var(--bg-primary)] lg:ml-64">
-        <div className="container mx-auto px-4 sm:px-6 py-6 sm:py-8">
+        <div className="mx-auto w-full max-w-5xl px-4 pb-16 pt-7 sm:px-8 lg:px-10">
           <div className="mb-6 sm:mb-10">
             <div className="flex items-center gap-2 sm:gap-4 mb-4 sm:mb-6">
               <Button
@@ -94,8 +93,7 @@ export default function LeaderboardPage() {
               </Button>
             </div>
             <div className="flex items-center gap-2 sm:gap-3 mb-2 sm:mb-3">
-              <Image src="/icons/leaderboard.svg" alt="" width={32} height={32} className="h-6 w-6 sm:h-8 sm:w-8" />
-              <h1 className="text-3xl sm:text-4xl lg:text-5xl font-semibold text-[var(--text-primary)] tracking-tight">Leaderboard</h1>
+              <h1 className="text-[34px] font-extrabold leading-[1.02] tracking-[-0.03em] text-[var(--text-primary)] sm:text-[46px]">Leaderboard</h1>
             </div>
             <p className="text-sm sm:text-base lg:text-lg text-[var(--text-secondary)] mb-6 sm:mb-10">
               Top collectors ranked by total owned items
@@ -111,7 +109,7 @@ export default function LeaderboardPage() {
           ) : leaderboard.length === 0 ? (
             <Card className="bg-[var(--bg-secondary)] border-[var(--border-color)]">
               <CardContent className="py-16 text-center">
-                <Image src="/icons/leaderboard.svg" alt="" width={64} height={64} className="mx-auto h-16 w-16 mb-6 opacity-50" />
+                <Trophy className="mx-auto mb-6 h-14 w-14 text-[var(--text-muted)]" />
                 <h3 className="text-xl font-semibold text-[var(--text-primary)] mb-3">
                   No rankings yet
                 </h3>
@@ -126,7 +124,7 @@ export default function LeaderboardPage() {
                 <Card className={`bg-[var(--bg-secondary)] border-2 ${getRankColor(currentUserRank)}`}>
                   <CardHeader>
                     <CardTitle className="text-[var(--text-primary)] flex items-center gap-2">
-                      <Award className="h-5 w-5 text-[var(--accent-color)]" />
+                      <Award className="h-5 w-5 text-[var(--accent-text)]" />
                       Your Ranking
                     </CardTitle>
                   </CardHeader>
@@ -140,7 +138,7 @@ export default function LeaderboardPage() {
                           {leaderboard[currentUserRank - 1].name}
                           {leaderboard[currentUserRank - 1].isVerified && (
                             <span title="Verified account">
-                              <CheckCircle2 className="h-5 w-5 text-blue-500 flex-shrink-0" />
+                              <CheckCircle2 className="h-5 w-5 text-[var(--info-color)] flex-shrink-0" />
                             </span>
                           )}
                         </div>
@@ -149,7 +147,7 @@ export default function LeaderboardPage() {
                         </div>
                       </div>
                       <div className="text-right">
-                        <div className="text-2xl font-bold text-[var(--accent-color)]">
+                        <div className="text-2xl font-bold text-[var(--accent-text)]">
                           #{currentUserRank}
                         </div>
                       </div>
@@ -202,7 +200,7 @@ export default function LeaderboardPage() {
                           <div className="flex-1 min-w-0">
                             <div className="flex items-center gap-2 flex-wrap">
                               <div className={`font-semibold truncate flex items-center gap-1.5 ${
-                                isCurrentUser ? 'text-[var(--accent-color)]' : 'text-[var(--text-primary)]'
+                                isCurrentUser ? 'text-[var(--accent-text)]' : 'text-[var(--text-primary)]'
                               }`}>
                                 {entry.badge && (
                                   <span className="text-base flex-shrink-0">{getBadgeEmoji(entry.badge) || entry.badge}</span>
@@ -215,7 +213,7 @@ export default function LeaderboardPage() {
                                 </button>
                                 {entry.isVerified && (
                                   <span title="Verified account">
-                                    <CheckCircle2 className="h-4 w-4 text-blue-500 flex-shrink-0" />
+                                    <CheckCircle2 className="h-4 w-4 text-[var(--info-color)] flex-shrink-0" />
                                   </span>
                                 )}
                                 {isCurrentUser && (

@@ -53,17 +53,17 @@ export default function AlertDialog({
   }
 
   const icons = {
-    info: <Info className="h-5 w-5 text-[#007AFF]" />,
-    success: <CheckCircle className="h-5 w-5 text-[#34C759]" />,
-    warning: <AlertTriangle className="h-5 w-5 text-[#FF9500]" />,
-    error: <AlertCircle className="h-5 w-5 text-[#FF3B30]" />,
+    info: <Info className="h-5 w-5 text-[var(--info-color)]" />,
+    success: <CheckCircle className="h-5 w-5 text-[var(--accent-text)]" />,
+    warning: <AlertTriangle className="h-5 w-5 text-[var(--warning-color)]" />,
+    error: <AlertCircle className="h-5 w-5 text-[var(--danger-color)]" />,
   }
 
   const iconColors = {
-    info: 'bg-[#007AFF]/10',
-    success: 'bg-[#34C759]/10',
-    warning: 'bg-[#FF9500]/10',
-    error: 'bg-[#FF3B30]/10',
+    info: 'bg-[#7C93FF]/10',
+    success: 'bg-[#FFD45C]/10',
+    warning: 'bg-[#FFA94D]/10',
+    error: 'bg-[#E5484D]/10',
   }
 
   return (
@@ -94,12 +94,12 @@ export default function AlertDialog({
             onClick={handleConfirm}
             className={`smooth-transition rounded-full ${
               type === 'error'
-                ? 'bg-[#FF3B30] hover:bg-[#C0392B] text-white'
+                ? 'bg-[var(--danger-color)] hover:bg-[var(--danger-color)] text-[var(--accent-ink)]'
                 : type === 'warning'
-                ? 'bg-[#FF9500] hover:bg-[#E68900] text-white'
+                ? 'bg-[var(--warning-color)] hover:bg-[#E68900] text-[var(--accent-ink)]'
                 : type === 'success'
-                ? 'bg-[#34C759] hover:bg-[#30D158] text-white'
-                : 'accent-button text-white'
+                ? 'bg-[var(--accent-color)] hover:bg-[var(--accent-color)] text-[var(--accent-ink)]'
+                : 'accent-button text-[var(--accent-ink)]'
             }`}
           >
             {confirmText}

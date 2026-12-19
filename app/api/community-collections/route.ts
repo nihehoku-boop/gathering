@@ -179,8 +179,9 @@ export async function GET(request: NextRequest) {
     // If so, don't cache the response to ensure fresh data
     const hasCacheBust = url.searchParams.has('t')
     
-    if (hasCacheBust) {
-      // No caching when cache-busting parameter is present
+    if (hasCacheBust || session?.user?.id) {
+      // No shared caching for fresh requests or signed-in users: the rows carry
+      // this user's votes, so a CDN copy must never reach anyone else
       response.headers.set('Cache-Control', 'no-cache, no-store, must-revalidate')
       response.headers.set('Pragma', 'no-cache')
       response.headers.set('Expires', '0')

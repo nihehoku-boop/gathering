@@ -8,6 +8,7 @@ import { Label } from '@/components/ui/label'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Lock, AlertCircle, CheckCircle } from 'lucide-react'
 import Link from 'next/link'
+import LogoIcon from '@/components/LogoIcon'
 
 function ResetPasswordForm() {
   const router = useRouter()
@@ -76,10 +77,14 @@ function ResetPasswordForm() {
 
   if (success) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-[var(--bg-primary)] px-4">
-        <Card className="w-full max-w-md bg-[var(--bg-secondary)] border-[var(--border-color)] shadow-2xl">
+      <div className="min-h-screen flex flex-col items-center justify-center gap-7 bg-[var(--bg-primary)] px-4 py-10">
+        <Link href="/" className="flex items-center gap-2.5 text-[var(--text-primary)]" aria-label="Colletro home">
+          <LogoIcon width={36} height={36} />
+          <span className="text-xl font-extrabold tracking-[-0.02em]">Colletro</span>
+        </Link>
+        <Card className="w-full max-w-md bg-[var(--bg-secondary)] border-[var(--border-color)]">
           <CardContent className="py-16 text-center">
-            <CheckCircle className="mx-auto h-16 w-16 text-green-500 mb-6" />
+            <CheckCircle className="mx-auto h-16 w-16 text-[var(--accent-text)] mb-6" />
             <h3 className="text-xl font-semibold text-[var(--text-primary)] mb-3">
               Password Reset Successful
             </h3>
@@ -87,7 +92,7 @@ function ResetPasswordForm() {
               Your password has been reset successfully. Redirecting to sign in...
             </p>
             <Link href="/auth/signin">
-              <Button className="bg-[var(--accent-color)] hover:bg-[var(--accent-color-hover)] text-white smooth-transition">
+              <Button className="bg-[var(--accent-color)] hover:bg-[var(--accent-color-hover)] text-[var(--accent-ink)] smooth-transition">
                 Go to Sign In
               </Button>
             </Link>
@@ -98,10 +103,14 @@ function ResetPasswordForm() {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-[var(--bg-primary)] px-4">
-      <Card className="w-full max-w-md bg-[var(--bg-secondary)] border-[var(--border-color)] shadow-2xl">
+    <div className="min-h-screen flex flex-col items-center justify-center gap-7 bg-[var(--bg-primary)] px-4 py-10">
+      <Link href="/" className="flex items-center gap-2.5 text-[var(--text-primary)]" aria-label="Colletro home">
+          <LogoIcon width={36} height={36} />
+          <span className="text-xl font-extrabold tracking-[-0.02em]">Colletro</span>
+        </Link>
+        <Card className="w-full max-w-md bg-[var(--bg-secondary)] border-[var(--border-color)]">
         <CardHeader className="space-y-2">
-          <CardTitle className="text-3xl font-semibold text-center text-[var(--text-primary)] tracking-tight">
+          <CardTitle className="text-[30px] font-extrabold text-center text-[var(--text-primary)] tracking-[-0.03em]">
             Reset Password
           </CardTitle>
           <CardDescription className="text-center text-[var(--text-secondary)]">
@@ -110,7 +119,7 @@ function ResetPasswordForm() {
         </CardHeader>
         <CardContent>
           {error && (
-            <div className="mb-4 p-3 bg-[#FF3B30]/10 border border-[#FF3B30]/50 rounded-lg flex items-center gap-2 text-[#FF3B30] text-sm">
+            <div className="mb-4 p-3 bg-[#E5484D]/10 border border-[#E5484D]/50 rounded-lg flex items-center gap-2 text-[var(--danger-color)] text-sm">
               <AlertCircle className="h-4 w-4" />
               <span>{error}</span>
             </div>
@@ -128,7 +137,7 @@ function ResetPasswordForm() {
                   onChange={(e) => setPassword(e.target.value)}
                   required
                   minLength={6}
-                  className="pl-10 bg-[#2a2d35] border-[#353842] text-[var(--text-primary)] placeholder:text-[#666] focus:border-[var(--accent-color)] smooth-transition"
+                  className="pl-10 bg-[var(--bg-tertiary)] border-[var(--border-hover)] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent-color)] smooth-transition"
                 />
               </div>
             </div>
@@ -144,7 +153,7 @@ function ResetPasswordForm() {
                   onChange={(e) => setConfirmPassword(e.target.value)}
                   required
                   minLength={6}
-                  className="pl-10 bg-[#2a2d35] border-[#353842] text-[var(--text-primary)] placeholder:text-[#666] focus:border-[var(--accent-color)] smooth-transition"
+                  className="pl-10 bg-[var(--bg-tertiary)] border-[var(--border-hover)] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent-color)] smooth-transition"
                 />
               </div>
             </div>
@@ -161,7 +170,7 @@ function ResetPasswordForm() {
               Remember your password?{' '}
               <Link 
                 href="/auth/signin" 
-                className="text-[var(--accent-color)] hover:underline font-medium"
+                className="text-[var(--accent-text)] hover:underline font-medium"
               >
                 Sign in
               </Link>
@@ -176,8 +185,12 @@ function ResetPasswordForm() {
 export default function ResetPasswordPage() {
   return (
     <Suspense fallback={
-      <div className="min-h-screen flex items-center justify-center bg-[var(--bg-primary)] px-4">
-        <Card className="w-full max-w-md bg-[var(--bg-secondary)] border-[var(--border-color)] shadow-2xl">
+      <div className="min-h-screen flex flex-col items-center justify-center gap-7 bg-[var(--bg-primary)] px-4 py-10">
+        <Link href="/" className="flex items-center gap-2.5 text-[var(--text-primary)]" aria-label="Colletro home">
+          <LogoIcon width={36} height={36} />
+          <span className="text-xl font-extrabold tracking-[-0.02em]">Colletro</span>
+        </Link>
+        <Card className="w-full max-w-md bg-[var(--bg-secondary)] border-[var(--border-color)]">
           <CardContent className="py-16 text-center">
             <p className="text-[var(--text-secondary)]">Loading...</p>
           </CardContent>

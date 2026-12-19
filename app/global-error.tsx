@@ -28,7 +28,7 @@ export default function GlobalError({
             </p>
             <button
               onClick={reset}
-              className="px-6 py-3 bg-[var(--accent-color)] text-white rounded-lg hover:bg-[var(--accent-color-hover)] smooth-transition font-medium"
+              className="px-6 py-3 bg-[var(--accent-color)] text-[var(--accent-ink)] rounded-lg hover:bg-[var(--accent-color-hover)] smooth-transition font-medium"
             >
               Try again
             </button>
