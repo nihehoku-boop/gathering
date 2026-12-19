@@ -29,8 +29,8 @@ export default function SignUpPage() {
       return
     }
 
-    if (password.length < 6) {
-      setError('Password must be at least 6 characters long')
+    if (password.length < 10) {
+      setError('Password must be at least 10 characters long')
       return
     }
 
@@ -148,16 +148,16 @@ export default function SignUpPage() {
                     <Input
                       id="password"
                       type="password"
-                      placeholder="At least 6 characters"
+                      placeholder="At least 10 characters"
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
                       required
-                      minLength={6}
+                      minLength={10}
                       className="pl-10 bg-[var(--bg-tertiary)] border-[var(--border-hover)] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent-color)] smooth-transition"
                     />
                   </div>
                   <p className="text-xs text-[var(--text-secondary)]">
-                    Password must be at least 6 characters long
+                    Password must be at least 10 characters long
                   </p>
                 </div>
                 <div className="space-y-2">

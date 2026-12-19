@@ -72,6 +72,15 @@ model User {
   @@index([isPrivate]) // Index for efficient public user queries (leaderboard, profiles)
 }
 
+// Persistent rate-limit buckets for auth endpoints (shared across serverless instances)
+model RateLimit {
+  key     String   @id
+  count   Int      @default(0)
+  resetAt DateTime
+
+  @@index([resetAt])
+}
+
 model VerificationToken {
   identifier String
   token      String   @unique

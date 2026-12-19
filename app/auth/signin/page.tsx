@@ -44,6 +44,8 @@ function SignInContent() {
       } else if (result?.error === 'EmailNotVerified') {
         setShowVerificationMessage(true)
         setError('')
+      } else if (result?.error === 'TooManyAttempts') {
+        setError('Too many sign-in attempts. Please wait 15 minutes and try again.')
       } else {
         setError('Invalid email or password')
       }

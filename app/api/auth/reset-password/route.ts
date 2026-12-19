@@ -17,9 +17,9 @@ async function resetPasswordHandler(request: NextRequest) {
     }
 
     // Validate password length
-    if (password.length < 6) {
+    if (typeof password !== 'string' || password.length < 10 || password.length > 200) {
       return NextResponse.json(
-        { error: 'Password must be at least 6 characters long' },
+        { error: 'Password must be between 10 and 200 characters long' },
         { status: 400 }
       )
     }
