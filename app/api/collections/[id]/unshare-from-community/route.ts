@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { invalidateCollectionCaches } from '@/lib/server-cache'
 import { getServerSession } from 'next-auth'
 import { authOptions } from "@/lib/auth-config"
 import { prisma } from '@/lib/prisma'
@@ -72,6 +73,7 @@ export async function DELETE(
       data: { sharedToCommunityId: null },
     })
 
+    invalidateCollectionCaches(collectionId, session.user.id)
     return NextResponse.json({ success: true }, { status: 200 })
   } catch (error) {
     console.error('Error unsharing collection from community:', error)

@@ -4,6 +4,7 @@ import { signIn } from 'next-auth/react'
 import { useState, Suspense } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import Link from 'next/link'
+import LogoIcon from '@/components/LogoIcon'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -91,10 +92,14 @@ function SignInContent() {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-[var(--bg-primary)] px-4">
-      <Card className="w-full max-w-md bg-[var(--bg-secondary)] border-[var(--border-color)] shadow-2xl">
+    <div className="min-h-screen flex flex-col items-center justify-center gap-7 bg-[var(--bg-primary)] px-4 py-10">
+      <Link href="/" className="flex items-center gap-2.5 text-[var(--text-primary)]" aria-label="Colletro home">
+          <LogoIcon width={36} height={36} />
+          <span className="text-xl font-extrabold tracking-[-0.02em]">Colletro</span>
+        </Link>
+        <Card className="w-full max-w-md bg-[var(--bg-secondary)] border-[var(--border-color)]">
         <CardHeader className="space-y-2">
-          <CardTitle className="text-3xl font-semibold text-center text-[var(--text-primary)] tracking-tight">
+          <CardTitle className="text-[30px] font-extrabold text-center text-[var(--text-primary)] tracking-[-0.03em]">
             Welcome to Colletro
           </CardTitle>
           <CardDescription className="text-center text-[var(--text-secondary)]">
@@ -103,7 +108,7 @@ function SignInContent() {
         </CardHeader>
         <CardContent>
           {(fromSignup || verifyEmail) && (
-            <div className="mb-4 p-3 bg-blue-500/10 border border-blue-500/50 rounded-lg text-blue-500 text-sm">
+            <div className="mb-4 p-3 bg-blue-500/10 border border-blue-500/50 rounded-lg text-[var(--info-color)] text-sm">
               <p className="font-medium mb-1">Please verify your email</p>
               <p>We've sent a verification link to your email. Please check your inbox and click the link to activate your account.</p>
             </div>
@@ -146,7 +151,7 @@ function SignInContent() {
             </div>
           )}
           {error && !showVerificationMessage && (
-            <div className="mb-4 p-3 bg-[#FF3B30]/10 border border-[#FF3B30]/50 rounded-lg flex items-center gap-2 text-[#FF3B30] text-sm">
+            <div className="mb-4 p-3 bg-[#E5484D]/10 border border-[#E5484D]/50 rounded-lg flex items-center gap-2 text-[var(--danger-color)] text-sm">
               <AlertCircle className="h-4 w-4" />
               <span>{error}</span>
             </div>
@@ -195,7 +200,7 @@ function SignInContent() {
               Don't have an account?{' '}
               <Link 
                 href="/auth/signup" 
-                className="text-[var(--accent-color)] hover:underline font-medium"
+                className="text-[var(--accent-text)] hover:underline font-medium"
               >
                 Sign up
               </Link>
@@ -203,7 +208,7 @@ function SignInContent() {
             <p className="text-sm text-[var(--text-secondary)]">
               <Link 
                 href="/auth/forgot-password" 
-                className="text-[var(--accent-color)] hover:underline font-medium"
+                className="text-[var(--accent-text)] hover:underline font-medium"
               >
                 Forgot your password?
               </Link>
@@ -218,10 +223,14 @@ function SignInContent() {
 export default function SignInPage() {
   return (
     <Suspense fallback={
-      <div className="min-h-screen flex items-center justify-center bg-[var(--bg-primary)] px-4">
-        <Card className="w-full max-w-md bg-[var(--bg-secondary)] border-[var(--border-color)] shadow-2xl">
+      <div className="min-h-screen flex flex-col items-center justify-center gap-7 bg-[var(--bg-primary)] px-4 py-10">
+        <Link href="/" className="flex items-center gap-2.5 text-[var(--text-primary)]" aria-label="Colletro home">
+          <LogoIcon width={36} height={36} />
+          <span className="text-xl font-extrabold tracking-[-0.02em]">Colletro</span>
+        </Link>
+        <Card className="w-full max-w-md bg-[var(--bg-secondary)] border-[var(--border-color)]">
           <CardHeader className="space-y-2">
-            <CardTitle className="text-3xl font-semibold text-center text-[var(--text-primary)] tracking-tight">
+            <CardTitle className="text-[30px] font-extrabold text-center text-[var(--text-primary)] tracking-[-0.03em]">
               Welcome to Colletro
             </CardTitle>
             <CardDescription className="text-center text-[var(--text-secondary)]">

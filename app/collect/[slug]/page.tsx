@@ -45,7 +45,7 @@ export default async function CollectPage({ params }: Props) {
           <div className="mb-10">
             <Link
               href="/"
-              className="inline-flex items-center gap-2 text-sm text-[var(--text-secondary)] hover:text-[var(--accent-color)] smooth-transition mb-6"
+              className="inline-flex items-center gap-2 text-sm text-[var(--text-secondary)] hover:text-[var(--accent-text)] smooth-transition mb-6"
             >
               <ArrowLeft className="h-4 w-4" />
               Back to home
@@ -88,7 +88,7 @@ export default async function CollectPage({ params }: Props) {
 
             <p className="text-sm text-[var(--text-muted)]">
               Already have an account?{' '}
-              <Link href="/auth/signin" className="text-[var(--accent-color)] hover:underline">
+              <Link href="/auth/signin" className="text-[var(--accent-text)] hover:underline">
                 Sign in
               </Link>
             </p>

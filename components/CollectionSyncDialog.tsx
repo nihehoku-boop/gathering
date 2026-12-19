@@ -33,7 +33,7 @@ export default function CollectionSyncDialog({
       <Card className="w-full max-w-md bg-[var(--bg-secondary)] border-[var(--border-color)]">
         <CardHeader>
           <CardTitle className="text-[var(--text-primary)] flex items-center gap-2">
-            <RefreshCw className="h-5 w-5 text-[#007AFF]" />
+            <RefreshCw className="h-5 w-5 text-[var(--info-color)]" />
             Update Collection
           </CardTitle>
           <CardDescription className="text-[var(--text-secondary)]">
@@ -44,11 +44,11 @@ export default function CollectionSyncDialog({
         </CardHeader>
         <CardContent className="space-y-4">
           {isCustomized && (
-            <div className="bg-[#FF9500]/10 border border-[#FF9500]/30 rounded-lg p-4">
+            <div className="bg-[#FFA94D]/10 border border-[#FFA94D]/30 rounded-lg p-4">
               <div className="flex items-start gap-3">
-                <AlertTriangle className="h-5 w-5 text-[#FF9500] flex-shrink-0 mt-0.5" />
+                <AlertTriangle className="h-5 w-5 text-[var(--warning-color)] flex-shrink-0 mt-0.5" />
                 <div className="space-y-2">
-                  <p className="text-sm font-medium text-[#FF9500]">
+                  <p className="text-sm font-medium text-[var(--warning-color)]">
                     Customizations Detected
                   </p>
                   <p className="text-sm text-[var(--text-secondary)]">
@@ -89,7 +89,7 @@ export default function CollectionSyncDialog({
                 type="button"
                 onClick={() => onConfirm(false)}
                 disabled={loading}
-                className="bg-[#FF3B30] hover:bg-[#D32F2F] text-white smooth-transition"
+                className="bg-[var(--danger-color)] hover:bg-[var(--danger-color)] text-white smooth-transition"
               >
                 {loading ? 'Updating...' : 'Full Update'}
               </Button>

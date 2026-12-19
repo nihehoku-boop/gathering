@@ -67,7 +67,7 @@ export default function BugReportDialog({
         <CardHeader>
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <Bug className="h-5 w-5 text-[var(--accent-color)]" />
+              <Bug className="h-5 w-5 text-[var(--accent-text)]" />
               <CardTitle className="text-[var(--text-primary)]">Report Bug / Propose Feature</CardTitle>
             </div>
             <Button

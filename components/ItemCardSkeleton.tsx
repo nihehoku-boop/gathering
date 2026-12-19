@@ -9,7 +9,7 @@ export default function ItemCardSkeleton() {
       </div>
       
       {/* Content Skeleton */}
-      <div className="p-2 bg-[#1a1d24]">
+      <div className="p-2 bg-[var(--bg-secondary)]">
         <div className="h-4 bg-[var(--bg-tertiary)] rounded w-3/4"></div>
       </div>
     </div>

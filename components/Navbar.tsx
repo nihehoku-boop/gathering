@@ -1,248 +1,386 @@
 'use client'
 
-import { signOut, useSession } from 'next-auth/react'
-import { useRouter, usePathname } from 'next/navigation'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
-import { Button } from '@/components/ui/button'
-import Image from 'next/image'
-import { LogOut, User, Star, Settings, Info, Trophy, Award, BarChart3, Menu, X, PanelLeft, CheckCircle2 } from 'lucide-react'
+import { usePathname, useRouter } from 'next/navigation'
+import { signOut, useSession } from 'next-auth/react'
+import { BadgeCheck, ChevronDown, HelpCircle, Library, LogOut, PanelLeft, Pencil, Search, Settings, Shield, UserRound, X } from 'lucide-react'
 import LogoIcon from './LogoIcon'
-import { useEffect, useState, useRef } from 'react'
-import { getBadgeEmoji } from '@/lib/badges'
-import { useMobileMenu } from '@/contexts/MobileMenuContext'
 import EmailVerificationBanner from './EmailVerificationBanner'
+import { useMobileMenu } from '@/contexts/MobileMenuContext'
+import { getBadgeEmoji } from '@/lib/badges'
+import { btn } from '@/components/ui/controls'
+import { cn } from '@/lib/utils'
+
+interface SearchResult {
+  kind: 'collection' | 'item'
+  id: string
+  title: string
+  subtitle: string
+  image: string | null
+  href: string
+}
+
+/** Search your collections and items from anywhere. ⌘K or Ctrl+K focuses it. */
+function QuickSearch({ className }: { className?: string }) {
+  const router = useRouter()
+  const [query, setQuery] = useState('')
+  const [results, setResults] = useState<SearchResult[]>([])
+  const [open, setOpen] = useState(false)
+  const [loading, setLoading] = useState(false)
+  const [active, setActive] = useState(0)
+  const inputRef = useRef<HTMLInputElement>(null)
+  const boxRef = useRef<HTMLDivElement>(null)
+  const requestId = useRef(0)
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault()
+        inputRef.current?.focus()
+        inputRef.current?.select()
+      }
+    }
+    const onClick = (e: MouseEvent) => {
+      if (boxRef.current && !boxRef.current.contains(e.target as Node)) setOpen(false)
+    }
+    window.addEventListener('keydown', onKey)
+    document.addEventListener('mousedown', onClick)
+    return () => {
+      window.removeEventListener('keydown', onKey)
+      document.removeEventListener('mousedown', onClick)
+    }
+  }, [])
+
+  useEffect(() => {
+    const q = query.trim()
+    if (q.length < 2) {
+      setResults([])
+      setLoading(false)
+      return
+    }
+    const id = ++requestId.current
+    setLoading(true)
+    const timer = setTimeout(async () => {
+      try {
+        const res = await fetch(`/api/search?q=${encodeURIComponent(q)}&limit=5`)
+        if (!res.ok) throw new Error()
+        const data = await res.json()
+        if (id !== requestId.current) return
+        const next: SearchResult[] = [
+          ...(data.collections || []).map((c: any) => ({
+            kind: 'collection' as const,
+            id: c.id,
+            title: c.name,
+            subtitle: `${c.itemCount} items${c.category ? `, ${c.category}` : ''}`,
+            image: c.coverImage,
+            href: `/collections/${c.id}`,
+          })),
+          ...(data.items || []).map((i: any) => ({
+            kind: 'item' as const,
+            id: i.id,
+            title: i.name,
+            subtitle: `${i.collectionName}${i.number != null ? `, No. ${i.number}` : ''}${i.isOwned ? ', owned' : ''}`,
+            image: i.image,
+            href: `/collections/${i.collectionId}?search=${encodeURIComponent(i.name)}`,
+          })),
+        ]
+        setResults(next)
+        setActive(0)
+      } catch {
+        if (id === requestId.current) setResults([])
+      } finally {
+        if (id === requestId.current) setLoading(false)
+      }
+    }, 220)
+    return () => clearTimeout(timer)
+  }, [query])
+
+  const go = (r: SearchResult) => {
+    setOpen(false)
+    setQuery('')
+    inputRef.current?.blur()
+    router.push(r.href)
+  }
+
+  const onKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key === 'Escape') {
+      setOpen(false)
+      inputRef.current?.blur()
+    } else if (e.key === 'ArrowDown') {
+      e.preventDefault()
+      setActive((a) => Math.min(a + 1, results.length - 1))
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault()
+      setActive((a) => Math.max(a - 1, 0))
+    } else if (e.key === 'Enter' && results[active]) {
+      e.preventDefault()
+      go(results[active])
+    }
+  }
+
+  const showPanel = open && query.trim().length >= 2
+  const groups = (['collection', 'item'] as const).map((kind) => ({
+    kind,
+    title: kind === 'collection' ? 'Collections' : 'Items',
+    list: results.filter((r) => r.kind === kind),
+  }))
+
+  return (
+    <div ref={boxRef} className={cn('relative', className)}>
+      <label className="flex h-10 items-center gap-2 rounded-full bg-[var(--bg-secondary)] px-4 text-sm focus-within:ring-2 focus-within:ring-[var(--border-hover)]">
+        <Search className="h-4 w-4 shrink-0 text-[var(--text-muted)]" aria-hidden="true" />
+        <span className="sr-only">Search your collections and items</span>
+        <input
+          ref={inputRef}
+          value={query}
+          onChange={(e) => {
+            setQuery(e.target.value)
+            setOpen(true)
+          }}
+          onFocus={() => setOpen(true)}
+          onKeyDown={onKeyDown}
+          placeholder="Search your collections and items"
+          role="combobox"
+          aria-expanded={showPanel}
+          aria-controls="quick-search-results"
+          aria-autocomplete="list"
+          className="min-w-0 flex-1 bg-transparent text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none"
+        />
+        {query ? (
+          <button type="button" onClick={() => setQuery('')} aria-label="Clear search" className="text-[var(--text-muted)] hover:text-[var(--text-primary)]">
+            <X className="h-4 w-4" />
+          </button>
+        ) : (
+          <kbd className="hidden rounded-md border border-[var(--border-hover)] px-1.5 py-0.5 text-[11px] font-medium text-[var(--text-muted)] xl:inline">⌘K</kbd>
+        )}
+      </label>
+
+      {showPanel && (
+        <div
+          id="quick-search-results"
+          role="listbox"
+          className="absolute left-0 right-0 top-12 z-[70] max-h-[70vh] overflow-y-auto rounded-[20px] bg-[var(--bg-secondary)] p-2 shadow-2xl ring-1 ring-[var(--border-hover)]"
+        >
+          {loading && results.length === 0 && <p className="px-3 py-3 text-sm text-[var(--text-muted)]">Searching…</p>}
+          {!loading && results.length === 0 && <p className="px-3 py-3 text-sm text-[var(--text-secondary)]">Nothing found for “{query.trim()}”.</p>}
+          {groups.map(
+            (g) =>
+              g.list.length > 0 && (
+                <div key={g.kind} className="py-1">
+                  <div className="px-3 pb-1 pt-1.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-[var(--text-muted)]">{g.title}</div>
+                  {g.list.map((r) => {
+                    const index = results.indexOf(r)
+                    return (
+                      <button
+                        key={`${r.kind}-${r.id}`}
+                        type="button"
+                        role="option"
+                        aria-selected={index === active}
+                        onMouseEnter={() => setActive(index)}
+                        onClick={() => go(r)}
+                        className={cn('flex w-full items-center gap-3 rounded-xl px-3 py-2 text-left', index === active && 'bg-[var(--bg-tertiary)]')}
+                      >
+                        <span className={cn('flex h-10 shrink-0 items-center justify-center overflow-hidden bg-[var(--bg-tertiary)]', r.kind === 'item' ? 'w-7 rounded-md' : 'w-10 rounded-lg')}>
+                          {r.image ? (
+                            // eslint-disable-next-line @next/next/no-img-element
+                            <img src={r.image} alt="" className="h-full w-full object-cover" />
+                          ) : (
+                            <Library className="h-4 w-4 text-[var(--text-muted)]" aria-hidden="true" />
+                          )}
+                        </span>
+                        <span className="min-w-0">
+                          <span className="block truncate text-sm font-medium text-[var(--text-primary)]">{r.title}</span>
+                          <span className="block truncate text-xs text-[var(--text-muted)]">{r.subtitle}</span>
+                        </span>
+                      </button>
+                    )
+                  })}
+                </div>
+              )
+          )}
+        </div>
+      )}
+    </div>
+  )
+}
+
+/** Avatar button with the account menu. */
+function AccountMenu({ isAdmin }: { isAdmin: boolean }) {
+  const { data: session } = useSession()
+  const pathname = usePathname()
+  const [open, setOpen] = useState(false)
+  const ref = useRef<HTMLDivElement>(null)
+
+  useEffect(() => setOpen(false), [pathname])
+  useEffect(() => {
+    if (!open) return
+    const onClick = (e: MouseEvent | TouchEvent) => {
+      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false)
+    }
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false)
+    document.addEventListener('mousedown', onClick)
+    document.addEventListener('touchstart', onClick)
+    document.addEventListener('keydown', onKey)
+    return () => {
+      document.removeEventListener('mousedown', onClick)
+      document.removeEventListener('touchstart', onClick)
+      document.removeEventListener('keydown', onKey)
+    }
+  }, [open])
+
+  if (!session?.user) return null
+  const user = session.user
+  const name = user.name || 'Collector'
+  const badge = getBadgeEmoji(user.badge)
+  const items = [
+    { href: `/profile/${user.id}`, label: 'View my profile', icon: UserRound },
+    { href: '/profile', label: 'Edit profile', icon: Pencil },
+    { href: '/settings', label: 'Settings', icon: Settings },
+    { href: '/help', label: 'Help', icon: HelpCircle },
+    { href: '/about', label: 'About Colletro', icon: Library },
+    ...(isAdmin ? [{ href: '/admin', label: 'Admin', icon: Shield }] : []),
+  ]
+
+  return (
+    <div ref={ref} className="relative">
+      <button
+        type="button"
+        onClick={() => setOpen((v) => !v)}
+        aria-haspopup="menu"
+        aria-expanded={open}
+        className="flex h-10 items-center gap-2 rounded-full py-1 pl-1 pr-1 transition-colors hover:bg-[var(--bg-secondary)] sm:pr-3"
+      >
+        <span className="h-8 w-8 overflow-hidden rounded-full bg-[var(--accent-color)]">
+          {user.image ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={user.image} alt="" className="h-full w-full object-cover" />
+          ) : (
+            <span className="flex h-full w-full items-center justify-center text-sm font-extrabold text-[var(--accent-ink)]">{name[0]?.toUpperCase()}</span>
+          )}
+        </span>
+        <span className="hidden max-w-[160px] items-center gap-1.5 text-sm font-medium text-[var(--text-primary)] sm:flex">
+          {badge && <span aria-hidden="true">{badge}</span>}
+          <span className="truncate">{name}</span>
+          {user.isVerified && <BadgeCheck className="h-4 w-4 shrink-0 text-[var(--info-color)]" aria-label="Verified" />}
+        </span>
+        <ChevronDown className={cn('hidden h-4 w-4 text-[var(--text-muted)] transition-transform sm:block', open && 'rotate-180')} aria-hidden="true" />
+        <span className="sr-only">Account menu</span>
+      </button>
+
+      {open && (
+        <div role="menu" className="absolute right-0 top-12 z-[70] w-64 overflow-hidden rounded-[20px] bg-[var(--bg-secondary)] p-2 shadow-2xl ring-1 ring-[var(--border-hover)]">
+          <div className="px-3 pb-2 pt-1.5">
+            <p className="truncate text-sm font-semibold text-[var(--text-primary)]">{name}</p>
+            <p className="truncate text-xs text-[var(--text-muted)]">{user.email}</p>
+          </div>
+          <div className="my-1 h-px bg-[var(--border-color)]" />
+          {items.map((item) => (
+            <Link
+              key={item.href}
+              href={item.href}
+              role="menuitem"
+              className={cn(
+                'flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm text-[var(--text-primary)] hover:bg-[var(--bg-tertiary)]',
+                pathname === item.href && 'bg-[var(--bg-tertiary)] font-medium'
+              )}
+            >
+              <item.icon className="h-4 w-4 text-[var(--text-secondary)]" aria-hidden="true" />
+              {item.label}
+            </Link>
+          ))}
+          <div className="my-1 h-px bg-[var(--border-color)]" />
+          <button
+            type="button"
+            role="menuitem"
+            onClick={() => signOut({ callbackUrl: '/auth/signin' })}
+            className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-sm text-[var(--text-primary)] hover:bg-[var(--bg-tertiary)]"
+          >
+            <LogOut className="h-4 w-4 text-[var(--text-secondary)]" aria-hidden="true" />
+            Sign out
+          </button>
+        </div>
+      )}
+    </div>
+  )
+}
 
 export default function Navbar() {
   const { toggleSidebar } = useMobileMenu()
-  const { data: session } = useSession()
-  const router = useRouter()
-  const pathname = usePathname()
+  const { data: session, status } = useSession()
   const [isAdmin, setIsAdmin] = useState(false)
-  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false)
-  const menuButtonRef = useRef<HTMLButtonElement>(null)
-  const menuRef = useRef<HTMLDivElement>(null)
+  const [mobileSearch, setMobileSearch] = useState(false)
+  const pathname = usePathname()
+
+  useEffect(() => setMobileSearch(false), [pathname])
+
+  const checkAdmin = useCallback(() => {
+    if (!session?.user?.id) return setIsAdmin(false)
+    fetch('/api/user/check-admin')
+      .then((res) => (res.ok ? res.json() : { isAdmin: false }))
+      .then((data) => setIsAdmin(Boolean(data.isAdmin)))
+      .catch(() => setIsAdmin(false))
+  }, [session?.user?.id])
 
   useEffect(() => {
-    if (session?.user?.id) {
-      fetch('/api/user/check-admin')
-        .then(res => res.json())
-        .then(data => {
-          setIsAdmin(data.isAdmin || false)
-        })
-        .catch(() => setIsAdmin(false))
-    } else {
-      setIsAdmin(false)
-    }
-  }, [session])
-
-  // Close mobile menu when clicking outside
-  useEffect(() => {
-    const handleClickOutside = (event: MouseEvent | TouchEvent) => {
-      if (isMobileMenuOpen && menuRef.current && menuButtonRef.current) {
-        const target = event.target as Node
-        if (!menuRef.current.contains(target) && !menuButtonRef.current.contains(target)) {
-          setIsMobileMenuOpen(false)
-        }
-      }
-    }
-
-    if (isMobileMenuOpen) {
-      document.addEventListener('mousedown', handleClickOutside)
-      document.addEventListener('touchstart', handleClickOutside)
-    }
-
-    return () => {
-      document.removeEventListener('mousedown', handleClickOutside)
-      document.removeEventListener('touchstart', handleClickOutside)
-    }
-  }, [isMobileMenuOpen])
-
-  const menuItems = session ? [
-    ...(isAdmin ? [{ label: 'Admin', icon: Star, path: '/admin' }] : []),
-    { label: 'Achievements', iconSrc: '/icons/achievments.svg', path: '/achievements' },
-    { label: 'Leaderboard', iconSrc: '/icons/leaderboard.svg', path: '/leaderboard' },
-    { label: 'Statistics', iconSrc: '/icons/statistic.png', path: '/statistics' },
-    { label: 'About', iconSrc: '/icons/info123.png', path: '/about' },
-    { label: 'Settings', iconSrc: '/icons/settings.svg', path: '/settings' },
-  ] : []
+    checkAdmin()
+  }, [checkAdmin])
 
   return (
     <>
       <EmailVerificationBanner />
-      <nav className="border-b border-[var(--border-color)] glass sticky top-0 z-50 lg:ml-64 bg-[var(--bg-secondary)] animate-slide-in-right will-change-transform" style={{ top: 'var(--banner-height, 0px)' }}>
-        <div className="container mx-auto px-4 sm:px-6 h-[73px] flex items-center">
-          <div className="flex justify-between items-center gap-4 w-full">
-          {/* Mobile: Sidebar toggle button */}
+      {/* Reserve the banner's height so it never covers the bar or the page */}
+      <div aria-hidden style={{ height: 'var(--banner-height, 0px)' }} />
+      <nav className="glass sticky z-50 border-b border-[var(--border-color)] lg:ml-64" style={{ top: 'var(--banner-height, 0px)' }}>
+        {/* Same column as the page content, so the edges line up */}
+        <div className="mx-auto flex h-16 max-w-[1600px] items-center gap-3 px-4 sm:px-8 lg:px-10">
           <button
+            type="button"
             onClick={toggleSidebar}
-            className="lg:hidden text-[var(--text-secondary)] hover:text-[var(--text-primary)] smooth-transition p-2 -ml-2"
+            className="-ml-2 rounded-full p-2 text-[var(--text-secondary)] hover:text-[var(--text-primary)] lg:hidden"
             aria-label="Open sidebar"
           >
             <PanelLeft className="h-6 w-6" />
           </button>
 
-          {/* Mobile: Logo in center */}
-          <Link href="/" className="lg:hidden flex-1 flex items-center justify-center gap-2 hover:opacity-80 smooth-transition">
-            <LogoIcon width={24} height={24} className="h-6 w-6" />
-            <h1 className="text-xl font-bold text-[var(--text-primary)] tracking-tighter">
-              Colletro
-            </h1>
-            <span className="px-1.5 py-0.5 text-[10px] font-semibold uppercase bg-[var(--accent-color)] text-black rounded">
-              Beta
-            </span>
-          </Link>
-
-          {/* Desktop: Menu items */}
-          <div className="hidden lg:flex items-center gap-6 flex-1">
-            {menuItems.map((item) => (
-              <button
-                key={item.path}
-                onClick={() => router.push(item.path)}
-                className={`text-sm smooth-transition flex items-center gap-1.5 ${
-                  pathname === item.path 
-                    ? 'text-[var(--accent-color)] font-medium' 
-                    : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
-                }`}
-              >
-                {'iconSrc' in item && item.iconSrc ? (
-                  <Image src={item.iconSrc} alt="" width={16} height={16} className="h-4 w-4" />
-                ) : (
-                  'icon' in item && item.icon && <item.icon className="h-4 w-4" />
-                )}
-                {item.label}
-              </button>
-            ))}
-          </div>
-
-          {/* Desktop: Menu items */}
-          <div className="hidden lg:flex items-center gap-4">
-            {session && (
-              <>
-                <button
-                  onClick={() => router.push('/profile')}
-                  className={`text-sm smooth-transition flex items-center gap-1.5 ${
-                    pathname === '/profile' 
-                      ? 'text-[var(--accent-color)] font-medium' 
-                      : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
-                  }`}
-                >
-                  <User className="h-4 w-4" />
-                  <span className="text-[var(--text-primary)] flex items-center gap-1.5">
-                    {session.user?.badge && (
-                      <span className="text-base">{getBadgeEmoji(session.user.badge) || session.user.badge}</span>
-                    )}
-                    {session.user?.name || session.user?.email}
-                    {(session.user as any)?.isVerified && (
-                      <span title="Verified account">
-                        <CheckCircle2 className="h-4 w-4 text-blue-500 flex-shrink-0" />
-                      </span>
-                    )}
-                  </span>
-                </button>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => signOut({ callbackUrl: '/auth/signin' })}
-                  className="text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-tertiary)] smooth-transition"
-                >
-                  <LogOut className="mr-2 h-4 w-4" />
-                  Sign Out
-                </Button>
-              </>
-            )}
-          </div>
-
-          {/* Mobile: Profile picture and menu dropdown */}
-          {session && (
-            <div className="lg:hidden flex items-center gap-2">
-              {/* Profile picture/avatar */}
-              <button
-                onClick={() => router.push('/profile')}
-                className="flex items-center justify-center w-8 h-8 rounded-full bg-[var(--bg-tertiary)] hover:bg-[var(--bg-hover)] smooth-transition overflow-hidden"
-                aria-label="Profile"
-              >
-                {(session.user as any)?.image ? (
-                  <img 
-                    src={(session.user as any).image} 
-                    alt={session.user?.name || 'Profile'} 
-                    className="w-full h-full object-cover"
-                  />
-                ) : (
-                  <User className="h-4 w-4 text-[var(--text-secondary)]" />
-                )}
-              </button>
-              
-              {/* Menu dropdown button */}
-              <div className="relative">
-                <button
-                  ref={menuButtonRef}
-                  onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-                  className="text-[var(--text-secondary)] hover:text-[var(--text-primary)] smooth-transition p-2"
-                  aria-label="Open menu"
-                >
-                  {isMobileMenuOpen ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
-                </button>
-              
-              {/* Mobile dropdown menu */}
-              {isMobileMenuOpen && (
-                <>
-                  <div 
-                    className="fixed inset-0 bg-black/50 z-[60] lg:hidden"
-                    onClick={() => setIsMobileMenuOpen(false)}
-                  />
-                  <div 
-                    ref={menuRef}
-                    className="fixed w-56 max-w-[calc(100vw-2rem)] bg-[var(--bg-secondary)] border border-[var(--border-color)] rounded-lg shadow-lg z-[70] overflow-hidden"
-                    style={{
-                      top: menuButtonRef.current ? `${menuButtonRef.current.getBoundingClientRect().bottom + 8}px` : '4rem',
-                      right: '1rem',
-                    }}
-                    onClick={(e) => e.stopPropagation()}
-                  >
-                    {menuItems.map((item) => (
-                      <button
-                        key={item.path}
-                        onClick={() => {
-                          router.push(item.path)
-                          setIsMobileMenuOpen(false)
-                        }}
-                        className={`w-full px-4 py-3 text-left text-sm smooth-transition flex items-center gap-2 ${
-                          pathname === item.path
-                            ? 'bg-[var(--accent-color)]/20 text-[var(--accent-color)]'
-                            : 'text-[var(--text-primary)] hover:bg-[var(--bg-tertiary)]'
-                        }`}
-                      >
-                        {'iconSrc' in item && item.iconSrc ? (
-                          <Image src={item.iconSrc} alt="" width={16} height={16} className="h-4 w-4" />
-                        ) : (
-                          'icon' in item && item.icon && <item.icon className="h-4 w-4" />
-                        )}
-                        {item.label}
-                      </button>
-                    ))}
-                    {/* Sign Out button in mobile menu */}
-                    <div className="border-t border-[var(--border-color)]">
-                      <button
-                        onClick={() => {
-                          signOut({ callbackUrl: '/auth/signin' })
-                          setIsMobileMenuOpen(false)
-                        }}
-                        className="w-full px-4 py-3 text-left text-sm smooth-transition flex items-center gap-2 text-[var(--text-primary)] hover:bg-[var(--bg-tertiary)]"
-                      >
-                        <LogOut className="h-4 w-4" />
-                        Sign Out
-                      </button>
-                    </div>
-                  </div>
-                </>
-              )}
-              </div>
-            </div>
+          {mobileSearch ? (
+            <QuickSearch className="flex-1 sm:hidden" />
+          ) : (
+            <Link href="/" className="flex flex-1 items-center gap-2 sm:flex-none lg:hidden">
+              <LogoIcon width={26} height={26} />
+              <span className="text-xl font-extrabold tracking-[-0.02em] text-[var(--text-primary)]">Colletro</span>
+            </Link>
           )}
-          </div>
+
+          {session && <QuickSearch className="hidden w-full max-w-md sm:block lg:max-w-lg" />}
+          <div className="hidden flex-1 sm:block" />
+
+          {session ? (
+            <div className="flex items-center gap-1">
+              <button
+                type="button"
+                onClick={() => setMobileSearch((v) => !v)}
+                className={cn(btn.icon, 'border-transparent sm:hidden')}
+                aria-label={mobileSearch ? 'Close search' : 'Search'}
+              >
+                {mobileSearch ? <X className="h-5 w-5" /> : <Search className="h-5 w-5" />}
+              </button>
+              <AccountMenu isAdmin={isAdmin} />
+            </div>
+          ) : (
+            status !== 'loading' && (
+              <div className="flex items-center gap-2">
+                <Link href="/auth/signin" className={cn(btn.ghost, 'border-transparent')}>
+                  Sign in
+                </Link>
+                <Link href="/auth/signup" className={btn.primary}>
+                  Start collecting
+                </Link>
+              </div>
+            )
+          )}
         </div>
       </nav>
     </>
   )
 }
-

@@ -81,11 +81,11 @@ export default function AddCollectionPreviewDialog({
         <CardContent className="space-y-4">
           {loading ? (
             <div className="flex items-center justify-center py-8">
-              <Loader2 className="h-6 w-6 animate-spin text-[var(--accent-color)]" />
+              <Loader2 className="h-6 w-6 animate-spin text-[var(--accent-text)]" />
             </div>
           ) : error ? (
             <div className="text-center py-4">
-              <p className="text-red-400">{error}</p>
+              <p className="text-[var(--danger-color)]">{error}</p>
             </div>
           ) : collection ? (
             <>
@@ -99,7 +99,7 @@ export default function AddCollectionPreviewDialog({
                 )}
               </div>
               <div className="flex items-center gap-2 p-3 bg-[var(--bg-tertiary)] rounded-md">
-                <Package className="h-5 w-5 text-[var(--accent-color)]" />
+                <Package className="h-5 w-5 text-[var(--accent-text)]" />
                 <div>
                   <p className="text-sm font-medium text-[var(--text-primary)]">
                     {collection._count?.items || collection.items.length} item{(collection._count?.items || collection.items.length) !== 1 ? 's' : ''}

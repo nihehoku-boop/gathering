@@ -1,7 +1,6 @@
 import { Metadata } from 'next'
 import Link from 'next/link'
 import { Button } from '@/components/ui/button'
-import { ArrowLeft } from 'lucide-react'
 import Sidebar from '@/components/Sidebar'
 import Navbar from '@/components/Navbar'
 
@@ -15,49 +14,40 @@ export default function PrivacyPage() {
     <>
       <Sidebar />
       <Navbar />
-      <div className="min-h-screen bg-[#0f1114] lg:ml-64">
-        <div className="container mx-auto px-6 py-12 max-w-4xl">
+      <div className="min-h-screen bg-[var(--bg-primary)] lg:ml-64">
+        <div className="mx-auto w-full max-w-3xl px-4 pb-16 pt-7 sm:px-8 lg:px-10">
           <div className="mb-8">
-            <Link href="/">
-              <Button
-                variant="ghost"
-                className="border-[#353842] text-[#fafafa] hover:bg-[#2a2d35] smooth-transition mb-6"
-              >
-                <ArrowLeft className="mr-2 h-4 w-4" />
-                Back
-              </Button>
-            </Link>
-            <h1 className="text-4xl font-semibold text-[#fafafa] mb-2">Privacy Policy</h1>
-            <p className="text-[#969696]">Last updated: {new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })}</p>
-            <p className="text-sm text-[#969696] mt-2 italic">
+            <h1 className="text-[34px] font-extrabold leading-[1.02] tracking-[-0.03em] text-[var(--text-primary)] sm:text-[46px] mb-2">Privacy Policy</h1>
+            <p className="text-[var(--text-secondary)]">Last updated: {new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })}</p>
+            <p className="text-sm text-[var(--text-secondary)] mt-2 italic">
               This Privacy Policy complies with the General Data Protection Regulation (GDPR) and German data protection laws.
             </p>
           </div>
 
-          <div className="prose prose-invert max-w-none space-y-6 text-[#fafafa]">
+          <div className="prose prose-invert max-w-none space-y-6 text-[var(--text-primary)]">
             <section>
-              <h2 className="text-2xl font-semibold text-[#fafafa] mb-4">1. Introduction</h2>
-              <p className="text-[#969696] leading-relaxed">
+              <h2 className="text-2xl font-semibold text-[var(--text-primary)] mb-4">1. Introduction</h2>
+              <p className="text-[var(--text-secondary)] leading-relaxed">
                 Colletro ("we," "our," or "us") is committed to protecting your privacy. This Privacy Policy explains how we collect, use, disclose, and safeguard your information when you use our collection management platform.
               </p>
-              <p className="text-[#969696] leading-relaxed mt-3">
-                <strong>Data Controller:</strong> The data controller for the purposes of GDPR is Colletro (Nico Hennecke). For questions about data protection, please contact <a href="mailto:nico@hennecke.email" className="text-[var(--accent-color)] hover:underline">nico@hennecke.email</a> or see our <Link href="/impressum" className="text-[var(--accent-color)] hover:underline">Impressum</Link>.
+              <p className="text-[var(--text-secondary)] leading-relaxed mt-3">
+                <strong>Data Controller:</strong> The data controller for the purposes of GDPR is Colletro (Nico Hennecke). For questions about data protection, please contact <a href="mailto:nico@hennecke.email" className="text-[var(--accent-text)] hover:underline">nico@hennecke.email</a> or see our <Link href="/impressum" className="text-[var(--accent-text)] hover:underline">Impressum</Link>.
               </p>
             </section>
 
             <section>
-              <h2 className="text-2xl font-semibold text-[#fafafa] mb-4">2. Information We Collect</h2>
+              <h2 className="text-2xl font-semibold text-[var(--text-primary)] mb-4">2. Information We Collect</h2>
               
-              <h3 className="text-xl font-semibold text-[#fafafa] mb-3 mt-4">2.1. Information You Provide</h3>
-              <ul className="list-disc list-inside ml-4 space-y-2 text-[#969696]">
+              <h3 className="text-xl font-semibold text-[var(--text-primary)] mb-3 mt-4">2.1. Information You Provide</h3>
+              <ul className="list-disc list-inside ml-4 space-y-2 text-[var(--text-secondary)]">
                 <li><strong>Account Information:</strong> Email address, name, password (hashed), profile picture, bio, banner image</li>
                 <li><strong>Collection Data:</strong> Collections, items, images, notes, and other content you create</li>
                 <li><strong>Profile Information:</strong> Display name, badge, accent color, theme preferences</li>
                 <li><strong>Community Content:</strong> Collections and items you share with the community</li>
               </ul>
 
-              <h3 className="text-xl font-semibold text-[#fafafa] mb-3 mt-4">2.2. Automatically Collected Information</h3>
-              <ul className="list-disc list-inside ml-4 space-y-2 text-[#969696]">
+              <h3 className="text-xl font-semibold text-[var(--text-primary)] mb-3 mt-4">2.2. Automatically Collected Information</h3>
+              <ul className="list-disc list-inside ml-4 space-y-2 text-[var(--text-secondary)]">
                 <li><strong>Usage Data:</strong> How you interact with the Service (pages visited, features used)</li>
                 <li><strong>Device Information:</strong> Browser type, device type, operating system</li>
                 <li><strong>IP Address:</strong> Collected for security and analytics purposes</li>
@@ -66,9 +56,9 @@ export default function PrivacyPage() {
             </section>
 
             <section>
-              <h2 className="text-2xl font-semibold text-[#fafafa] mb-4">3. Legal Basis for Processing (GDPR)</h2>
-              <p className="text-[#969696] leading-relaxed mb-3">We process your personal data based on the following legal grounds:</p>
-              <ul className="list-disc list-inside ml-4 space-y-2 text-[#969696]">
+              <h2 className="text-2xl font-semibold text-[var(--text-primary)] mb-4">3. Legal Basis for Processing (GDPR)</h2>
+              <p className="text-[var(--text-secondary)] leading-relaxed mb-3">We process your personal data based on the following legal grounds:</p>
+              <ul className="list-disc list-inside ml-4 space-y-2 text-[var(--text-secondary)]">
                 <li><strong>Consent:</strong> When you create an account and agree to this Privacy Policy</li>
                 <li><strong>Contract Performance:</strong> To provide the Service you requested</li>
                 <li><strong>Legitimate Interests:</strong> For security, fraud prevention, and service improvement</li>
@@ -77,9 +67,9 @@ export default function PrivacyPage() {
             </section>
 
             <section>
-              <h2 className="text-2xl font-semibold text-[#fafafa] mb-4">4. How We Use Your Information</h2>
-              <p className="text-[#969696] leading-relaxed mb-3">We use the collected information for:</p>
-              <ul className="list-disc list-inside ml-4 space-y-2 text-[#969696]">
+              <h2 className="text-2xl font-semibold text-[var(--text-primary)] mb-4">4. How We Use Your Information</h2>
+              <p className="text-[var(--text-secondary)] leading-relaxed mb-3">We use the collected information for:</p>
+              <ul className="list-disc list-inside ml-4 space-y-2 text-[var(--text-secondary)]">
                 <li>Providing and maintaining the Service</li>
                 <li>Authenticating your identity</li>
                 <li>Processing your requests and transactions</li>
@@ -92,37 +82,37 @@ export default function PrivacyPage() {
             </section>
 
             <section>
-              <h2 className="text-2xl font-semibold text-[#fafafa] mb-4">5. Data Sharing and Disclosure</h2>
-              <p className="text-[#969696] leading-relaxed mb-3">We do not sell your personal data. We may share your information only in the following circumstances:</p>
+              <h2 className="text-2xl font-semibold text-[var(--text-primary)] mb-4">5. Data Sharing and Disclosure</h2>
+              <p className="text-[var(--text-secondary)] leading-relaxed mb-3">We do not sell your personal data. We may share your information only in the following circumstances:</p>
               
-              <h3 className="text-xl font-semibold text-[#fafafa] mb-3 mt-4">5.1. Public Information</h3>
-              <p className="text-[#969696] leading-relaxed">
+              <h3 className="text-xl font-semibold text-[var(--text-primary)] mb-3 mt-4">5.1. Public Information</h3>
+              <p className="text-[var(--text-secondary)] leading-relaxed">
                 Collections and items you mark as public or share in community collections are visible to all users. Your profile information (name, bio, banner) is visible on your public profile if you have not set your profile to private.
               </p>
 
-              <h3 className="text-xl font-semibold text-[#fafafa] mb-3 mt-4">5.2. Service Providers</h3>
-              <p className="text-[#969696] leading-relaxed">
+              <h3 className="text-xl font-semibold text-[var(--text-primary)] mb-3 mt-4">5.2. Service Providers</h3>
+              <p className="text-[var(--text-secondary)] leading-relaxed">
                 We may share data with trusted third-party service providers who assist us in operating the Service, such as:
               </p>
-              <ul className="list-disc list-inside ml-4 space-y-1 text-[#969696] mt-2">
+              <ul className="list-disc list-inside ml-4 space-y-1 text-[var(--text-secondary)] mt-2">
                 <li>Cloud hosting providers (Vercel, Prisma)</li>
                 <li>Image hosting services (Cloudinary)</li>
                 <li>Analytics services (Vercel Analytics)</li>
                 <li>Error monitoring (Sentry) for stability and debugging; may process IP, device info, and error context</li>
               </ul>
-              <p className="text-[#969696] leading-relaxed mt-3">
+              <p className="text-[var(--text-secondary)] leading-relaxed mt-3">
                 These providers are contractually obligated to protect your data and use it only for the purposes we specify.
               </p>
 
-              <h3 className="text-xl font-semibold text-[#fafafa] mb-3 mt-4">5.3. Legal Requirements</h3>
-              <p className="text-[#969696] leading-relaxed">
+              <h3 className="text-xl font-semibold text-[var(--text-primary)] mb-3 mt-4">5.3. Legal Requirements</h3>
+              <p className="text-[var(--text-secondary)] leading-relaxed">
                 We may disclose your information if required by law, court order, or government regulation, or to protect our rights, property, or safety.
               </p>
             </section>
 
             <section>
-              <h2 className="text-2xl font-semibold text-[#fafafa] mb-4">6. Data Storage and Security</h2>
-              <div className="text-[#969696] leading-relaxed space-y-3">
+              <h2 className="text-2xl font-semibold text-[var(--text-primary)] mb-4">6. Data Storage and Security</h2>
+              <div className="text-[var(--text-secondary)] leading-relaxed space-y-3">
                 <p>6.1. <strong>Location:</strong> Your data is stored on servers located within the European Union or in countries with adequate data protection laws.</p>
                 <p>6.2. <strong>Security Measures:</strong> We implement appropriate technical and organizational measures to protect your data, including:</p>
                 <ul className="list-disc list-inside ml-4 space-y-1 mt-2">
@@ -136,9 +126,9 @@ export default function PrivacyPage() {
             </section>
 
             <section>
-              <h2 className="text-2xl font-semibold text-[#fafafa] mb-4">7. Your Rights Under GDPR</h2>
-              <p className="text-[#969696] leading-relaxed mb-3">As a data subject, you have the following rights:</p>
-              <ul className="list-disc list-inside ml-4 space-y-2 text-[#969696]">
+              <h2 className="text-2xl font-semibold text-[var(--text-primary)] mb-4">7. Your Rights Under GDPR</h2>
+              <p className="text-[var(--text-secondary)] leading-relaxed mb-3">As a data subject, you have the following rights:</p>
+              <ul className="list-disc list-inside ml-4 space-y-2 text-[var(--text-secondary)]">
                 <li><strong>Right of Access:</strong> Request a copy of your personal data</li>
                 <li><strong>Right to Rectification:</strong> Correct inaccurate or incomplete data</li>
                 <li><strong>Right to Erasure:</strong> Request deletion of your data ("right to be forgotten")</li>
@@ -148,60 +138,60 @@ export default function PrivacyPage() {
                 <li><strong>Right to Withdraw Consent:</strong> Withdraw consent at any time</li>
                 <li><strong>Right to Lodge a Complaint:</strong> File a complaint with a supervisory authority</li>
               </ul>
-              <p className="text-[#969696] leading-relaxed mt-4">
+              <p className="text-[var(--text-secondary)] leading-relaxed mt-4">
                 To exercise these rights, please contact us through your account settings or the contact information provided on our website. We will respond to your request within one month.
               </p>
             </section>
 
             <section>
-              <h2 className="text-2xl font-semibold text-[#fafafa] mb-4">8. Cookies and Tracking</h2>
-              <p className="text-[#969696] leading-relaxed">
-                We use cookies and similar tracking technologies to enhance your experience. For detailed information about our use of cookies, please see our <Link href="/cookies" className="text-[var(--accent-color)] hover:underline">Cookie Policy</Link>.
+              <h2 className="text-2xl font-semibold text-[var(--text-primary)] mb-4">8. Cookies and Tracking</h2>
+              <p className="text-[var(--text-secondary)] leading-relaxed">
+                We use cookies and similar tracking technologies to enhance your experience. For detailed information about our use of cookies, please see our <Link href="/cookies" className="text-[var(--accent-text)] hover:underline">Cookie Policy</Link>.
               </p>
             </section>
 
             <section>
-              <h2 className="text-2xl font-semibold text-[#fafafa] mb-4">9. Children's Privacy</h2>
-              <p className="text-[#969696] leading-relaxed">
+              <h2 className="text-2xl font-semibold text-[var(--text-primary)] mb-4">9. Children's Privacy</h2>
+              <p className="text-[var(--text-secondary)] leading-relaxed">
                 Our Service is not intended for children under 13 years of age (or the age of majority in your jurisdiction). We do not knowingly collect personal information from children. If you believe we have collected information from a child, please contact us immediately.
               </p>
             </section>
 
             <section>
-              <h2 className="text-2xl font-semibold text-[#fafafa] mb-4">10. International Data Transfers</h2>
-              <p className="text-[#969696] leading-relaxed">
+              <h2 className="text-2xl font-semibold text-[var(--text-primary)] mb-4">10. International Data Transfers</h2>
+              <p className="text-[var(--text-secondary)] leading-relaxed">
                 If your data is transferred outside the European Economic Area (EEA), we ensure appropriate safeguards are in place, such as Standard Contractual Clauses approved by the European Commission, to protect your data in accordance with GDPR requirements.
               </p>
             </section>
 
             <section>
-              <h2 className="text-2xl font-semibold text-[#fafafa] mb-4">11. Changes to This Privacy Policy</h2>
-              <p className="text-[#969696] leading-relaxed">
+              <h2 className="text-2xl font-semibold text-[var(--text-primary)] mb-4">11. Changes to This Privacy Policy</h2>
+              <p className="text-[var(--text-secondary)] leading-relaxed">
                 We may update this Privacy Policy from time to time. We will notify you of any material changes by posting the new Privacy Policy on this page and updating the "Last updated" date. We encourage you to review this Privacy Policy periodically.
               </p>
             </section>
 
             <section>
-              <h2 className="text-2xl font-semibold text-[#fafafa] mb-4">12. Contact Us</h2>
-              <p className="text-[#969696] leading-relaxed">
+              <h2 className="text-2xl font-semibold text-[var(--text-primary)] mb-4">12. Contact Us</h2>
+              <p className="text-[var(--text-secondary)] leading-relaxed">
                 For questions about this Privacy Policy or to exercise your data subject rights (access, rectification, erasure, portability, etc.), please contact:
               </p>
-              <p className="text-[#969696] leading-relaxed mt-2">
-                <strong className="text-[#fafafa]">Nico Hennecke</strong>
+              <p className="text-[var(--text-secondary)] leading-relaxed mt-2">
+                <strong className="text-[var(--text-primary)]">Nico Hennecke</strong>
                 <br />
-                Email: <a href="mailto:nico@hennecke.email" className="text-[var(--accent-color)] hover:underline">nico@hennecke.email</a>
+                Email: <a href="mailto:nico@hennecke.email" className="text-[var(--accent-text)] hover:underline">nico@hennecke.email</a>
               </p>
-              <p className="text-[#969696] leading-relaxed mt-2">
-                Further contact and legal information can be found in our <Link href="/impressum" className="text-[var(--accent-color)] hover:underline">Impressum</Link>. A full postal address can be provided on request (e.g. for formal requests).
+              <p className="text-[var(--text-secondary)] leading-relaxed mt-2">
+                Further contact and legal information can be found in our <Link href="/impressum" className="text-[var(--accent-text)] hover:underline">Impressum</Link>. A full postal address can be provided on request (e.g. for formal requests).
               </p>
-              <p className="text-[#969696] leading-relaxed mt-3">
+              <p className="text-[var(--text-secondary)] leading-relaxed mt-3">
                 <strong>Supervisory Authority:</strong> If you are located in Germany, you have the right to lodge a complaint with the Bundesbeauftragte für den Datenschutz und die Informationsfreiheit (BfDI) or your local data protection authority.
               </p>
             </section>
           </div>
 
-          <div className="mt-12 pt-8 border-t border-[#353842]">
-            <p className="text-sm text-[#969696] text-center">
+          <div className="mt-12 pt-8 border-t border-[var(--border-hover)]">
+            <p className="text-sm text-[var(--text-secondary)] text-center">
               By using Colletro, you acknowledge that you have read and understood this Privacy Policy.
             </p>
           </div>

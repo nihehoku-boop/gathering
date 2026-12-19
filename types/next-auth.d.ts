@@ -6,6 +6,7 @@ declare module 'next-auth' {
       id: string
       email: string
       name?: string | null
+      image?: string | null
       isAdmin?: boolean
       isVerified?: boolean
       badge?: string | null

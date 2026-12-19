@@ -24,9 +24,25 @@ export async function GET(
     const limit = parseInt(url.searchParams.get('limit') || '50')
     const skip = (page - 1) * limit
     const sortBy = url.searchParams.get('sortBy') || 'number-asc'
+    const statusParam = url.searchParams.get('status')
+    const status = statusParam === 'owned' || statusParam === 'missing' ? statusParam : 'all'
+    const query = (url.searchParams.get('q') || '').trim().slice(0, 100)
+
+    // Shared filter for the count and the page query
+    const itemWhere: any = { collectionId }
+    if (status === 'owned') itemWhere.isOwned = true
+    if (status === 'missing') itemWhere.isOwned = false
+    if (query) {
+      const numeric = /^\d+$/.test(query) ? parseInt(query, 10) : null
+      itemWhere.OR = [
+        { name: { contains: query, mode: 'insensitive' } },
+        { notes: { contains: query, mode: 'insensitive' } },
+        ...(numeric !== null && numeric <= 2147483647 ? [{ number: numeric }] : []),
+      ]
+    }
 
     // Check cache first
-    const cacheKey = cacheKeys.collectionItems(collectionId, page, sortBy)
+    const cacheKey = cacheKeys.collectionItems(collectionId, page, `${sortBy}:${status}:${query}`)
     const cached = serverCache.get<{ items: any[]; pagination: any; userId: string }>(cacheKey)
     if (cached && cached.userId === session.user.id) {
       const response = NextResponse.json({
@@ -48,7 +64,7 @@ export async function GET(
         select: { id: true },
       }),
       prisma.item.count({
-        where: { collectionId },
+        where: itemWhere,
       }),
     ])
 
@@ -99,7 +115,7 @@ export async function GET(
 
     // Fetch paginated items with sorting
     const items = await prisma.item.findMany({
-      where: { collectionId },
+      where: itemWhere,
       orderBy: simplifiedOrderBy,
       skip,
       take: limit,

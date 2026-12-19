@@ -198,7 +198,7 @@ export default function EditCommunityItemDialog({
                       <div key={field.id} className="space-y-2">
                         <Label htmlFor={field.id} className="text-[var(--text-primary)]">
                           {field.label}
-                          {field.required && <span className="text-red-400 ml-1">*</span>}
+                          {field.required && <span className="text-[var(--danger-color)] ml-1">*</span>}
                         </Label>
                         <select
                           id={field.id}
@@ -223,7 +223,7 @@ export default function EditCommunityItemDialog({
                       <div key={field.id} className="space-y-2">
                         <Label htmlFor={field.id} className="text-[var(--text-primary)]">
                           {field.label}
-                          {field.required && <span className="text-red-400 ml-1">*</span>}
+                          {field.required && <span className="text-[var(--danger-color)] ml-1">*</span>}
                         </Label>
                         <Input
                           id={field.id}
@@ -245,7 +245,7 @@ export default function EditCommunityItemDialog({
                       <div key={field.id} className="space-y-2">
                         <Label htmlFor={field.id} className="text-[var(--text-primary)]">
                           {field.label}
-                          {field.required && <span className="text-red-400 ml-1">*</span>}
+                          {field.required && <span className="text-[var(--danger-color)] ml-1">*</span>}
                         </Label>
                         <Input
                           id={field.id}
@@ -264,7 +264,7 @@ export default function EditCommunityItemDialog({
                       <div key={field.id} className="space-y-2">
                         <Label htmlFor={field.id} className="text-[var(--text-primary)]">
                           {field.label}
-                          {field.required && <span className="text-red-400 ml-1">*</span>}
+                          {field.required && <span className="text-[var(--danger-color)] ml-1">*</span>}
                         </Label>
                         <Textarea
                           id={field.id}
@@ -283,7 +283,7 @@ export default function EditCommunityItemDialog({
                     <div key={field.id} className="space-y-2">
                       <Label htmlFor={field.id} className="text-[var(--text-primary)]">
                         {field.label}
-                        {field.required && <span className="text-red-400 ml-1">*</span>}
+                        {field.required && <span className="text-[var(--danger-color)] ml-1">*</span>}
                       </Label>
                       <Input
                         id={field.id}

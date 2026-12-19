@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { invalidateCollectionCaches } from '@/lib/server-cache'
 import { getServerSession } from 'next-auth'
 import { authOptions } from "@/lib/auth-config"
 import { prisma } from '@/lib/prisma'
@@ -204,6 +205,7 @@ async function syncCollectionHandler(
       },
     })
 
+    invalidateCollectionCaches(collectionId, session.user.id)
     return NextResponse.json(finalCollection)
   } catch (error) {
     logger.error('Error syncing collection:', error)

@@ -42,9 +42,9 @@ export default async function BlogPage() {
       <Sidebar />
       <Navbar />
       <main className="min-h-screen bg-[var(--bg-primary)] lg:ml-64">
-        <div className="container mx-auto px-4 sm:px-6 py-6 sm:py-12">
+        <div className="mx-auto w-full max-w-5xl px-4 pb-16 pt-7 sm:px-8 lg:px-10">
           <div className="mb-8">
-            <h1 className="text-4xl sm:text-5xl font-semibold text-[var(--text-primary)] mb-3 tracking-tight">
+            <h1 className="text-[34px] font-extrabold leading-[1.02] tracking-[-0.03em] text-[var(--text-primary)] sm:text-[46px] mb-3">
               Blog
             </h1>
             <p className="text-[var(--text-secondary)] text-lg">
@@ -81,7 +81,7 @@ export default async function BlogPage() {
                     <CardHeader>
                       <div className="flex items-center gap-2 text-xs text-[var(--text-secondary)] mb-2">
                         {post.category && (
-                          <span className="px-2 py-1 bg-[var(--bg-tertiary)] rounded text-[var(--accent-color)]">
+                          <span className="px-2 py-1 bg-[var(--bg-tertiary)] rounded text-[var(--accent-text)]">
                             {post.category}
                           </span>
                         )}

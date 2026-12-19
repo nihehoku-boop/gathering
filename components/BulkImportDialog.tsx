@@ -543,7 +543,7 @@ export default function BulkImportDialog({
                         type="checkbox"
                         checked={csvSkipHeader}
                         onChange={(e) => setCsvSkipHeader(e.target.checked)}
-                        className="w-4 h-4 rounded border-[#353842] bg-[#2a2d35] text-[var(--accent-color)] focus:ring-[var(--accent-color)]"
+                        className="w-4 h-4 rounded border-[var(--border-hover)] bg-[var(--bg-tertiary)] text-[var(--accent-text)] focus:ring-[var(--accent-color)]"
                       />
                       <span className="text-sm text-[var(--text-primary)]">Skip first row (header)</span>
                     </label>
@@ -553,14 +553,14 @@ export default function BulkImportDialog({
                         type="checkbox"
                         checked={csvTrimWhitespace}
                         onChange={(e) => setCsvTrimWhitespace(e.target.checked)}
-                        className="w-4 h-4 rounded border-[#353842] bg-[#2a2d35] text-[var(--accent-color)] focus:ring-[var(--accent-color)]"
+                        className="w-4 h-4 rounded border-[var(--border-hover)] bg-[var(--bg-tertiary)] text-[var(--accent-text)] focus:ring-[var(--accent-color)]"
                       />
                       <span className="text-sm text-[var(--text-primary)]">Trim whitespace</span>
                     </label>
                   </div>
                   
                   {csvDetectedColumns.length > 0 && (
-                    <div className="text-sm text-[var(--text-secondary)] bg-[#2a2d35] p-3 rounded border border-[#353842]">
+                    <div className="text-sm text-[var(--text-secondary)] bg-[var(--bg-tertiary)] p-3 rounded border border-[var(--border-hover)]">
                       <strong className="text-[var(--text-primary)]">Detected {csvDetectedColumns.length} column(s):</strong>
                       <div className="mt-1 font-mono text-xs">
                         {csvDetectedColumns.map((col, i) => (

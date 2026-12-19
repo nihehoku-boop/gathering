@@ -275,7 +275,7 @@ export default function EditCollectionDialog({
                 onClick={() => {
                   setCustomFieldDefinitions(customFieldDefinitions.filter((_, i) => i !== index))
                 }}
-                className="text-[#FF3B30] hover:text-[#C0392B] hover:bg-[var(--bg-secondary)]"
+                className="text-[var(--danger-color)] hover:text-[var(--danger-color)] hover:bg-[var(--bg-secondary)]"
               >
                 <Trash2 className="h-4 w-4" />
               </Button>
@@ -428,7 +428,7 @@ export default function EditCollectionDialog({
                 onChange={(e) => setName(e.target.value)}
                 placeholder="e.g., Marvel Comics, Vintage Toys"
                 required
-                className="bg-[var(--bg-tertiary)] border-[var(--border-hover)] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[#007AFF] smooth-transition"
+                className="bg-[var(--bg-tertiary)] border-[var(--border-hover)] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--info-color)] smooth-transition"
               />
             </div>
             <div className="grid grid-cols-2 gap-4">
@@ -553,7 +553,7 @@ export default function EditCollectionDialog({
                 onChange={(e) => setDescription(e.target.value)}
                 placeholder="Optional description of your collection"
                 rows={3}
-                className="bg-[var(--bg-tertiary)] border-[var(--border-hover)] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[#007AFF] smooth-transition"
+                className="bg-[var(--bg-tertiary)] border-[var(--border-hover)] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--info-color)] smooth-transition"
               />
             </div>
             <div className="space-y-2">
@@ -572,7 +572,7 @@ export default function EditCollectionDialog({
                   value={coverImage}
                   onChange={(e) => setCoverImage(e.target.value)}
                   placeholder="https://example.com/image.jpg"
-                  className="bg-[#2a2d35] border-[#353842] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[#007AFF] smooth-transition mt-1"
+                  className="bg-[var(--bg-tertiary)] border-[var(--border-hover)] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--info-color)] smooth-transition mt-1"
                 />
               </div>
               <div className="mt-2">
@@ -581,7 +581,7 @@ export default function EditCollectionDialog({
                   id="coverImageFit"
                   value={coverImageFit}
                   onChange={(e) => setCoverImageFit(e.target.value)}
-                  className="w-full px-3 py-2 bg-[#2a2d35] border border-[#353842] rounded-md text-[var(--text-primary)] text-sm focus:outline-none focus:ring-2 focus:ring-[var(--accent-color)] mt-1"
+                  className="w-full px-3 py-2 bg-[var(--bg-tertiary)] border border-[var(--border-hover)] rounded-md text-[var(--text-primary)] text-sm focus:outline-none focus:ring-2 focus:ring-[var(--accent-color)] mt-1"
                 >
                   <option value="cover">Fill (Cover) - Image fills the entire box, may be cropped</option>
                   <option value="contain">Fit (Contain) - Image fits within box, may have empty space</option>
@@ -601,15 +601,15 @@ export default function EditCollectionDialog({
                     onClick={() => setCoverImageAspectRatio(ratio.value)}
                     className={`px-3 py-1.5 rounded-full text-sm smooth-transition border ${
                       coverImageAspectRatio === ratio.value
-                        ? 'bg-[var(--accent-color)] text-white border-[var(--accent-color)]'
-                        : 'bg-[#2a2d35] text-[var(--text-primary)] border-[#353842] hover:border-[#666]'
+                        ? 'bg-[var(--accent-color)] text-[var(--accent-ink)] border-[var(--accent-color)]'
+                        : 'bg-[var(--bg-tertiary)] text-[var(--text-primary)] border-[var(--border-hover)] hover:border-[var(--text-muted)]'
                     }`}
                   >
                     {ratio.label}
                   </button>
                 ))}
               </div>
-              <p className="text-xs text-[#969696]">
+              <p className="text-xs text-[var(--text-secondary)]">
                 Select the aspect ratio for item images in cover view (does not affect collection cover image)
               </p>
             </div>
@@ -651,12 +651,12 @@ export default function EditCollectionDialog({
               allowCustom={true}
             />
           </CardContent>
-          <CardFooter className="flex justify-end gap-2 flex-shrink-0 border-t border-[#2a2d35] pt-4">
+          <CardFooter className="flex justify-end gap-2 flex-shrink-0 border-t border-[var(--border-color)] pt-4">
             <Button
               type="button"
               variant="outline"
               onClick={() => onOpenChange(false)}
-              className="border-[#353842] text-[var(--text-primary)] hover:bg-[#2a2d35] smooth-transition rounded-full"
+              className="border-[var(--border-hover)] text-[var(--text-primary)] hover:bg-[var(--bg-tertiary)] smooth-transition rounded-full"
             >
               Cancel
             </Button>

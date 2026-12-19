@@ -3,6 +3,7 @@
 import { useState, useEffect, Suspense } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import Link from 'next/link'
+import LogoIcon from '@/components/LogoIcon'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { CheckCircle2, XCircle, Loader2, Mail } from 'lucide-react'
@@ -79,18 +80,22 @@ function VerifyEmailContent() {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-[var(--bg-primary)] px-4">
-      <Card className="w-full max-w-md bg-[var(--bg-secondary)] border-[var(--border-color)]">
+    <div className="min-h-screen flex flex-col items-center justify-center gap-7 bg-[var(--bg-primary)] px-4 py-10">
+      <Link href="/" className="flex items-center gap-2.5 text-[var(--text-primary)]" aria-label="Colletro home">
+          <LogoIcon width={36} height={36} />
+          <span className="text-xl font-extrabold tracking-[-0.02em]">Colletro</span>
+        </Link>
+        <Card className="w-full max-w-md bg-[var(--bg-secondary)] border-[var(--border-color)]">
         <CardHeader className="text-center">
           <div className="flex justify-center mb-4">
             {status === 'loading' && (
-              <Loader2 className="h-12 w-12 text-[var(--accent-color)] animate-spin" />
+              <Loader2 className="h-12 w-12 text-[var(--accent-text)] animate-spin" />
             )}
             {status === 'success' && (
-              <CheckCircle2 className="h-12 w-12 text-green-500" />
+              <CheckCircle2 className="h-12 w-12 text-[var(--accent-text)]" />
             )}
             {status === 'error' && (
-              <XCircle className="h-12 w-12 text-red-500" />
+              <XCircle className="h-12 w-12 text-[var(--danger-color)]" />
             )}
           </div>
           <CardTitle className="text-[var(--text-primary)]">
@@ -107,8 +112,8 @@ function VerifyEmailContent() {
         <CardContent className="space-y-4">
           {message && (
             <p className={`text-sm text-center ${
-              status === 'success' ? 'text-green-500' : 
-              status === 'error' ? 'text-red-500' : 
+              status === 'success' ? 'text-[var(--accent-text)]' : 
+              status === 'error' ? 'text-[var(--danger-color)]' : 
               'text-[var(--text-secondary)]'
             }`}>
               {message}
@@ -120,7 +125,7 @@ function VerifyEmailContent() {
               <Button
                 onClick={resendVerificationEmail}
                 disabled={resending}
-                className="w-full bg-[var(--accent-color)] hover:bg-[var(--accent-color-hover)] text-white"
+                className="w-full bg-[var(--accent-color)] hover:bg-[var(--accent-color-hover)] text-[var(--accent-ink)]"
               >
                 {resending ? (
                   <>
@@ -159,10 +164,14 @@ function VerifyEmailContent() {
 export default function VerifyEmailPage() {
   return (
     <Suspense fallback={
-      <div className="min-h-screen flex items-center justify-center bg-[var(--bg-primary)] px-4">
+      <div className="min-h-screen flex flex-col items-center justify-center gap-7 bg-[var(--bg-primary)] px-4 py-10">
+        <Link href="/" className="flex items-center gap-2.5 text-[var(--text-primary)]" aria-label="Colletro home">
+          <LogoIcon width={36} height={36} />
+          <span className="text-xl font-extrabold tracking-[-0.02em]">Colletro</span>
+        </Link>
         <Card className="w-full max-w-md bg-[var(--bg-secondary)] border-[var(--border-color)]">
           <CardHeader className="text-center">
-            <Loader2 className="h-12 w-12 text-[var(--accent-color)] animate-spin mx-auto mb-4" />
+            <Loader2 className="h-12 w-12 text-[var(--accent-text)] animate-spin mx-auto mb-4" />
             <CardTitle className="text-[var(--text-primary)]">Loading...</CardTitle>
           </CardHeader>
         </Card>

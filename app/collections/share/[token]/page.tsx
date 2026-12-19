@@ -85,7 +85,7 @@ export default function SharedCollectionPage() {
         <Sidebar />
         <Navbar />
         <div className="min-h-screen bg-[var(--bg-primary)] lg:ml-64 flex items-center justify-center">
-          <div className="text-center text-[#FF3B30]">Error: {error}</div>
+          <div className="text-center text-[var(--danger-color)]">Error: {error}</div>
         </div>
       </>
     )
@@ -113,12 +113,12 @@ export default function SharedCollectionPage() {
       <Sidebar />
       <Navbar />
       <div className="min-h-screen bg-[var(--bg-primary)] lg:ml-64">
-        <div className="container mx-auto px-6 py-12">
-          <Card className="mb-8 bg-[#1a1d24] border-[#2a2d35] animate-fade-up">
+        <div className="mx-auto w-full max-w-[1600px] px-4 pb-16 pt-7 sm:px-8 lg:px-10">
+          <Card className="mb-8 bg-[var(--bg-secondary)] border-[var(--border-color)] animate-fade-up">
             <CardHeader>
               <div className="flex justify-between items-start">
                 <div>
-                  <CardTitle className="text-4xl font-semibold text-[#fafafa] tracking-tight">
+                  <CardTitle className="text-4xl font-semibold text-[var(--text-primary)] tracking-tight">
                     {collection.name}
                   </CardTitle>
                   {collection.description && (
@@ -128,7 +128,7 @@ export default function SharedCollectionPage() {
                   )}
                   <div className="mt-4 flex items-center gap-2 text-sm text-[var(--text-secondary)]">
                     <span>Shared by:</span>
-                    <span className="inline-flex items-center gap-1.5 text-[#fafafa]">
+                    <span className="inline-flex items-center gap-1.5 text-[var(--text-primary)]">
                       {collection.user.badge && (
                         <span className="text-xl">{getBadgeEmoji(collection.user.badge) || collection.user.badge}</span>
                       )}
@@ -137,7 +137,7 @@ export default function SharedCollectionPage() {
                   </div>
                   {collection.category && (
                     <div className="mt-2">
-                      <span className="text-xs bg-[#2a2d35] text-[var(--text-secondary)] px-2 py-1 rounded">
+                      <span className="text-xs bg-[var(--bg-tertiary)] text-[var(--text-secondary)] px-2 py-1 rounded">
                         {collection.category}
                       </span>
                     </div>
@@ -164,7 +164,7 @@ export default function SharedCollectionPage() {
                   <img
                     src={collection.coverImage}
                     alt={collection.name}
-                    className="w-32 h-48 object-cover rounded-lg border border-[#2a2d35]"
+                    className="w-32 h-48 object-cover rounded-lg border border-[var(--border-color)]"
                   />
                 )}
               </div>
@@ -173,7 +173,7 @@ export default function SharedCollectionPage() {
               <div className="space-y-2">
                 <div className="flex justify-between text-sm">
                   <span className="text-[var(--text-secondary)]">Collection Progress</span>
-                  <span className="font-semibold text-lg text-[#fafafa]">{progress}%</span>
+                  <span className="font-semibold text-lg text-[var(--text-primary)]">{progress}%</span>
                 </div>
                 <Progress value={progress} className="h-3" />
                 <p className="text-sm text-[var(--text-secondary)]">
@@ -189,13 +189,13 @@ export default function SharedCollectionPage() {
                 key={item.id}
                 className={`relative group rounded-lg border-2 overflow-hidden transition-all animate-fade-up ${
                   item.isOwned
-                    ? 'border-[#34C759] shadow-md'
-                    : 'border-[#2a2d35] hover:border-[#353842]'
+                    ? 'border-[var(--accent-color)] shadow-md'
+                    : 'border-[var(--border-color)] hover:border-[var(--border-hover)]'
                 }`}
                 style={{ animationDelay: `${index * 30}ms` }}
               >
                 {item.image ? (
-                  <div className="bg-[#2a2d35] relative" style={{ aspectRatio: '2/3' }}>
+                  <div className="bg-[var(--bg-tertiary)] relative" style={{ aspectRatio: '2/3' }}>
                     <img
                       src={item.image}
                       alt={item.name}
@@ -203,26 +203,26 @@ export default function SharedCollectionPage() {
                     />
                   </div>
                 ) : (
-                  <div className="w-full bg-[#2a2d35] relative" style={{ aspectRatio: '2/3' }}>
-                    <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-[#2a2d35] to-[#1a1d24]">
+                  <div className="w-full bg-[var(--bg-tertiary)] relative" style={{ aspectRatio: '2/3' }}>
+                    <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-[var(--bg-tertiary)] to-[var(--bg-secondary)]">
                       <div className="text-center p-2">
                         <div className="text-xs font-semibold text-[var(--text-secondary)]">
                           {item.number && `#${item.number}`}
                         </div>
-                        <div className="text-xs text-[#666] mt-1 line-clamp-2">
+                        <div className="text-xs text-[var(--text-muted)] mt-1 line-clamp-2">
                           {item.name}
                         </div>
                       </div>
                     </div>
                   </div>
                 )}
-                <div className="p-2 bg-[#1a1d24]">
-                  <div className="text-xs font-medium truncate text-[#fafafa]">
+                <div className="p-2 bg-[var(--bg-secondary)]">
+                  <div className="text-xs font-medium truncate text-[var(--text-primary)]">
                     {item.number && `#${item.number} `}
                     {item.name}
                   </div>
                   {item.isOwned && (
-                    <div className="mt-1 text-xs text-[#34C759]">✓ Owned</div>
+                    <div className="mt-1 text-xs text-[var(--accent-text)]">✓ Owned</div>
                   )}
                 </div>
               </Card>
@@ -230,7 +230,7 @@ export default function SharedCollectionPage() {
           </div>
 
           {collection.items.length === 0 && (
-            <Card className="bg-[#1a1d24] border-[#2a2d35]">
+            <Card className="bg-[var(--bg-secondary)] border-[var(--border-color)]">
               <CardContent className="py-16 text-center">
                 <p className="text-[var(--text-secondary)]">This collection has no items yet.</p>
               </CardContent>

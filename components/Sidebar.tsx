@@ -4,8 +4,7 @@ import { useEffect, useState, useMemo, useCallback, useRef } from 'react'
 import { useRouter, usePathname } from 'next/navigation'
 import Link from 'next/link'
 import { useSession } from 'next-auth/react'
-import Image from 'next/image'
-import { Star, Users, BookOpen, ChevronRight, ChevronDown, X, Heart, Folder, FolderPlus, Trash2, Edit, GripVertical, Plus, Bug, Coffee } from 'lucide-react'
+import { Award, BarChart3, Trophy, Star, Users, ListChecks, Library, BookOpen, ChevronRight, ChevronDown, X, Heart, Folder, FolderPlus, Trash2, Edit, GripVertical, Plus, Bug, Coffee } from 'lucide-react'
 import LogoIcon from './LogoIcon'
 import { cn } from '@/lib/utils'
 import { Progress } from '@/components/ui/progress'
@@ -36,6 +35,7 @@ interface Collection {
   id: string
   name: string
   folderId?: string | null
+  ownedCount?: number
   _count?: {
     items: number
   }
@@ -469,6 +469,10 @@ export default function Sidebar() {
       transition,
       isDragging,
     } = useSortable({ id: collection.id })
+    const itemTotal = collection._count?.items ?? 0
+    const pct = itemTotal > 0 && collection.ownedCount !== undefined
+      ? Math.round((collection.ownedCount / itemTotal) * 100)
+      : null
     
     const style = {
       transform: CSS.Transform.toString(transform),
@@ -481,10 +485,10 @@ export default function Sidebar() {
         ref={setNodeRef}
         style={style}
         className={cn(
-          "w-full flex items-center gap-2 px-3 py-2 rounded-full text-left smooth-transition text-sm truncate group",
+          "w-full flex items-center gap-1 px-2 py-2 rounded-lg text-left smooth-transition text-sm group",
           isCollectionActive(collection.id)
-            ? "bg-[var(--bg-tertiary)] text-[var(--text-primary)]"
-            : "text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-tertiary)]"
+            ? "bg-[var(--bg-secondary)] text-[var(--text-primary)]"
+            : "text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-primary)]"
         )}
       >
         <div
@@ -500,9 +504,14 @@ export default function Sidebar() {
             router.push(`/collections/${collection.id}`)
             setIsSidebarOpen(false)
           }}
-          className="truncate flex-1 text-left"
+          className="flex min-w-0 flex-1 items-center justify-between gap-2 text-left"
         >
-          {collection.name}
+          <span className="truncate">{collection.name}</span>
+          {pct !== null && (
+            <span className={cn("shrink-0 text-xs tabular-nums", isCollectionActive(collection.id) ? "font-semibold text-[var(--accent-text)]" : "text-[var(--text-muted)]")}>
+              {pct}%
+            </span>
+          )}
         </button>
       </div>
     )
@@ -551,7 +560,7 @@ export default function Sidebar() {
       {/* Sidebar with swipe to close */}
       <aside
         className={cn(
-          "fixed left-0 top-0 h-full w-64 bg-[var(--bg-secondary)] border-r border-[var(--border-color)] z-50 transition-transform duration-300 ease-in-out will-change-transform",
+          "fixed left-0 top-0 h-full w-64 bg-[var(--bg-sidebar)] border-r border-[var(--border-color)] z-50 transition-transform duration-300 ease-in-out will-change-transform",
           "lg:translate-x-0",
           isSidebarOpen ? "translate-x-0" : "-translate-x-full"
         )}
@@ -591,13 +600,13 @@ export default function Sidebar() {
       >
         <div className="flex flex-col h-full">
           {/* Header */}
-          <div className="flex items-center justify-between px-6 border-b border-[var(--border-color)] h-[73px]">
-            <Link href="/" className="flex items-center gap-2 hover:opacity-80 smooth-transition">
-              <LogoIcon width={24} height={24} className="h-6 w-6" />
-              <h2 className="text-xl font-bold text-[var(--text-primary)] tracking-tighter">
+          <div className="flex items-center justify-between px-5 h-[73px]">
+            <Link href="/" className="flex items-center gap-2.5 hover:opacity-80 smooth-transition">
+              <LogoIcon width={26} height={26} className="h-[26px] w-[26px]" />
+              <span className="font-display text-[22px] font-extrabold leading-none tracking-[-0.02em] text-[var(--text-primary)]">
                 Colletro
-              </h2>
-              <span className="px-1.5 py-0.5 text-[10px] font-semibold uppercase bg-[var(--accent-color)] text-black rounded">
+              </span>
+              <span className="rounded-full border border-[var(--border-hover)] px-1.5 py-px text-[10px] font-semibold uppercase tracking-wide text-[var(--text-secondary)]">
                 Beta
               </span>
             </Link>
@@ -610,105 +619,10 @@ export default function Sidebar() {
           </div>
 
           {/* Navigation */}
-          <nav className="flex-1 overflow-y-auto p-4 space-y-1">
-            {/* Recommended */}
-            <button
-              onMouseEnter={() => {
-                // Prefetch route and data on hover
-                if (!prefetchedRoutes.current.has('/recommended')) {
-                  prefetchedRoutes.current.add('/recommended')
-                  // Prefetch the route
-                  router.prefetch('/recommended')
-                  // Prefetch the API data
-                  fetch('/api/recommended-collections', { 
-                    method: 'GET',
-                    cache: 'no-store',
-                    headers: { 'Cache-Control': 'no-cache' }
-                  }).catch(() => {})
-                  console.log('[Prefetch] Prefetching /recommended')
-                }
-              }}
-              onClick={() => {
-                router.push('/recommended')
-                setIsSidebarOpen(false)
-              }}
-              className={cn(
-                "w-full flex items-center gap-3 px-4 py-3 rounded-full text-left smooth-transition",
-                isActive('/recommended')
-                  ? "bg-[var(--accent-color)] text-white"
-                  : "text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-tertiary)]"
-              )}
-            >
-              <Image src="/icons/star.svg" alt="" width={20} height={20} className="h-5 w-5" />
-              <span className="font-medium">Recommended</span>
-            </button>
-
-            {/* Community Collections */}
-            <button
-              onMouseEnter={() => {
-                // Prefetch route and data on hover
-                if (!prefetchedRoutes.current.has('/community')) {
-                  prefetchedRoutes.current.add('/community')
-                  // Prefetch the route
-                  router.prefetch('/community')
-                  // Prefetch the API data
-                  fetch('/api/community-collections', { 
-                    method: 'GET',
-                    cache: 'no-store',
-                    headers: { 'Cache-Control': 'no-cache' }
-                  }).catch(() => {})
-                  console.log('[Prefetch] Prefetching /community')
-                }
-              }}
-              onClick={() => {
-                router.push('/community')
-                setIsSidebarOpen(false)
-              }}
-              className={cn(
-                "w-full flex items-center gap-3 px-4 py-3 rounded-full text-left smooth-transition",
-                isActive('/community')
-                  ? "bg-[var(--accent-color)] text-white"
-                  : "text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-tertiary)]"
-              )}
-            >
-              <Image src="/icons/community.png" alt="" width={20} height={20} className="h-5 w-5" />
-              <span className="font-medium">Community</span>
-            </button>
-
-            {/* Wishlist */}
-            <button
-              onMouseEnter={() => {
-                // Prefetch route and data on hover
-                if (!prefetchedRoutes.current.has('/wishlist')) {
-                  prefetchedRoutes.current.add('/wishlist')
-                  // Prefetch the route
-                  router.prefetch('/wishlist')
-                  // Prefetch the API data
-                  fetch('/api/wishlist', { 
-                    method: 'GET',
-                    cache: 'no-store',
-                    headers: { 'Cache-Control': 'no-cache' }
-                  }).catch(() => {})
-                  console.log('[Prefetch] Prefetching /wishlist')
-                }
-              }}
-              onClick={() => {
-                router.push('/wishlist')
-                setIsSidebarOpen(false)
-              }}
-              className={cn(
-                "w-full flex items-center gap-3 px-4 py-3 rounded-full text-left smooth-transition",
-                isActive('/wishlist')
-                  ? "bg-[var(--accent-color)] text-white"
-                  : "text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-tertiary)]"
-              )}
-            >
-              <Image src="/icons/wishlist.svg" alt="" width={20} height={20} className="h-5 w-5" />
-              <span className="font-medium">Wishlist</span>
-            </button>
-
+          <nav className="flex-1 overflow-y-auto px-3 pb-4 pt-2 space-y-0.5" aria-label="Main">
             {/* Your Collections */}
-            <div className="pt-2">
+            <div>
+              <div className="px-3 pb-2 text-xs font-semibold uppercase tracking-[0.06em] text-[var(--text-muted)]">Library</div>
               <div className="flex items-center gap-2">
                 <button
                   onMouseEnter={() => {
@@ -734,14 +648,14 @@ export default function Sidebar() {
                     }
                   }}
                   className={cn(
-                    "flex-1 flex items-center justify-between px-4 py-3 rounded-full text-left smooth-transition",
+                    "flex-1 flex items-center justify-between px-3 py-2.5 rounded-lg text-left smooth-transition",
                     isActive('/') && !isCollectionsOpen
-                      ? "bg-[var(--accent-color)] text-white"
-                      : "text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-tertiary)]"
+                      ? "bg-[var(--bg-secondary)] text-[var(--text-primary)]"
+                      : "text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-primary)]"
                   )}
                 >
                   <div className="flex items-center gap-3">
-                    <LogoIcon width={20} height={20} className="h-5 w-5" />
+                    <Library className="h-[18px] w-[18px]" strokeWidth={2} />
                     <span className="font-medium">Your Collections</span>
                   </div>
                   {isCollectionsOpen ? (
@@ -754,7 +668,7 @@ export default function Sidebar() {
 
               {/* Collections List */}
               {isCollectionsOpen && (
-                <div className="mt-1 ml-4 space-y-1 border-l border-[var(--border-color)] pl-4">
+                <div className="mt-1 space-y-0.5">
                   <button
                     onMouseEnter={() => {
                       // Prefetch route and data on hover
@@ -776,10 +690,10 @@ export default function Sidebar() {
                       setIsSidebarOpen(false)
                     }}
                     className={cn(
-                      "w-full flex items-center gap-2 px-3 py-2 rounded-full text-left smooth-transition text-sm",
+                      "w-full flex items-center gap-2 px-3 py-2 rounded-lg text-left smooth-transition text-sm",
                       pathname === '/'
-                        ? "bg-[var(--bg-tertiary)] text-[var(--text-primary)]"
-                        : "text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-tertiary)]"
+                        ? "bg-[var(--bg-secondary)] text-[var(--text-primary)]"
+                        : "text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-primary)]"
                     )}
                   >
                     <span>All Collections</span>
@@ -811,7 +725,7 @@ export default function Sidebar() {
                       />
                       <button
                         onClick={handleCreateFolder}
-                        className="p-1 text-[var(--accent-color)] hover:text-[var(--accent-color)]/80 smooth-transition"
+                        className="p-1 text-[var(--accent-text)] hover:text-[var(--accent-text)]/80 smooth-transition"
                         title="Create folder"
                       >
                         <FolderPlus className="h-4 w-4" />
@@ -840,8 +754,8 @@ export default function Sidebar() {
                           <button
                             onClick={() => toggleFolder(folder.id)}
                             className={cn(
-                              "flex-1 flex items-center gap-2 px-3 py-2 rounded-full text-left smooth-transition text-sm relative",
-                              "text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-tertiary)]"
+                              "flex-1 flex items-center gap-2 px-3 py-2 rounded-lg text-left smooth-transition text-sm relative",
+                              "text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-primary)]"
                             )}
                           >
                             {isOpen ? (
@@ -881,14 +795,14 @@ export default function Sidebar() {
                                 e.stopPropagation()
                                 setEditingFolder(folder.id)
                               }}
-                              className="p-1 text-[var(--text-muted)] hover:text-[var(--accent-color)] smooth-transition"
+                              className="p-1 text-[var(--text-muted)] hover:text-[var(--accent-text)] smooth-transition"
                               title="Rename folder"
                             >
                               <Edit className="h-3 w-3" />
                             </button>
                             <button
                               onClick={(e) => handleDeleteFolder(folder.id, e)}
-                              className="p-1 text-[#666] hover:text-red-400 smooth-transition"
+                              className="p-1 text-[var(--text-muted)] hover:text-[var(--danger-color)] smooth-transition"
                               title="Delete folder"
                             >
                               <Trash2 className="h-3 w-3" />
@@ -947,11 +861,138 @@ export default function Sidebar() {
                 </div>
               )}
             </div>
+            {/* Explore */}
+            <div className="pt-5">
+              <div className="px-3 pb-2 text-xs font-semibold uppercase tracking-[0.06em] text-[var(--text-muted)]">Explore</div>
+            {/* Recommended */}
+            <button
+              onMouseEnter={() => {
+                // Prefetch route and data on hover
+                if (!prefetchedRoutes.current.has('/recommended')) {
+                  prefetchedRoutes.current.add('/recommended')
+                  // Prefetch the route
+                  router.prefetch('/recommended')
+                  // Prefetch the API data
+                  fetch('/api/recommended-collections?summary=1', { 
+                    method: 'GET',
+                    cache: 'no-store',
+                    headers: { 'Cache-Control': 'no-cache' }
+                  }).catch(() => {})
+                  console.log('[Prefetch] Prefetching /recommended')
+                }
+              }}
+              onClick={() => {
+                router.push('/recommended')
+                setIsSidebarOpen(false)
+              }}
+              className={cn(
+                "w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-left smooth-transition",
+                isActive('/recommended')
+                  ? "bg-[var(--bg-secondary)] text-[var(--text-primary)]"
+                  : "text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-primary)]"
+              )}
+            >
+              <ListChecks className="h-[18px] w-[18px]" strokeWidth={2} />
+              <span className="font-medium">Ready-made lists</span>
+            </button>
+
+            {/* Community Collections */}
+            <button
+              onMouseEnter={() => {
+                // Prefetch route and data on hover
+                if (!prefetchedRoutes.current.has('/community')) {
+                  prefetchedRoutes.current.add('/community')
+                  // Prefetch the route
+                  router.prefetch('/community')
+                  // Prefetch the API data
+                  fetch('/api/community-collections', { 
+                    method: 'GET',
+                    cache: 'no-store',
+                    headers: { 'Cache-Control': 'no-cache' }
+                  }).catch(() => {})
+                  console.log('[Prefetch] Prefetching /community')
+                }
+              }}
+              onClick={() => {
+                router.push('/community')
+                setIsSidebarOpen(false)
+              }}
+              className={cn(
+                "w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-left smooth-transition",
+                isActive('/community')
+                  ? "bg-[var(--bg-secondary)] text-[var(--text-primary)]"
+                  : "text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-primary)]"
+              )}
+            >
+              <Users className="h-[18px] w-[18px]" strokeWidth={2} />
+              <span className="font-medium">Community</span>
+            </button>
+
+            {/* Wishlist */}
+            <button
+              onMouseEnter={() => {
+                // Prefetch route and data on hover
+                if (!prefetchedRoutes.current.has('/wishlist')) {
+                  prefetchedRoutes.current.add('/wishlist')
+                  // Prefetch the route
+                  router.prefetch('/wishlist')
+                  // Prefetch the API data
+                  fetch('/api/wishlist', { 
+                    method: 'GET',
+                    cache: 'no-store',
+                    headers: { 'Cache-Control': 'no-cache' }
+                  }).catch(() => {})
+                  console.log('[Prefetch] Prefetching /wishlist')
+                }
+              }}
+              onClick={() => {
+                router.push('/wishlist')
+                setIsSidebarOpen(false)
+              }}
+              className={cn(
+                "w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-left smooth-transition",
+                isActive('/wishlist')
+                  ? "bg-[var(--bg-secondary)] text-[var(--text-primary)]"
+                  : "text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-primary)]"
+              )}
+            >
+              <Heart className="h-[18px] w-[18px]" strokeWidth={2} />
+              <span className="font-medium">Wishlist</span>
+            </button>
+
+            </div>
+
+            {/* Your progress, moved here from the top bar */}
+            {session?.user?.id && (
+              <div className="pt-5">
+                <div className="px-3 pb-2 text-xs font-semibold uppercase tracking-[0.06em] text-[var(--text-muted)]">You</div>
+                {[
+                  { href: '/statistics', label: 'Statistics', icon: BarChart3 },
+                  { href: '/achievements', label: 'Achievements', icon: Award },
+                  { href: '/leaderboard', label: 'Leaderboard', icon: Trophy },
+                ].map((item) => (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    onClick={() => setIsSidebarOpen(false)}
+                    className={cn(
+                      "w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-left smooth-transition",
+                      isActive(item.href)
+                        ? "bg-[var(--bg-secondary)] text-[var(--text-primary)]"
+                        : "text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-primary)]"
+                    )}
+                  >
+                    <item.icon className="h-[18px] w-[18px]" strokeWidth={2} />
+                    <span className="font-medium">{item.label}</span>
+                  </Link>
+                ))}
+              </div>
+            )}
           </nav>
 
           {/* Bottom Action Buttons */}
           {session?.user?.id && (
-            <div className="p-4 border-t border-[var(--border-color)] bg-[var(--bg-secondary)]">
+            <div className="px-4 py-3 border-t border-[var(--border-color)]">
               <div className="flex items-center justify-center gap-2">
                 <button
                   onClick={() => {
@@ -963,28 +1004,28 @@ export default function Sidebar() {
                       setShowCreateDialog(true)
                     }
                   }}
-                  className="p-2 text-[var(--text-muted)] hover:text-[var(--accent-color)] hover:bg-[var(--bg-tertiary)] rounded-full smooth-transition"
+                  className="p-2 text-[var(--text-muted)] hover:text-[var(--accent-text)] hover:bg-[var(--bg-primary)] rounded-full smooth-transition"
                   title="Create new collection"
                 >
                   <Plus className="h-5 w-5" />
                 </button>
                 <button
                   onClick={() => setShowNewFolderInput(true)}
-                  className="p-2 text-[var(--text-muted)] hover:text-[var(--accent-color)] hover:bg-[var(--bg-tertiary)] rounded-full smooth-transition"
+                  className="p-2 text-[var(--text-muted)] hover:text-[var(--accent-text)] hover:bg-[var(--bg-primary)] rounded-full smooth-transition"
                   title="Create new folder"
                 >
                   <FolderPlus className="h-5 w-5" />
                 </button>
                 <button
                   onClick={() => setShowBugReportDialog(true)}
-                  className="p-2 text-[var(--text-muted)] hover:text-[var(--accent-color)] hover:bg-[var(--bg-tertiary)] rounded-full smooth-transition"
+                  className="p-2 text-[var(--text-muted)] hover:text-[var(--accent-text)] hover:bg-[var(--bg-primary)] rounded-full smooth-transition"
                   title="Report Bug / Propose Feature"
                 >
                   <Bug className="h-5 w-5" />
                 </button>
                 <button
                   onClick={() => window.open('https://buymeacoffee.com/henske', '_blank')}
-                  className="p-2 text-[var(--text-muted)] hover:text-[var(--accent-color)] hover:bg-[var(--bg-tertiary)] rounded-full smooth-transition"
+                  className="p-2 text-[var(--text-muted)] hover:text-[var(--accent-text)] hover:bg-[var(--bg-primary)] rounded-full smooth-transition"
                   title="Support / Tip"
                 >
                   <Coffee className="h-5 w-5" />
@@ -995,21 +1036,19 @@ export default function Sidebar() {
 
           {/* Overall Progress */}
           {session?.user?.id && collections.length > 0 && showProgress && (
-            <div className="p-4 border-t border-[var(--border-color)] bg-[var(--bg-secondary)]">
+            <div className="px-4 py-3 border-t border-[var(--border-color)]">
               <div className="space-y-2">
-                <div className="flex items-center justify-between text-sm">
-                  <span className="text-[var(--text-secondary)] font-medium">Overall Progress</span>
-                  <span className="text-[var(--text-primary)] font-semibold">
-                    {ownedItems} / {totalItems}
-                  </span>
+                <div className="flex items-baseline justify-between gap-2">
+                  <span className="text-xs font-semibold uppercase tracking-[0.06em] text-[var(--text-muted)]">All collections</span>
+                  <span className="font-display text-xl font-extrabold leading-none text-[var(--accent-text)]">{percentage}%</span>
                 </div>
                 <Progress 
                   value={percentage} 
-                  className="h-2"
+                  className="h-1.5"
                   enableGradient={enableGoldenAccents}
                 />
-                <div className="text-xs text-[var(--text-muted)] text-center">
-                  {percentage}% complete
+                <div className="text-xs tabular-nums text-[var(--text-muted)]">
+                  {ownedItems} of {totalItems} items
                 </div>
               </div>
             </div>

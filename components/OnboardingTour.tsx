@@ -168,7 +168,7 @@ export default function OnboardingTour() {
             <div className="flex items-start justify-between mb-4">
               <div className="flex items-center gap-3">
                 <div className="p-2 bg-[var(--accent-color)]/10 rounded-lg">
-                  <Icon className="h-6 w-6 text-[var(--accent-color)]" />
+                  <Icon className="h-6 w-6 text-[var(--accent-text)]" />
                 </div>
                 <div>
                   <h3 className="text-lg font-semibold text-[var(--text-primary)]">

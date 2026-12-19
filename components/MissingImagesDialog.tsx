@@ -189,11 +189,11 @@ export default function MissingImagesDialog({
 
         {loading ? (
           <div className="flex items-center justify-center py-8">
-            <Loader2 className="h-6 w-6 animate-spin text-[var(--accent-color)]" />
+            <Loader2 className="h-6 w-6 animate-spin text-[var(--accent-text)]" />
           </div>
         ) : missingImages.length === 0 ? (
           <div className="text-center py-8">
-            <CheckCircle className="h-12 w-12 text-green-500 mx-auto mb-4" />
+            <CheckCircle className="h-12 w-12 text-[var(--accent-text)] mx-auto mb-4" />
             <p className="text-[var(--text-primary)] text-lg font-medium">All items have images!</p>
             <p className="text-[var(--text-secondary)] text-sm mt-2">No missing images found in this collection.</p>
           </div>
@@ -237,7 +237,7 @@ export default function MissingImagesDialog({
                       type="checkbox"
                       checked={selectedItems.has(item.id)}
                       onChange={() => toggleItem(item.id)}
-                      className="w-4 h-4 text-[var(--accent-color)] border-[var(--border-color)] rounded focus:ring-[var(--accent-color)]"
+                      className="w-4 h-4 text-[var(--accent-text)] border-[var(--border-color)] rounded focus:ring-[var(--accent-color)]"
                       onClick={(e) => e.stopPropagation()}
                     />
                     <div className="flex-1 min-w-0">
@@ -271,12 +271,12 @@ export default function MissingImagesDialog({
             {fillResults && (
               <div className="border border-[var(--border-color)] rounded-lg p-4 space-y-2">
                 <div className="flex items-center gap-4">
-                  <div className="flex items-center gap-2 text-green-500">
+                  <div className="flex items-center gap-2 text-[var(--accent-text)]">
                     <CheckCircle className="h-5 w-5" />
                     <span className="font-medium">{fillResults.filled} filled</span>
                   </div>
                   {fillResults.failed > 0 && (
-                    <div className="flex items-center gap-2 text-red-500">
+                    <div className="flex items-center gap-2 text-[var(--danger-color)]">
                       <XCircle className="h-5 w-5" />
                       <span className="font-medium">{fillResults.failed} failed</span>
                     </div>
@@ -287,9 +287,9 @@ export default function MissingImagesDialog({
                     {fillResults.details.map((detail) => (
                       <div key={detail.itemId} className="flex items-center gap-2 py-1">
                         {detail.success ? (
-                          <CheckCircle className="h-3 w-3 text-green-500" />
+                          <CheckCircle className="h-3 w-3 text-[var(--accent-text)]" />
                         ) : (
-                          <XCircle className="h-3 w-3 text-red-500" />
+                          <XCircle className="h-3 w-3 text-[var(--danger-color)]" />
                         )}
                         <span className="truncate">{detail.itemName}</span>
                       </div>
@@ -310,7 +310,7 @@ export default function MissingImagesDialog({
               <Button
                 onClick={handleFillImages}
                 disabled={selectedItems.size === 0 || filling}
-                className="bg-[var(--accent-color)] text-white hover:opacity-90 disabled:opacity-50"
+                className="bg-[var(--accent-color)] text-[var(--accent-ink)] hover:opacity-90 disabled:opacity-50"
               >
                 {filling ? (
                   <>

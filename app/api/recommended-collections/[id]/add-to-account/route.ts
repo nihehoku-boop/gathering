@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { invalidateCollectionCaches } from '@/lib/server-cache'
 import { getServerSession } from 'next-auth'
 import { authOptions } from "@/lib/auth-config"
 import { prisma } from '@/lib/prisma'
@@ -62,6 +63,7 @@ export async function POST(
       },
     })
 
+    invalidateCollectionCaches(null, session.user.id)
     return NextResponse.json(newCollection, { status: 201 })
   } catch (error) {
     console.error('Error adding recommended collection to account:', error)
