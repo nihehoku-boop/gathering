@@ -8,6 +8,7 @@ import { Label } from '@/components/ui/label'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Mail, AlertCircle, CheckCircle, ArrowLeft } from 'lucide-react'
 import Link from 'next/link'
+import LogoIcon from '@/components/LogoIcon'
 
 export default function ForgotPasswordPage() {
   const router = useRouter()
@@ -45,8 +46,12 @@ export default function ForgotPasswordPage() {
 
   if (success) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-[var(--bg-primary)] px-4">
-        <Card className="w-full max-w-md bg-[var(--bg-secondary)] border-[var(--border-color)] shadow-2xl">
+      <div className="min-h-screen flex flex-col items-center justify-center gap-7 bg-[var(--bg-primary)] px-4 py-10">
+        <Link href="/" className="flex items-center gap-2.5 text-[var(--text-primary)]" aria-label="Colletro home">
+          <LogoIcon width={36} height={36} />
+          <span className="text-xl font-extrabold tracking-[-0.02em]">Colletro</span>
+        </Link>
+        <Card className="w-full max-w-md bg-[var(--bg-secondary)] border-[var(--border-color)]">
           <CardContent className="py-16 text-center">
             <CheckCircle className="mx-auto h-16 w-16 text-[var(--accent-text)] mb-6" />
             <h3 className="text-xl font-semibold text-[var(--text-primary)] mb-3">
@@ -79,10 +84,14 @@ export default function ForgotPasswordPage() {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-[var(--bg-primary)] px-4">
-      <Card className="w-full max-w-md bg-[var(--bg-secondary)] border-[var(--border-color)] shadow-2xl">
+    <div className="min-h-screen flex flex-col items-center justify-center gap-7 bg-[var(--bg-primary)] px-4 py-10">
+      <Link href="/" className="flex items-center gap-2.5 text-[var(--text-primary)]" aria-label="Colletro home">
+          <LogoIcon width={36} height={36} />
+          <span className="text-xl font-extrabold tracking-[-0.02em]">Colletro</span>
+        </Link>
+        <Card className="w-full max-w-md bg-[var(--bg-secondary)] border-[var(--border-color)]">
         <CardHeader className="space-y-2">
-          <CardTitle className="text-3xl font-semibold text-center text-[var(--text-primary)] tracking-tight">
+          <CardTitle className="text-[30px] font-extrabold text-center text-[var(--text-primary)] tracking-[-0.03em]">
             Forgot Password
           </CardTitle>
           <CardDescription className="text-center text-[var(--text-secondary)]">

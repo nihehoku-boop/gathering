@@ -109,7 +109,7 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
       <Sidebar />
       <Navbar />
       <main className="min-h-screen bg-[var(--bg-primary)] lg:ml-64">
-        <div className="container mx-auto px-4 sm:px-6 py-6 sm:py-12 max-w-4xl">
+        <div className="mx-auto w-full max-w-3xl px-4 pb-16 pt-7 sm:px-8 lg:px-10">
           <Link href="/blog">
             <Button
               variant="ghost"
@@ -137,7 +137,7 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
                   {post.category}
                 </span>
               )}
-              <h1 className="text-4xl sm:text-5xl font-semibold text-[var(--text-primary)] tracking-tight">
+              <h1 className="text-[34px] font-extrabold leading-[1.02] tracking-[-0.03em] text-[var(--text-primary)] sm:text-[46px]">
                 {post.title}
               </h1>
               {post.excerpt && (

@@ -113,7 +113,7 @@ export default function SharedCollectionPage() {
       <Sidebar />
       <Navbar />
       <div className="min-h-screen bg-[var(--bg-primary)] lg:ml-64">
-        <div className="container mx-auto px-6 py-12">
+        <div className="mx-auto w-full max-w-[1600px] px-4 pb-16 pt-7 sm:px-8 lg:px-10">
           <Card className="mb-8 bg-[var(--bg-secondary)] border-[var(--border-color)] animate-fade-up">
             <CardHeader>
               <div className="flex justify-between items-start">

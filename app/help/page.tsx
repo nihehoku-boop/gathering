@@ -1,7 +1,7 @@
 import { Metadata } from 'next'
 import Link from 'next/link'
 import { Button } from '@/components/ui/button'
-import { ArrowLeft, HelpCircle, BookOpen, Users, Star, BarChart3, Upload, Search, Settings, Shield } from 'lucide-react'
+import { HelpCircle, BookOpen, Users, Star, BarChart3, Upload, Search, Settings, Shield } from 'lucide-react'
 import Sidebar from '@/components/Sidebar'
 import Navbar from '@/components/Navbar'
 
@@ -117,20 +117,11 @@ export default function HelpPage() {
       <Sidebar />
       <Navbar />
       <div className="min-h-screen bg-[var(--bg-primary)] lg:ml-64">
-        <div className="container mx-auto px-6 py-12 max-w-4xl">
+        <div className="mx-auto w-full max-w-4xl px-4 pb-16 pt-7 sm:px-8 lg:px-10">
           <div className="mb-8">
-            <Link href="/">
-              <Button
-                variant="ghost"
-                className="border-[var(--border-hover)] text-[var(--text-primary)] hover:bg-[var(--bg-tertiary)] smooth-transition mb-6"
-              >
-                <ArrowLeft className="mr-2 h-4 w-4" />
-                Back
-              </Button>
-            </Link>
             <div className="flex items-center gap-3 mb-3">
               <HelpCircle className="h-8 w-8 text-[var(--accent-text)]" />
-              <h1 className="text-4xl font-semibold text-[var(--text-primary)]">Help & FAQ</h1>
+              <h1 className="text-[34px] font-extrabold leading-[1.02] tracking-[-0.03em] text-[var(--text-primary)] sm:text-[46px]">Help & FAQ</h1>
             </div>
             <p className="text-[var(--text-secondary)] text-lg">
               Find answers to common questions and learn how to use Colletro

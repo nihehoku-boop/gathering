@@ -90,7 +90,7 @@ export default function StatisticsPage() {
       <Sidebar />
       <Navbar />
       <div className="min-h-screen bg-[var(--bg-primary)] lg:ml-64">
-        <div className="container mx-auto px-4 sm:px-6 py-6 sm:py-8">
+        <div className="mx-auto w-full max-w-[1600px] px-4 pb-16 pt-7 sm:px-8 lg:px-10">
           <div className="mb-6 sm:mb-10">
             <div className="flex items-center gap-2 sm:gap-4 mb-4 sm:mb-6">
               <Button
@@ -103,7 +103,7 @@ export default function StatisticsPage() {
               </Button>
             </div>
             <div className="flex items-center gap-2 sm:gap-3 mb-2 sm:mb-3">
-              <h1 className="text-[34px] sm:text-[46px] font-extrabold leading-[1.02] tracking-[-0.03em] text-[var(--text-primary)]">Statistics Dashboard</h1>
+              <h1 className="text-[34px] font-extrabold leading-[1.02] tracking-[-0.03em] text-[var(--text-primary)] sm:text-[46px]">Statistics Dashboard</h1>
             </div>
             <p className="text-sm sm:text-base lg:text-lg text-[var(--text-secondary)] mb-6 sm:mb-10">
               Insights into your collection

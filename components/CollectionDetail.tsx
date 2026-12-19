@@ -548,15 +548,11 @@ export default function CollectionDetail({ collectionId }: { collectionId: strin
     // Invalidate cache - items have changed
     CollectionCache.invalidateCollection(collectionId)
     // Add the new item to the list
-    setItems(prev => [newItem, ...prev])
+    setItems(prev => (prev.some(item => item.id === newItem.id) ? prev : [newItem, ...prev]))
     setTotalItemsCount(prev => prev + 1)
     fetchCollection()
-    
-    // Show success toast with progress
-    const newTotal = totalItemsCount + 1
-    const newOwned = totalOwnedCount
-    const progress = newTotal > 0 ? Math.round((newOwned / newTotal) * 100) : 0
-    toast.success(`Item added! Progress: ${newOwned}/${newTotal} (${progress}%)`)
+    window.dispatchEvent(new Event('collectionsUpdated'))
+    toast.success(`Added ${newItem.name}`)
     
     // Show achievement notification if any were unlocked
     if (newItem.newlyUnlockedAchievements && newItem.newlyUnlockedAchievements.length > 0) {
@@ -588,12 +584,7 @@ export default function CollectionDetail({ collectionId }: { collectionId: strin
         // Remove item from the list
         setItems(prev => prev.filter(item => item.id !== itemId))
         setTotalItemsCount(prev => Math.max(0, prev - 1))
-        toast.success('Item deleted successfully')
-        showAlert({
-          title: 'Success',
-          message: 'Item deleted successfully.',
-          type: 'success',
-        })
+        toast.success('Item deleted')
       } else {
         const errorData = await res.json().catch(() => ({ error: 'Failed to delete item' }))
         toast.error('Failed to delete item')
@@ -660,11 +651,7 @@ export default function CollectionDetail({ collectionId }: { collectionId: strin
         fetchCollection()
         clearSelection()
         setIsSelectionMode(false)
-        showAlert({
-          title: 'Success',
-          message: `${selectedItems.size} item${selectedItems.size > 1 ? 's' : ''} deleted successfully.`,
-          type: 'success',
-        })
+        toast.success(`${selectedItems.size} item${selectedItems.size > 1 ? 's' : ''} deleted`)
       } else {
         const errorData = await res.json()
         showAlert({
@@ -714,11 +701,12 @@ export default function CollectionDetail({ collectionId }: { collectionId: strin
         // Invalidate cache - items have changed
         CollectionCache.invalidateCollection(collectionId)
         clearSelection()
-        showAlert({
-          title: 'Success',
-          message: `${selectedItems.size} item${selectedItems.size > 1 ? 's' : ''} marked as ${isOwned ? 'owned' : 'not owned'}.`,
-          type: 'success',
-        })
+        if (isOwned && autoRemoveFromWishlist) {
+          // Owned items leave the wishlist on the server; mirror that here
+          setItems(prev => prev.map(item => (itemIdsArray.includes(item.id) ? { ...item, isInWishlist: false } : item)))
+        }
+        window.dispatchEvent(new Event('collectionsUpdated'))
+        toast.success(`${itemIdsArray.length} item${itemIdsArray.length > 1 ? 's' : ''} marked as ${isOwned ? 'owned' : 'not owned'}`)
       } else {
         // Revert on error
         setItems(previousItems)

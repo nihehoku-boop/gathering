@@ -6,7 +6,7 @@ import { useSession } from 'next-auth/react'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Progress } from '@/components/ui/progress'
-import { ArrowLeft, User, Lock, Trophy, CheckCircle2 } from 'lucide-react'
+import { User, Lock, Trophy, CheckCircle2 } from 'lucide-react'
 import Sidebar from '@/components/Sidebar'
 import Navbar from '@/components/Navbar'
 import { parseTags, getTagColor } from '@/lib/tags'
@@ -77,7 +77,7 @@ export default function PublicProfilePage() {
         <Sidebar />
         <Navbar />
         <div className="min-h-screen bg-[var(--bg-primary)] lg:ml-64">
-          <div className="container mx-auto px-6 py-8">
+          <div className="mx-auto w-full max-w-[1600px] px-4 pb-16 pt-7 sm:px-8 lg:px-10">
             <div className="text-center text-[var(--text-secondary)]">Loading profile...</div>
           </div>
         </div>
@@ -91,7 +91,7 @@ export default function PublicProfilePage() {
         <Sidebar />
         <Navbar />
         <div className="min-h-screen bg-[var(--bg-primary)] lg:ml-64">
-          <div className="container mx-auto px-6 py-8">
+          <div className="mx-auto w-full max-w-[1600px] px-4 pb-16 pt-7 sm:px-8 lg:px-10">
             <Card className="bg-[var(--bg-secondary)] border-[var(--border-color)]">
               <CardContent className="py-16 text-center">
                 <User className="mx-auto h-16 w-16 text-[var(--bg-hover)] mb-6" />
@@ -115,18 +115,8 @@ export default function PublicProfilePage() {
         <Sidebar />
         <Navbar />
         <div className="min-h-screen bg-[var(--bg-primary)] lg:ml-64">
-          <div className="container mx-auto px-6 py-8">
+          <div className="mx-auto w-full max-w-[1600px] px-4 pb-16 pt-7 sm:px-8 lg:px-10">
             <div className="mb-10">
-              <div className="flex items-center gap-4 mb-6">
-                <Button
-                  variant="ghost"
-                  onClick={() => router.push('/')}
-                  className="border-[var(--border-hover)] text-[var(--text-primary)] hover:bg-[var(--bg-tertiary)] smooth-transition"
-                >
-                  <ArrowLeft className="mr-2 h-4 w-4" />
-                  Back
-                </Button>
-              </div>
             </div>
             <Card className="bg-[var(--bg-secondary)] border-[var(--border-color)]">
               <CardContent className="py-16 text-center">
@@ -182,18 +172,8 @@ export default function PublicProfilePage() {
       <Sidebar />
       <Navbar />
       <div className="min-h-screen lg:ml-64" style={themeStyles}>
-        <div className="container mx-auto px-6 py-8">
+        <div className="mx-auto w-full max-w-[1600px] px-4 pb-16 pt-7 sm:px-8 lg:px-10">
           <div className="mb-10">
-            <div className="flex items-center gap-4 mb-6">
-              <Button
-                variant="ghost"
-                onClick={() => router.push('/')}
-                className="border-[var(--border-hover)] text-[var(--text-primary)] hover:bg-[var(--bg-tertiary)] smooth-transition"
-              >
-                <ArrowLeft className="mr-2 h-4 w-4" />
-                Back
-              </Button>
-            </div>
           </div>
 
           <div className="max-w-4xl">
@@ -222,7 +202,7 @@ export default function PublicProfilePage() {
                   )}
                   <div className="flex-1">
                     <div className="flex items-center gap-3 mb-2">
-                      <h1 className="text-3xl font-semibold text-[var(--text-primary)] flex items-center gap-2">
+                      <h1 className="text-[34px] font-extrabold leading-[1.02] tracking-[-0.03em] text-[var(--text-primary)] sm:text-[46px] flex items-center gap-2">
                         {profile.badge && (
                           <span className="text-2xl">{getBadgeEmoji(profile.badge) || profile.badge}</span>
                         )}

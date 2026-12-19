@@ -91,7 +91,7 @@ export default function AchievementsPage() {
         <Sidebar />
         <Navbar />
         <div className="min-h-screen bg-[var(--bg-primary)] lg:ml-64">
-        <div className="container mx-auto px-4 sm:px-6 py-6 sm:py-8">
+        <div className="mx-auto w-full max-w-[1600px] px-4 pb-16 pt-7 sm:px-8 lg:px-10">
           <Card className="bg-[var(--bg-secondary)] border-[var(--border-color)]">
             <CardContent className="py-12 sm:py-16 text-center">
               <Lock className="mx-auto h-12 w-12 sm:h-16 sm:w-16 text-[var(--text-muted)] mb-4 sm:mb-6" />
@@ -114,7 +114,7 @@ export default function AchievementsPage() {
       <Sidebar />
       <Navbar />
       <div className="min-h-screen bg-[var(--bg-primary)] lg:ml-64">
-        <div className="container mx-auto px-4 sm:px-6 py-6 sm:py-12">
+        <div className="mx-auto w-full max-w-[1600px] px-4 pb-16 pt-7 sm:px-8 lg:px-10">
           <div className="mb-6 sm:mb-10">
             <div className="flex items-center gap-2 sm:gap-4 mb-4 sm:mb-6">
               <Button
@@ -127,7 +127,7 @@ export default function AchievementsPage() {
               </Button>
             </div>
             <div className="flex items-center gap-2 sm:gap-3 mb-2 sm:mb-3">
-              <h1 className="text-[34px] sm:text-[46px] font-extrabold leading-[1.02] tracking-[-0.03em] text-[var(--text-primary)]">Achievements</h1>
+              <h1 className="text-[34px] font-extrabold leading-[1.02] tracking-[-0.03em] text-[var(--text-primary)] sm:text-[46px]">Achievements</h1>
             </div>
             <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 sm:gap-0 mb-6 sm:mb-10">
               <p className="text-sm sm:text-base lg:text-lg text-[var(--text-secondary)]">

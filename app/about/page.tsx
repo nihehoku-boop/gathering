@@ -3,7 +3,7 @@
 import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { ArrowLeft, Info, HelpCircle, ChevronDown, ChevronUp } from 'lucide-react'
+import { Info, HelpCircle, ChevronDown, ChevronUp } from 'lucide-react'
 import { useState } from 'react'
 import Sidebar from '@/components/Sidebar'
 import Navbar from '@/components/Navbar'
@@ -72,20 +72,10 @@ export default function AboutPage() {
       <Sidebar />
       <Navbar />
       <div className="min-h-screen bg-[var(--bg-primary)] lg:ml-64">
-        <div className="container mx-auto px-6 py-8">
+        <div className="mx-auto w-full max-w-4xl px-4 pb-16 pt-7 sm:px-8 lg:px-10">
           <div className="mb-10">
-            <div className="flex items-center gap-4 mb-6">
-              <Button
-                variant="ghost"
-                onClick={() => router.push('/')}
-                className="border-[var(--border-hover)] text-[var(--text-primary)] hover:bg-[var(--bg-tertiary)] smooth-transition"
-              >
-                <ArrowLeft className="mr-2 h-4 w-4" />
-                Back
-              </Button>
-            </div>
             <div className="flex items-center gap-3 mb-3">
-              <h1 className="text-[34px] sm:text-[46px] font-extrabold leading-[1.02] tracking-[-0.03em] text-[var(--text-primary)]">About Colletro</h1>
+              <h1 className="text-[34px] font-extrabold leading-[1.02] tracking-[-0.03em] text-[var(--text-primary)] sm:text-[46px]">About Colletro</h1>
             </div>
             <p className="text-[var(--text-secondary)] text-lg mb-10">
               Learn more about this collection management platform

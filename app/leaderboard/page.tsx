@@ -52,7 +52,7 @@ export default function LeaderboardPage() {
       case 2:
         return <Medal className="h-6 w-6 text-[#C0C0C0]" />
       case 3:
-        return <Medal className="h-6 w-6 text-[#CD7F32]" />
+        return <Medal className="h-6 w-6 text-[#B87333]" />
       default:
         return <span className="text-lg font-semibold text-[var(--text-secondary)] w-6 text-center">{rank}</span>
     }
@@ -61,11 +61,11 @@ export default function LeaderboardPage() {
   const getRankColor = (rank: number) => {
     switch (rank) {
       case 1:
-        return 'bg-gradient-to-r from-[#FFD700]/20 to-[#FFA500]/20 border-[#FFD700]'
+        return 'bg-[color-mix(in_srgb,var(--accent-color)_14%,var(--bg-secondary))] border-[var(--accent-color)]'
       case 2:
-        return 'bg-gradient-to-r from-[#C0C0C0]/20 to-[#E8E8E8]/20 border-[#C0C0C0]'
+        return 'bg-[var(--bg-secondary)] border-[#C0C0C0]'
       case 3:
-        return 'bg-gradient-to-r from-[#CD7F32]/20 to-[#D4A574]/20 border-[#CD7F32]'
+        return 'bg-[var(--bg-secondary)] border-[#B87333]'
       default:
         return 'bg-[var(--bg-secondary)] border-[var(--border-color)]'
     }
@@ -80,7 +80,7 @@ export default function LeaderboardPage() {
       <Sidebar />
       <Navbar />
       <div className="min-h-screen bg-[var(--bg-primary)] lg:ml-64">
-        <div className="container mx-auto px-4 sm:px-6 py-6 sm:py-8">
+        <div className="mx-auto w-full max-w-5xl px-4 pb-16 pt-7 sm:px-8 lg:px-10">
           <div className="mb-6 sm:mb-10">
             <div className="flex items-center gap-2 sm:gap-4 mb-4 sm:mb-6">
               <Button
@@ -93,7 +93,7 @@ export default function LeaderboardPage() {
               </Button>
             </div>
             <div className="flex items-center gap-2 sm:gap-3 mb-2 sm:mb-3">
-              <h1 className="text-[34px] sm:text-[46px] font-extrabold leading-[1.02] tracking-[-0.03em] text-[var(--text-primary)]">Leaderboard</h1>
+              <h1 className="text-[34px] font-extrabold leading-[1.02] tracking-[-0.03em] text-[var(--text-primary)] sm:text-[46px]">Leaderboard</h1>
             </div>
             <p className="text-sm sm:text-base lg:text-lg text-[var(--text-secondary)] mb-6 sm:mb-10">
               Top collectors ranked by total owned items

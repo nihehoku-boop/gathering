@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { ArrowLeft, User, Upload, X, Image as ImageIcon, Palette, Type, Layout } from 'lucide-react'
+import { User, Upload, X, Image as ImageIcon, Palette, Type, Layout } from 'lucide-react'
 import { Textarea } from '@/components/ui/textarea'
 import Sidebar from '@/components/Sidebar'
 import Navbar from '@/components/Navbar'
@@ -230,22 +230,12 @@ export default function ProfilePage() {
       <Sidebar />
       <Navbar />
       <div className="min-h-screen bg-[var(--bg-primary)] lg:ml-64">
-        <div className="container mx-auto px-6 py-8">
+        <div className="mx-auto w-full max-w-5xl px-4 pb-16 pt-7 sm:px-8 lg:px-10">
           <div className="mb-10">
-            <div className="flex items-center gap-4 mb-6">
-              <Button
-                variant="ghost"
-                onClick={() => router.push('/')}
-                className="border-[var(--border-hover)] text-[var(--text-primary)] hover:bg-[var(--bg-tertiary)] smooth-transition"
-              >
-                <ArrowLeft className="mr-2 h-4 w-4" />
-                Back
-              </Button>
-            </div>
             <div className="flex items-center justify-between mb-3">
               <div className="flex items-center gap-3">
                 <User className="h-8 w-8 text-[var(--text-primary)]" />
-                <h1 className="text-5xl font-semibold text-[var(--text-primary)] tracking-tight">Edit Profile</h1>
+                <h1 className="text-[34px] font-extrabold leading-[1.02] tracking-[-0.03em] text-[var(--text-primary)] sm:text-[46px]">Edit Profile</h1>
               </div>
               {session?.user?.id && (
                 <Button
@@ -609,7 +599,7 @@ export default function ProfilePage() {
                                 </p>
                                 {unlockedAchievements.length > 0 && (
                                   <div className="mt-3 p-2 bg-[var(--bg-secondary)] rounded border border-[var(--border-hover)]">
-                                    <p className="text-xs text-[#FFD60A] mb-1">
+                                    <p className="text-xs text-[var(--accent-text)] mb-1">
                                       Debug: You have {unlockedAchievements.length} unlocked achievement(s)
                                     </p>
                                     <p className="text-xs text-[var(--text-secondary)]">
