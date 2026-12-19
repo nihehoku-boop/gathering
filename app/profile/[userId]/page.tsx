@@ -27,7 +27,6 @@ interface Collection {
 interface PublicProfile {
   id: string
   name: string
-  email: string
   image: string | null
   isVerified: boolean
   badge: string | null

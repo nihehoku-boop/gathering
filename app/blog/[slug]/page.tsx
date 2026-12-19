@@ -60,7 +60,6 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
         select: {
           id: true,
           name: true,
-          email: true,
           image: true,
         },
       },

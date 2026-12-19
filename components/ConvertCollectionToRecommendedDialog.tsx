@@ -27,7 +27,7 @@ interface Collection {
   user: {
     id: string
     name: string | null
-    email: string
+    email?: string
   }
   _count: {
     items: number
@@ -203,7 +203,7 @@ export default function ConvertCollectionToRecommendedDialog({
                         </p>
                       )}
                       <div className="text-xs text-[var(--text-secondary)]">
-                        {collection._count.items} items • By {collection.user.name || collection.user.email}
+                        {collection._count.items} items • By {collection.user.name || 'Collector'}
                       </div>
                     </div>
                   </div>

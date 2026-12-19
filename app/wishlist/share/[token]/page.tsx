@@ -25,7 +25,6 @@ interface SharedWishlist {
   user: {
     id: string
     name: string | null
-    email: string
     image: string | null
     badge: string | null
   }
@@ -131,7 +130,7 @@ export default function SharedWishlistPage() {
                   {wishlist.user.badge && (
                     <span className="text-base">{getBadgeEmoji(wishlist.user.badge) || wishlist.user.badge}</span>
                   )}
-                  {wishlist.user.name || wishlist.user.email}
+                  {wishlist.user.name || 'Collector'}
                 </span>
               </span>
             </div>

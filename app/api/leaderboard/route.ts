@@ -30,7 +30,6 @@ async function getLeaderboardHandler() {
       select: {
         id: true,
         name: true,
-        email: true,
         image: true,
         isVerified: true,
         badge: true,
@@ -77,7 +76,7 @@ async function getLeaderboardHandler() {
 
     // Build leaderboard efficiently
     const leaderboard = users
-      .map((user: { id: string; name: string | null; email: string; image: string | null; isVerified: boolean; badge: string | null; collections: { id: string; _count: { items: number } }[] }) => {
+      .map((user: { id: string; name: string | null; image: string | null; isVerified: boolean; badge: string | null; collections: { id: string; _count: { items: number } }[] }) => {
         let totalItems = 0
         let ownedItems = 0
 
@@ -89,8 +88,7 @@ async function getLeaderboardHandler() {
 
         return {
           id: user.id,
-          name: user.name || user.email,
-          email: user.email,
+          name: user.name || 'Collector',
           image: user.image,
           isVerified: user.isVerified,
           badge: user.badge,

@@ -39,7 +39,6 @@ interface CommunityCollection {
   user: {
     id: string
     name: string | null
-    email: string
     image: string | null
     badge: string | null
     isVerified: boolean
@@ -730,7 +729,7 @@ export default function CommunityCollectionsList({
                       {collection.user.badge && (
                         <span className="text-sm">{getBadgeEmoji(collection.user.badge) || collection.user.badge}</span>
                       )}
-                      {collection.user.name || collection.user.email}
+                      {collection.user.name || 'Collector'}
                       {collection.user.isVerified && (
                         <span title="Verified account">
                           <CheckCircle2 className="h-3 w-3 text-blue-500 flex-shrink-0" />

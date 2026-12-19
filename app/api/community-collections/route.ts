@@ -101,7 +101,6 @@ export async function GET(request: NextRequest) {
           select: {
             id: true,
             name: true,
-            email: true,
             image: true,
             badge: true,
             isVerified: true,
@@ -234,7 +233,6 @@ export async function POST(request: NextRequest) {
           select: {
             id: true,
             name: true,
-            email: true,
             image: true,
             badge: true,
             isVerified: true,

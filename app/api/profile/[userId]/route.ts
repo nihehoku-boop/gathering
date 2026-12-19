@@ -13,7 +13,6 @@ export async function GET(
       select: {
         id: true,
         name: true,
-        email: true,
         image: true,
         isPrivate: true,
         isVerified: true,
@@ -55,7 +54,7 @@ export async function GET(
     if (user.isPrivate) {
       return NextResponse.json({
         id: user.id,
-        name: user.name || user.email,
+        name: user.name || 'Collector',
         isPrivate: true,
       })
     }
@@ -114,8 +113,7 @@ export async function GET(
 
     const response = NextResponse.json({
       id: user.id,
-      name: user.name || user.email,
-      email: user.email,
+      name: user.name || 'Collector',
       image: user.image,
       isVerified: user.isVerified,
       badge: user.badge,
