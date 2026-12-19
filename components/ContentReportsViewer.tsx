@@ -49,16 +49,16 @@ interface ContentReport {
 }
 
 const REPORT_REASONS: Record<string, { label: string; color: string }> = {
-  spam: { label: 'Spam or Scam', color: 'bg-red-500' },
+  spam: { label: 'Spam or Scam', color: 'bg-[var(--danger-color)]' },
   inappropriate: { label: 'Inappropriate Content', color: 'bg-orange-500' },
   copyright: { label: 'Copyright Violation', color: 'bg-purple-500' },
-  'Bug Report / Feature Request': { label: 'Bug Report / Feature Request', color: 'bg-blue-500' },
+  'Bug Report / Feature Request': { label: 'Bug Report / Feature Request', color: 'bg-[var(--info-color)]' },
   other: { label: 'Other', color: 'bg-gray-500' },
 }
 
 const STATUS_COLORS: Record<string, string> = {
   pending: 'bg-yellow-500',
-  reviewed: 'bg-blue-500',
+  reviewed: 'bg-[var(--info-color)]',
   resolved: 'bg-green-500',
   dismissed: 'bg-gray-500',
 }
@@ -226,7 +226,7 @@ export default function ContentReportsViewer() {
                       </CardTitle>
                       {getStatusBadge(report.status)}
                       {report.communityCollection.isHidden && report.communityCollection.name !== 'System: Bug Reports' && (
-                        <Badge className="bg-red-500 text-white">
+                        <Badge className="bg-[var(--danger-color)] text-white">
                           <EyeOff className="mr-1 h-3 w-3" />
                           Hidden
                         </Badge>
@@ -463,7 +463,7 @@ export default function ContentReportsViewer() {
                     variant="outline"
                     onClick={() => handleReportAction(selectedReport.id, 'hide')}
                     disabled={actionLoading === selectedReport.id}
-                    className="flex-1 border-red-500 text-red-500 hover:bg-red-500/10"
+                    className="flex-1 border-[var(--danger-color)] text-[var(--danger-color)] hover:bg-red-500/10"
                   >
                     <EyeOff className="mr-2 h-4 w-4" />
                     Hide Collection

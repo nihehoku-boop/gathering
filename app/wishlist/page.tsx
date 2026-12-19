@@ -287,7 +287,7 @@ export default function WishlistPage() {
           <div className="text-center">
             <div className="relative w-20 h-20 mx-auto mb-6">
               {/* Outer rotating ring */}
-              <div className="absolute inset-0 border-4 border-[#2a2d35] rounded-full"></div>
+              <div className="absolute inset-0 border-4 border-[var(--border-color)] rounded-full"></div>
               <div className="absolute inset-0 border-4 border-transparent border-t-[var(--accent-color)] rounded-full animate-spin"></div>
               
               {/* Inner pulsing circle */}
@@ -391,7 +391,7 @@ export default function WishlistPage() {
                   <Button
                     variant="outline"
                     onClick={selectAll}
-                    className="border-[var(--border-hover)] text-[var(--text-primary)] hover:bg-[#2a2d35] smooth-transition rounded-full"
+                    className="border-[var(--border-hover)] text-[var(--text-primary)] hover:bg-[var(--bg-tertiary)] smooth-transition rounded-full"
                   >
                     <CheckSquare2 className="mr-2 h-4 w-4" />
                     Select All
@@ -400,7 +400,7 @@ export default function WishlistPage() {
                     variant="outline"
                     onClick={clearSelection}
                     disabled={selectedItems.size === 0}
-                    className="border-[var(--border-hover)] text-[var(--text-primary)] hover:bg-[#2a2d35] smooth-transition rounded-full disabled:opacity-50 disabled:cursor-not-allowed"
+                    className="border-[var(--border-hover)] text-[var(--text-primary)] hover:bg-[var(--bg-tertiary)] smooth-transition rounded-full disabled:opacity-50 disabled:cursor-not-allowed"
                   >
                     <Square className="mr-2 h-4 w-4" />
                     Clear Selection
@@ -409,7 +409,7 @@ export default function WishlistPage() {
                     variant="outline"
                     onClick={handleBulkDelete}
                     disabled={selectedItems.size === 0}
-                    className="border-[#FF3B30] text-[#FF3B30] hover:bg-[#FF3B30]/10 smooth-transition rounded-full disabled:opacity-50 disabled:cursor-not-allowed"
+                    className="border-[var(--danger-color)] text-[var(--danger-color)] hover:bg-[#E5484D]/10 smooth-transition rounded-full disabled:opacity-50 disabled:cursor-not-allowed"
                   >
                     <Trash2 className="mr-2 h-4 w-4" />
                     Delete ({selectedItems.size})
@@ -420,7 +420,7 @@ export default function WishlistPage() {
                       setIsSelectionMode(false)
                       clearSelection()
                     }}
-                    className="border-[var(--border-hover)] text-[var(--text-primary)] hover:bg-[#2a2d35] smooth-transition rounded-full"
+                    className="border-[var(--border-hover)] text-[var(--text-primary)] hover:bg-[var(--bg-tertiary)] smooth-transition rounded-full"
                   >
                     Cancel
                   </Button>
@@ -430,7 +430,7 @@ export default function WishlistPage() {
                   <Button
                     variant="outline"
                     onClick={() => setIsSelectionMode(true)}
-                    className="border-[var(--border-hover)] text-[var(--text-primary)] hover:bg-[#2a2d35] smooth-transition rounded-full"
+                    className="border-[var(--border-hover)] text-[var(--text-primary)] hover:bg-[var(--bg-tertiary)] smooth-transition rounded-full"
                   >
                     <CheckSquare2 className="mr-2 h-4 w-4" />
                     Select
@@ -439,7 +439,7 @@ export default function WishlistPage() {
                     variant="outline"
                     onClick={copyShareLink}
                     disabled={!wishlist.isPublic || !wishlist.shareToken}
-                    className="border-[var(--border-hover)] text-[var(--text-primary)] hover:bg-[#2a2d35] smooth-transition rounded-full disabled:opacity-50 disabled:cursor-not-allowed"
+                    className="border-[var(--border-hover)] text-[var(--text-primary)] hover:bg-[var(--bg-tertiary)] smooth-transition rounded-full disabled:opacity-50 disabled:cursor-not-allowed"
                   >
                     {copied ? (
                       <>
@@ -458,8 +458,8 @@ export default function WishlistPage() {
                     onClick={togglePublic}
                     className={`border-[var(--border-hover)] smooth-transition rounded-full ${
                       wishlist.isPublic
-                        ? 'bg-[#34C759]/10 border-[#34C759] text-[#34C759]'
-                        : 'text-[var(--text-primary)] hover:bg-[#2a2d35]'
+                        ? 'bg-[#FFD45C]/10 border-[var(--accent-color)] text-[var(--accent-text)]'
+                        : 'text-[var(--text-primary)] hover:bg-[var(--bg-tertiary)]'
                     }`}
                   >
                     <Share2 className="mr-2 h-4 w-4" />
@@ -537,7 +537,7 @@ export default function WishlistPage() {
                             e.stopPropagation()
                             deleteItem(item.id)
                           }}
-                          className="absolute top-2 right-2 w-6 h-6 rounded-full bg-[#FF3B30] text-white flex items-center justify-center shadow-md hover:bg-[#C0392B] smooth-transition opacity-0 group-hover:opacity-100 transition-opacity z-10"
+                          className="absolute top-2 right-2 w-6 h-6 rounded-full bg-[var(--danger-color)] text-white flex items-center justify-center shadow-md hover:bg-[var(--danger-color)] smooth-transition opacity-0 group-hover:opacity-100 transition-opacity z-10"
                           title="Remove from wishlist"
                         >
                           <Trash2 className="h-3 w-3" />
@@ -545,7 +545,7 @@ export default function WishlistPage() {
                       )}
                     </div>
                   ) : (
-                    <div className="w-full bg-[#2a2d35] relative" style={{ aspectRatio: '2/3' }}>
+                    <div className="w-full bg-[var(--bg-tertiary)] relative" style={{ aspectRatio: '2/3' }}>
                       {isSelectionMode && (
                         <div className="absolute top-2 left-2 z-20">
                           <button
@@ -563,7 +563,7 @@ export default function WishlistPage() {
                           </button>
                         </div>
                       )}
-                      <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-[#2a2d35] to-[#1a1d24]">
+                      <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-[var(--bg-tertiary)] to-[var(--bg-secondary)]">
                         <div className="text-center p-2">
                           <div className="text-xs font-semibold text-[var(--text-secondary)]">
                             {item.itemNumber && `#${item.itemNumber}`}
@@ -579,7 +579,7 @@ export default function WishlistPage() {
                             e.stopPropagation()
                             deleteItem(item.id)
                           }}
-                          className="absolute top-2 right-2 w-6 h-6 rounded-full bg-[#FF3B30] text-white flex items-center justify-center shadow-md hover:bg-[#C0392B] smooth-transition opacity-0 group-hover:opacity-100 transition-opacity z-10"
+                          className="absolute top-2 right-2 w-6 h-6 rounded-full bg-[var(--danger-color)] text-white flex items-center justify-center shadow-md hover:bg-[var(--danger-color)] smooth-transition opacity-0 group-hover:opacity-100 transition-opacity z-10"
                           title="Remove from wishlist"
                         >
                           <Trash2 className="h-3 w-3" />

@@ -69,7 +69,7 @@ export default function Navbar() {
   return (
     <>
       <EmailVerificationBanner />
-      <nav className="border-b border-[var(--border-color)] glass sticky top-0 z-50 lg:ml-64 bg-[var(--bg-secondary)] animate-slide-in-right will-change-transform" style={{ top: 'var(--banner-height, 0px)' }}>
+      <nav className="border-b border-[var(--border-color)] glass sticky top-0 z-50 lg:ml-64" style={{ top: 'var(--banner-height, 0px)' }}>
         <div className="container mx-auto px-4 sm:px-6 h-[73px] flex items-center">
           <div className="flex justify-between items-center gap-4 w-full">
           {/* Mobile: Sidebar toggle button */}
@@ -84,10 +84,10 @@ export default function Navbar() {
           {/* Mobile: Logo in center */}
           <Link href="/" className="lg:hidden flex-1 flex items-center justify-center gap-2 hover:opacity-80 smooth-transition">
             <LogoIcon width={24} height={24} className="h-6 w-6" />
-            <h1 className="text-xl font-bold text-[var(--text-primary)] tracking-tighter">
+            <span className="font-display text-xl font-extrabold tracking-[-0.02em] text-[var(--text-primary)]">
               Colletro
-            </h1>
-            <span className="px-1.5 py-0.5 text-[10px] font-semibold uppercase bg-[var(--accent-color)] text-black rounded">
+            </span>
+            <span className="rounded-full border border-[var(--border-hover)] px-1.5 py-px text-[10px] font-semibold uppercase tracking-wide text-[var(--text-secondary)]">
               Beta
             </span>
           </Link>
@@ -100,7 +100,7 @@ export default function Navbar() {
                 onClick={() => router.push(item.path)}
                 className={`text-sm smooth-transition flex items-center gap-1.5 ${
                   pathname === item.path 
-                    ? 'text-[var(--accent-color)] font-medium' 
+                    ? 'text-[var(--text-primary)] font-semibold underline decoration-[var(--accent-color)] decoration-2 underline-offset-[10px]' 
                     : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                 }`}
               >
@@ -122,7 +122,7 @@ export default function Navbar() {
                   onClick={() => router.push('/profile')}
                   className={`text-sm smooth-transition flex items-center gap-1.5 ${
                     pathname === '/profile' 
-                      ? 'text-[var(--accent-color)] font-medium' 
+                      ? 'text-[var(--text-primary)] font-semibold underline decoration-[var(--accent-color)] decoration-2 underline-offset-[10px]' 
                       : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                   }`}
                 >
@@ -134,7 +134,7 @@ export default function Navbar() {
                     {session.user?.name || session.user?.email}
                     {(session.user as any)?.isVerified && (
                       <span title="Verified account">
-                        <CheckCircle2 className="h-4 w-4 text-blue-500 flex-shrink-0" />
+                        <CheckCircle2 className="h-4 w-4 text-[var(--info-color)] flex-shrink-0" />
                       </span>
                     )}
                   </span>
@@ -208,7 +208,7 @@ export default function Navbar() {
                         }}
                         className={`w-full px-4 py-3 text-left text-sm smooth-transition flex items-center gap-2 ${
                           pathname === item.path
-                            ? 'bg-[var(--accent-color)]/20 text-[var(--accent-color)]'
+                            ? 'bg-[var(--bg-tertiary)] text-[var(--text-primary)] font-medium'
                             : 'text-[var(--text-primary)] hover:bg-[var(--bg-tertiary)]'
                         }`}
                       >

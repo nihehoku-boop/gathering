@@ -4,80 +4,113 @@
 
 @layer base {
   :root {
-    /* Letterboxd-style dark theme with subtle dark blue tint */
-    --background: 220 20% 8%; /* Very dark blue-gray background */
-    --foreground: 0 0% 98%; /* #fafafa - Almost white text */
-    --card: 220 18% 12%; /* Dark blue-gray card background */
-    --card-foreground: 0 0% 98%;
-    --popover: 220 18% 12%;
-    --popover-foreground: 0 0% 98%;
-    --primary: 210 100% 50%; /* Apple blue #007AFF */
-    --primary-foreground: 0 0% 100%;
-    --secondary: 220 15% 18%; /* Dark blue-gray secondary */
-    --secondary-foreground: 0 0% 78%;
-    --muted: 220 15% 18%;
-    --muted-foreground: 0 0% 59%; /* #969696 - Muted text */
-    --accent: 220 15% 22%;
-    --accent-foreground: 0 0% 98%;
-    --destructive: 0 84% 60%; /* Apple red #FF3B30 */
+    /* Colletro "Butter & Cobalt" (dark, default) */
+    --background: 225 11% 17%;
+    --foreground: 43 22% 94%;
+    --card: 223 10% 21%;
+    --card-foreground: 43 22% 94%;
+    --popover: 223 10% 21%;
+    --popover-foreground: 43 22% 94%;
+    --primary: 44 100% 68%;
+    --primary-foreground: 225 11% 17%;
+    --secondary: 225 10% 23%;
+    --secondary-foreground: 43 22% 94%;
+    --muted: 225 10% 23%;
+    --muted-foreground: 44 6% 70%;
+    --accent: 225 10% 23%;
+    --accent-foreground: 43 22% 94%;
+    --destructive: 358 75% 59%;
     --destructive-foreground: 0 0% 100%;
-    --border: 220 15% 20%; /* Subtle blue-gray borders */
-    --input: 220 15% 18%;
-    --ring: 210 100% 50%; /* Will be overridden by accent color in settings */
-    --radius: 0.75rem; /* Slightly more rounded, Apple-style */
-    
-    /* Custom accent color (default: green) */
-    --accent-color: #34C759;
-    --accent-color-hover: #2BAE4A;
-    
-    /* Premium gold accents for trove features */
-    --gold-color: #FFB800;
-    --gold-color-dark: #D4AF37;
-    --gold-color-hover: #FFC933;
-    
-    /* Theme-specific colors */
-    --bg-primary: #0f1114;
-    --bg-secondary: #1a1d24;
-    --bg-tertiary: #2a2d35;
-    --bg-hover: #353842;
-    --text-primary: #fafafa;
-    --text-secondary: #969696;
-    --text-muted: #666;
-    --border-color: #2a2d35;
-    --border-hover: #353842;
+    --border: 223 10% 28%;
+    --input: 223 10% 28%;
+    --ring: 44 100% 68%;
+    --radius: 0.75rem;
+
+    /* Accent: user-selectable, always a light colour so dark ink sits on it */
+    --accent-color: #FFD45C;
+    --accent-color-hover: #FFDE80;
+    --accent-ink: #26282F;
+    --accent-text: var(--accent-color);
+
+    --gold-color: #FFD45C;
+    --gold-color-dark: #E0B43A;
+    --gold-color-hover: #FFDE80;
+
+    /* Surfaces and text */
+    --bg-primary: #26282F;
+    --bg-secondary: #30333B;
+    --bg-tertiary: #353841;
+    --bg-hover: #3C3F49;
+    --text-primary: #F3F1EC;
+    --text-secondary: #B9B6AE;
+    --text-muted: #9A978F;
+    --border-color: #41454F;
+    --border-hover: #555A66;
+    --track-color: #4A4E59;
+
+    /* Signals */
+    --info-color: #7C93FF;
+    --danger-color: #E5484D;
+    --warning-color: #FFA94D;
+
+    /* Aliases used by the collection view */
+    --cv-ground: var(--bg-primary);
+    --cv-panel: var(--bg-secondary);
+    --cv-raised: var(--bg-tertiary);
+    --cv-line: var(--border-color);
+    --cv-line-strong: var(--border-hover);
+    --cv-track: var(--track-color);
+    --cv-ink: var(--text-primary);
+    --cv-ink-2: #D6D3CC;
+    --cv-muted: var(--text-secondary);
+    --cv-faint: var(--text-muted);
+    --cv-accent: var(--accent-color);
+    --cv-accent-hover: var(--accent-color-hover);
+    --cv-accent-ink: var(--accent-ink);
+    --cv-accent-text: var(--accent-text);
+    --cv-cobalt: var(--info-color);
   }
-  
+
   :root.light {
-    /* Light theme colors */
-    --background: 0 0% 98%; /* Light gray background */
-    --foreground: 220 20% 8%; /* Dark text */
-    --card: 0 0% 100%; /* White card background */
-    --card-foreground: 220 20% 8%;
+    --background: 43 26% 95%;
+    --foreground: 225 10% 15%;
+    --card: 0 0% 100%;
+    --card-foreground: 225 10% 15%;
     --popover: 0 0% 100%;
-    --popover-foreground: 220 20% 8%;
-    --primary: 210 100% 50%; /* Apple blue #007AFF */
-    --primary-foreground: 0 0% 100%;
-    --secondary: 0 0% 96%; /* Light gray secondary */
-    --secondary-foreground: 220 20% 8%;
-    --muted: 0 0% 96%;
-    --muted-foreground: 0 0% 45%; /* Darker muted text */
-    --accent: 0 0% 96%;
-    --accent-foreground: 220 20% 8%;
-    --destructive: 0 84% 60%; /* Apple red #FF3B30 */
-    --destructive-foreground: 0 0% 100%;
-    --border: 0 0% 90%; /* Light gray borders */
-    --input: 0 0% 96%;
-    
-    /* Theme-specific colors for light mode */
-    --bg-primary: #ffffff;
-    --bg-secondary: #f8f9fa;
-    --bg-tertiary: #e9ecef;
-    --bg-hover: #dee2e6;
-    --text-primary: #212529;
-    --text-secondary: #6c757d;
-    --text-muted: #adb5bd;
-    --border-color: #dee2e6;
-    --border-hover: #ced4da;
+    --popover-foreground: 225 10% 15%;
+    --primary-foreground: 225 11% 17%;
+    --secondary: 42 15% 90%;
+    --secondary-foreground: 225 10% 15%;
+    --muted: 42 15% 90%;
+    --muted-foreground: 42 6% 35%;
+    --accent: 42 15% 90%;
+    --accent-foreground: 225 10% 15%;
+    --destructive: 358 65% 49%;
+    --border: 42 17% 86%;
+    --input: 42 17% 86%;
+
+    --accent-text: color-mix(in srgb, var(--accent-color) 40%, #23252B);
+
+    --bg-primary: #F6F4EF;
+    --bg-secondary: #FFFFFF;
+    --bg-tertiary: #ECE9E2;
+    --bg-hover: #E3DFD6;
+    --text-primary: #23252B;
+    --text-secondary: #5F5C55;
+    --text-muted: #7A766E;
+    --border-color: #E2DED5;
+    --border-hover: #C9C4B9;
+    --track-color: #DDD8CE;
+
+    --info-color: #3F57D6;
+    --danger-color: #CE2C31;
+    --warning-color: #B25E00;
+    --cv-ink-2: #3A3D45;
+  }
+
+  h1, h2, h3, .font-display, .cv-display {
+    font-family: var(--font-display), var(--font-sans), system-ui, sans-serif;
+    letter-spacing: -0.02em;
   }
 }
 
@@ -101,13 +134,13 @@
 
 @layer utilities {
   .glass {
-    background: rgba(26, 29, 36, 0.8);
+    background: rgba(38, 40, 47, 0.85);
     backdrop-filter: blur(20px) saturate(180%);
     -webkit-backdrop-filter: blur(20px) saturate(180%);
   }
   
   .light .glass {
-    background: rgba(248, 249, 250, 0.8);
+    background: rgba(246, 244, 239, 0.85);
     backdrop-filter: blur(20px) saturate(180%);
     -webkit-backdrop-filter: blur(20px) saturate(180%);
   }
@@ -127,7 +160,7 @@
   
   .accent-button {
     background-color: var(--accent-color);
-    color: white;
+    color: var(--accent-ink) !important;
     transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
   }
   
@@ -247,7 +280,7 @@
   .bg-gradient-animated {
     background: linear-gradient(
       135deg,
-      #0a0e1a 0%,
+      #1E2026 0%,
       var(--bg-primary) 33%,
       var(--bg-secondary) 66%,
       var(--bg-primary) 100%
@@ -437,3 +470,23 @@
   }
 }
 
+
+/* Collection view redesign: tokens live in :root, see top of file */
+.cv {
+  background: var(--bg-primary);
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+}
+@keyframes cv-panel-in {
+  from { transform: translateX(28px); opacity: 0; }
+}
+@keyframes cv-sheet-in {
+  from { transform: translateY(32px); opacity: 0; }
+}
+.cv-panel { animation: cv-panel-in 220ms ease-out; }
+@media (max-width: 1023px) {
+  .cv-panel { animation-name: cv-sheet-in; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cv-panel { animation: none; }
+}

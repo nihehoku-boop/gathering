@@ -245,7 +245,7 @@ export default function StatisticsPage() {
                       <div className="flex justify-between items-center mb-2">
                         <div className="flex items-center gap-2">
                           <span
-                            className="text-[var(--text-primary)] font-medium cursor-pointer hover:text-[var(--accent-color)] smooth-transition"
+                            className="text-[var(--text-primary)] font-medium cursor-pointer hover:text-[var(--accent-text)] smooth-transition"
                             onClick={() => router.push(`/collections/${collection.id}`)}
                           >
                             {collection.name}
@@ -287,7 +287,7 @@ export default function StatisticsPage() {
                         {collection.ownedCount} owned of {collection.itemCount} items
                       </div>
                     </div>
-                    <div className="text-lg font-semibold text-[var(--accent-color)]">
+                    <div className="text-lg font-semibold text-[var(--accent-text)]">
                       {collection.itemCount}
                     </div>
                   </div>

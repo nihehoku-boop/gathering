@@ -175,7 +175,7 @@ export default function ImageUpload({
             variant="outline"
             onClick={handleRemove}
             disabled={uploading}
-            className="border-[var(--border-hover)] text-[#FF3B30] hover:bg-[var(--bg-tertiary)] hover:text-[#C0392B] smooth-transition"
+            className="border-[var(--border-hover)] text-[var(--danger-color)] hover:bg-[var(--bg-tertiary)] hover:text-[var(--danger-color)] smooth-transition"
           >
             <X className="h-4 w-4" />
           </Button>
@@ -184,7 +184,7 @@ export default function ImageUpload({
 
       {preview && (
         <div
-          className="relative border border-[#2a2d35] rounded-lg overflow-hidden bg-[var(--bg-tertiary)]"
+          className="relative border border-[var(--border-color)] rounded-lg overflow-hidden bg-[var(--bg-tertiary)]"
           style={aspectRatio ? { aspectRatio } : undefined}
         >
           <img

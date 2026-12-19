@@ -107,7 +107,7 @@ export default function CreateRecommendedCollectionDialog({
                 onChange={(e) => setName(e.target.value)}
                 placeholder="e.g., Tintin, Lucky Luke"
                 required
-                className="bg-[var(--bg-tertiary)] border-[var(--border-hover)] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[#007AFF] smooth-transition"
+                className="bg-[var(--bg-tertiary)] border-[var(--border-hover)] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--info-color)] smooth-transition"
               />
             </div>
             <div className="space-y-2">
@@ -134,7 +134,7 @@ export default function CreateRecommendedCollectionDialog({
                 onChange={(e) => setDescription(e.target.value)}
                 placeholder="Optional description"
                 rows={3}
-                className="bg-[var(--bg-tertiary)] border-[var(--border-hover)] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[#007AFF] smooth-transition"
+                className="bg-[var(--bg-tertiary)] border-[var(--border-hover)] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--info-color)] smooth-transition"
               />
             </div>
             <div className="space-y-2">
@@ -171,7 +171,7 @@ export default function CreateRecommendedCollectionDialog({
                   value={coverImage}
                   onChange={(e) => setCoverImage(e.target.value)}
                   placeholder="https://example.com/image.jpg"
-                  className="bg-[var(--bg-tertiary)] border-[var(--border-hover)] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[#007AFF] smooth-transition mt-1"
+                  className="bg-[var(--bg-tertiary)] border-[var(--border-hover)] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--info-color)] smooth-transition mt-1"
                 />
               </div>
               <div className="mt-2">
@@ -202,7 +202,7 @@ export default function CreateRecommendedCollectionDialog({
                 id="isPublic"
                 checked={isPublic}
                 onChange={(e) => setIsPublic(e.target.checked)}
-                className="w-4 h-4 rounded border-[var(--border-hover)] bg-[var(--bg-tertiary)] text-[var(--accent-color)] focus:ring-[var(--accent-color)]"
+                className="w-4 h-4 rounded border-[var(--border-hover)] bg-[var(--bg-tertiary)] text-[var(--accent-text)] focus:ring-[var(--accent-color)]"
               />
               <Label htmlFor="isPublic" className="text-[var(--text-primary)] cursor-pointer">
                 Make this collection visible to all users

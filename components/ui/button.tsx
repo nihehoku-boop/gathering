@@ -9,7 +9,7 @@ const buttonVariants = cva(
   {
     variants: {
       variant: {
-        default: "bg-[var(--accent-color)] text-white hover:bg-[var(--accent-color-hover)]",
+        default: "bg-[var(--accent-color)] text-[var(--accent-ink)] hover:bg-[var(--accent-color-hover)]",
         destructive:
           "bg-destructive text-destructive-foreground hover:bg-destructive/90",
         outline:
@@ -17,7 +17,7 @@ const buttonVariants = cva(
         secondary:
           "bg-secondary text-secondary-foreground hover:bg-secondary/80",
         ghost: "hover:bg-accent hover:text-accent-foreground",
-        link: "text-[var(--accent-color)] underline-offset-4 hover:text-[var(--accent-color-hover)] hover:underline",
+        link: "text-[var(--accent-text)] underline-offset-4 hover:text-[var(--accent-color-hover)] hover:underline",
       },
       size: {
         default: "h-11 min-h-[44px] px-4 py-2",

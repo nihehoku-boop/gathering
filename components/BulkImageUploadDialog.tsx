@@ -299,7 +299,7 @@ export default function BulkImageUploadDialog({
                 }
               }}
               placeholder="e.g., XXX (for files like XXX_001.jpg, XXX_002.png)"
-              className="bg-[var(--bg-tertiary)] border-[var(--border-hover)] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[#007AFF] smooth-transition"
+              className="bg-[var(--bg-tertiary)] border-[var(--border-hover)] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--info-color)] smooth-transition"
               disabled={uploading}
             />
             <p className="text-xs text-[var(--text-secondary)]">
@@ -361,24 +361,24 @@ export default function BulkImageUploadDialog({
                               {progress?.itemName && `: ${progress.itemName}`}
                             </div>
                           ) : (
-                            <div className="text-xs text-[#FF3B30] mt-1">
+                            <div className="text-xs text-[var(--danger-color)] mt-1">
                               ⚠ No matching item found
                             </div>
                           )}
                           {progress?.status === 'uploading' && (
-                            <div className="text-xs text-[#007AFF] mt-1 flex items-center gap-1">
+                            <div className="text-xs text-[var(--info-color)] mt-1 flex items-center gap-1">
                               <Loader2 className="h-3 w-3 animate-spin" />
                               Uploading...
                             </div>
                           )}
                           {progress?.status === 'success' && (
-                            <div className="text-xs text-[#34C759] mt-1 flex items-center gap-1">
+                            <div className="text-xs text-[var(--accent-text)] mt-1 flex items-center gap-1">
                               <CheckCircle2 className="h-3 w-3" />
                               Uploaded successfully
                             </div>
                           )}
                           {progress?.status === 'error' && (
-                            <div className="text-xs text-[#FF3B30] mt-1 flex items-center gap-1">
+                            <div className="text-xs text-[var(--danger-color)] mt-1 flex items-center gap-1">
                               <AlertCircle className="h-3 w-3" />
                               {progress.error}
                             </div>
@@ -389,7 +389,7 @@ export default function BulkImageUploadDialog({
                             variant="ghost"
                             size="icon"
                             onClick={() => handleRemoveFile(index)}
-                            className="text-[var(--text-secondary)] hover:text-[#FF3B30] flex-shrink-0"
+                            className="text-[var(--text-secondary)] hover:text-[var(--danger-color)] flex-shrink-0"
                           >
                             <X className="h-4 w-4" />
                           </Button>
@@ -402,7 +402,7 @@ export default function BulkImageUploadDialog({
             </div>
           )}
         </CardContent>
-        <CardFooter className="flex justify-end gap-2 border-t border-[#2a2d35] pt-4">
+        <CardFooter className="flex justify-end gap-2 border-t border-[var(--border-color)] pt-4">
           <Button
             variant="outline"
             onClick={handleClose}

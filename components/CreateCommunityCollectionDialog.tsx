@@ -135,7 +135,7 @@ export default function CreateCommunityCollectionDialog({
                 id="template"
                 value={template}
                 onChange={(e) => setTemplate(e.target.value)}
-                className="w-full px-3 py-2 bg-[#2a2d35] border border-[#353842] rounded-md text-[var(--text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-color)]"
+                className="w-full px-3 py-2 bg-[var(--bg-tertiary)] border border-[var(--border-hover)] rounded-md text-[var(--text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-color)]"
               >
                 {ITEM_TEMPLATES.map((t) => (
                   <option key={t.id} value={t.id}>
@@ -159,7 +159,7 @@ export default function CreateCommunityCollectionDialog({
               />
               {coverImage && (
                 <div className="mt-2 relative group">
-                  <div className="w-full h-48 overflow-hidden bg-[#2a2d35] rounded border border-[#2a2d35] relative">
+                  <div className="w-full h-48 overflow-hidden bg-[var(--bg-tertiary)] rounded border border-[var(--border-color)] relative">
                     <img
                       src={coverImage}
                       alt="Cover preview"
@@ -210,7 +210,7 @@ export default function CreateCommunityCollectionDialog({
               type="button"
               variant="outline"
               onClick={() => onOpenChange(false)}
-              className="border-[#353842] text-[var(--text-primary)] hover:bg-[#2a2d35] smooth-transition"
+              className="border-[var(--border-hover)] text-[var(--text-primary)] hover:bg-[var(--bg-tertiary)] smooth-transition"
             >
               Cancel
             </Button>

@@ -94,7 +94,7 @@ export default function PublicProfilePage() {
           <div className="container mx-auto px-6 py-8">
             <Card className="bg-[var(--bg-secondary)] border-[var(--border-color)]">
               <CardContent className="py-16 text-center">
-                <User className="mx-auto h-16 w-16 text-[#353842] mb-6" />
+                <User className="mx-auto h-16 w-16 text-[var(--bg-hover)] mb-6" />
                 <h3 className="text-xl font-semibold text-[var(--text-primary)] mb-3">
                   Profile not found
                 </h3>
@@ -121,7 +121,7 @@ export default function PublicProfilePage() {
                 <Button
                   variant="ghost"
                   onClick={() => router.push('/')}
-                  className="border-[var(--border-hover)] text-[var(--text-primary)] hover:bg-[#2a2d35] smooth-transition"
+                  className="border-[var(--border-hover)] text-[var(--text-primary)] hover:bg-[var(--bg-tertiary)] smooth-transition"
                 >
                   <ArrowLeft className="mr-2 h-4 w-4" />
                   Back
@@ -130,7 +130,7 @@ export default function PublicProfilePage() {
             </div>
             <Card className="bg-[var(--bg-secondary)] border-[var(--border-color)]">
               <CardContent className="py-16 text-center">
-                <Lock className="mx-auto h-16 w-16 text-[#353842] mb-6" />
+                <Lock className="mx-auto h-16 w-16 text-[var(--bg-hover)] mb-6" />
                 <h3 className="text-xl font-semibold text-[var(--text-primary)] mb-3">
                   Private Profile
                 </h3>
@@ -164,7 +164,7 @@ export default function PublicProfilePage() {
     if (theme.cardStyle === 'minimal') {
       cardClassName = 'bg-transparent border-none'
     } else if (theme.cardStyle === 'bordered') {
-      cardClassName = 'bg-[#1a1d24] border-2 border-[var(--accent-color)]'
+      cardClassName = 'bg-[var(--bg-secondary)] border-2 border-[var(--accent-color)]'
     }
     
     // Font size
@@ -188,7 +188,7 @@ export default function PublicProfilePage() {
               <Button
                 variant="ghost"
                 onClick={() => router.push('/')}
-                className="border-[var(--border-hover)] text-[var(--text-primary)] hover:bg-[#2a2d35] smooth-transition"
+                className="border-[var(--border-hover)] text-[var(--text-primary)] hover:bg-[var(--bg-tertiary)] smooth-transition"
               >
                 <ArrowLeft className="mr-2 h-4 w-4" />
                 Back
@@ -211,10 +211,10 @@ export default function PublicProfilePage() {
                     <img
                       src={profile.image}
                       alt={profile.name}
-                      className={`w-24 h-24 rounded-full border-2 border-[var(--border-hover)] ${profile.bannerImage ? '-mt-12 bg-[#1a1d24] p-1' : ''}`}
+                      className={`w-24 h-24 rounded-full border-2 border-[var(--border-hover)] ${profile.bannerImage ? '-mt-12 bg-[var(--bg-secondary)] p-1' : ''}`}
                     />
                   ) : (
-                    <div className={`w-24 h-24 rounded-full bg-[#2a2d35] border-2 border-[var(--border-hover)] flex items-center justify-center ${profile.bannerImage ? '-mt-12 bg-[#1a1d24]' : ''}`}>
+                    <div className={`w-24 h-24 rounded-full bg-[var(--bg-tertiary)] border-2 border-[var(--border-hover)] flex items-center justify-center ${profile.bannerImage ? '-mt-12 bg-[var(--bg-secondary)]' : ''}`}>
                       <span className="text-3xl font-semibold text-[var(--text-primary)]">
                         {profile.name.charAt(0).toUpperCase()}
                       </span>
@@ -229,7 +229,7 @@ export default function PublicProfilePage() {
                         {profile.name}
                         {profile.isVerified && (
                           <span title="Verified account">
-                            <CheckCircle2 className="h-6 w-6 text-blue-500 flex-shrink-0" />
+                            <CheckCircle2 className="h-6 w-6 text-[var(--info-color)] flex-shrink-0" />
                           </span>
                         )}
                       </h1>
@@ -269,7 +269,7 @@ export default function PublicProfilePage() {
               <Card className={cardClassName}>
                 <CardHeader>
                   <CardTitle className="text-[var(--text-primary)] flex items-center gap-2">
-                    <Trophy className="h-5 w-5 text-[var(--accent-color)]" />
+                    <Trophy className="h-5 w-5 text-[var(--accent-text)]" />
                     Top Collections
                   </CardTitle>
                   <CardDescription className="text-[var(--text-secondary)]">
@@ -281,11 +281,11 @@ export default function PublicProfilePage() {
                     {profile.topCollections.map((collection) => (
                       <div
                         key={collection.id}
-                        className="bg-[#2a2d35] rounded-lg overflow-hidden hover:border-[var(--accent-color)]/50 border border-[var(--border-hover)] smooth-transition cursor-pointer"
+                        className="bg-[var(--bg-tertiary)] rounded-lg overflow-hidden hover:border-[var(--accent-color)]/50 border border-[var(--border-hover)] smooth-transition cursor-pointer"
                         onClick={() => router.push(`/collections/${collection.id}`)}
                       >
                         {collection.coverImage && (
-                          <div className="w-full h-48 overflow-hidden bg-[#1a1d24]">
+                          <div className="w-full h-48 overflow-hidden bg-[var(--bg-secondary)]">
                             <img
                               src={collection.coverImage}
                               alt={collection.name}
@@ -298,7 +298,7 @@ export default function PublicProfilePage() {
                             {collection.name}
                           </h3>
                           {collection.category && (
-                            <span className="text-xs text-[var(--text-secondary)] bg-[#1a1d24] px-2 py-1 rounded-md mb-2 inline-block">
+                            <span className="text-xs text-[var(--text-secondary)] bg-[var(--bg-secondary)] px-2 py-1 rounded-md mb-2 inline-block">
                               {collection.category}
                             </span>
                           )}
@@ -332,7 +332,7 @@ export default function PublicProfilePage() {
                                 {collection.progress}%
                               </span>
                             </div>
-                            <Progress value={collection.progress} className="h-2 bg-[#1a1d24]" />
+                            <Progress value={collection.progress} className="h-2 bg-[var(--bg-secondary)]" />
                             <div className="text-xs text-[var(--text-secondary)] text-center">
                               {collection.ownedItems} / {collection.totalItems} items
                             </div>
@@ -346,7 +346,7 @@ export default function PublicProfilePage() {
             ) : (
               <Card className="bg-[var(--bg-secondary)] border-[var(--border-color)]">
                 <CardContent className="py-16 text-center">
-                  <Trophy className="mx-auto h-16 w-16 text-[#353842] mb-6" />
+                  <Trophy className="mx-auto h-16 w-16 text-[var(--bg-hover)] mb-6" />
                   <h3 className="text-xl font-semibold text-[var(--text-primary)] mb-3">
                     No collections yet
                   </h3>

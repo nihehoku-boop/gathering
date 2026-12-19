@@ -13,17 +13,8 @@ import Sidebar from '@/components/Sidebar'
 import Navbar from '@/components/Navbar'
 import { hexToHsl } from '@/lib/color-utils'
 import { useTheme } from '@/components/ThemeProvider'
+import { ACCENT_COLORS, DEFAULT_ACCENT, normalizeAccent, accentHover } from '@/lib/accent'
 
-const ACCENT_COLORS = [
-  { name: 'Yellow', value: '#FFD60A', class: 'bg-[#FFD60A]' },
-  { name: 'Blue', value: '#007AFF', class: 'bg-[#007AFF]' },
-  { name: 'Green', value: '#34C759', class: 'bg-[#34C759]' },
-  { name: 'Orange', value: '#FF9500', class: 'bg-[#FF9500]' },
-  { name: 'Red', value: '#FF3B30', class: 'bg-[#FF3B30]' },
-  { name: 'Purple', value: '#AF52DE', class: 'bg-[#AF52DE]' },
-  { name: 'Pink', value: '#FF2D55', class: 'bg-[#FF2D55]' },
-  { name: 'Teal', value: '#5AC8FA', class: 'bg-[#5AC8FA]' },
-]
 
 const adjustBrightness = (color: string, percent: number) => {
   const num = parseInt(color.replace('#', ''), 16)
@@ -38,7 +29,7 @@ export default function SettingsPage() {
   const router = useRouter()
   const { data: session, update } = useSession()
   const { theme, toggleTheme } = useTheme()
-  const [accentColor, setAccentColor] = useState('#34C759')
+  const [accentColor, setAccentColor] = useState(DEFAULT_ACCENT)
   const [showProgressInSidebar, setShowProgressInSidebar] = useState(true)
   const [enableGoldenAccents, setEnableGoldenAccents] = useState(true)
   const [autoRemoveFromWishlist, setAutoRemoveFromWishlist] = useState(true)
@@ -61,7 +52,7 @@ export default function SettingsPage() {
         const profileRes = await fetch('/api/user/profile')
         if (profileRes.ok) {
           const profileData = await profileRes.json()
-          const savedAccentColor = profileData.accentColor || '#34C759'
+          const savedAccentColor = normalizeAccent(profileData.accentColor)
           setAccentColor(savedAccentColor)
           setEnableGoldenAccents(profileData.enableGoldenAccents !== false) // Default to true
           setAutoRemoveFromWishlist(profileData.autoRemoveFromWishlist !== false) // Default to true
@@ -69,7 +60,7 @@ export default function SettingsPage() {
           
           // Apply accent color
           document.documentElement.style.setProperty('--accent-color', savedAccentColor)
-          document.documentElement.style.setProperty('--accent-color-hover', adjustBrightness(savedAccentColor, -20))
+          document.documentElement.style.setProperty('--accent-color-hover', accentHover(savedAccentColor))
           
           // Also update ring color to match accent color (for focus states)
           const accentHsl = hexToHsl(savedAccentColor)
@@ -89,12 +80,12 @@ export default function SettingsPage() {
       } catch (error) {
         console.error('Error fetching settings:', error)
         // Fallback to defaults
-        setAccentColor('#34C759')
+        setAccentColor(DEFAULT_ACCENT)
         setEnableGoldenAccents(true)
         setAutoRemoveFromWishlist(true)
-        document.documentElement.style.setProperty('--accent-color', '#34C759')
-        document.documentElement.style.setProperty('--accent-color-hover', adjustBrightness('#34C759', -20))
-        const defaultHsl = hexToHsl('#34C759')
+        document.documentElement.style.setProperty('--accent-color', DEFAULT_ACCENT)
+        document.documentElement.style.setProperty('--accent-color-hover', accentHover(DEFAULT_ACCENT))
+        const defaultHsl = hexToHsl(DEFAULT_ACCENT)
         document.documentElement.style.setProperty('--ring', defaultHsl)
       } finally {
         setLoading(false)
@@ -110,7 +101,7 @@ export default function SettingsPage() {
     setSaving(true)
     
     // Apply immediately for better UX
-    const accentColorHover = adjustBrightness(color, -20)
+    const accentColorHover = accentHover(color)
     document.documentElement.style.setProperty('--accent-color', color)
     document.documentElement.style.setProperty('--accent-color-hover', accentColorHover)
     
@@ -153,10 +144,10 @@ export default function SettingsPage() {
         const profileRes = await fetch('/api/user/profile')
         if (profileRes.ok) {
           const profileData = await profileRes.json()
-          const savedColor = profileData.accentColor || '#34C759'
+          const savedColor = normalizeAccent(profileData.accentColor)
           setAccentColor(savedColor)
           document.documentElement.style.setProperty('--accent-color', savedColor)
-          document.documentElement.style.setProperty('--accent-color-hover', adjustBrightness(savedColor, -20))
+          document.documentElement.style.setProperty('--accent-color-hover', accentHover(savedColor))
           const savedHsl = hexToHsl(savedColor)
           document.documentElement.style.setProperty('--ring', savedHsl)
         }
@@ -168,10 +159,10 @@ export default function SettingsPage() {
       const profileRes = await fetch('/api/user/profile')
       if (profileRes.ok) {
         const profileData = await profileRes.json()
-        const savedColor = profileData.accentColor || '#34C759'
+        const savedColor = normalizeAccent(profileData.accentColor)
         setAccentColor(savedColor)
         document.documentElement.style.setProperty('--accent-color', savedColor)
-        document.documentElement.style.setProperty('--accent-color-hover', adjustBrightness(savedColor, -20))
+        document.documentElement.style.setProperty('--accent-color-hover', accentHover(savedColor))
         const savedHsl = hexToHsl(savedColor)
         document.documentElement.style.setProperty('--ring', savedHsl)
       }
@@ -406,13 +397,13 @@ export default function SettingsPage() {
                     <div 
                       className="w-11 h-6 peer-focus:outline-none peer-focus:ring-2 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all"
                       style={{
-                        backgroundColor: theme === 'light' ? accentColor : '#2a2d35',
+                        backgroundColor: theme === 'light' ? accentColor : 'var(--bg-tertiary)',
                         '--tw-ring-color': accentColor,
                       } as React.CSSProperties}
                     ></div>
                   </label>
                 </div>
-                <div className="flex items-center gap-2 text-sm text-[#969696]">
+                <div className="flex items-center gap-2 text-sm text-[var(--text-secondary)]">
                   {theme === 'dark' ? (
                     <>
                       <Moon className="h-4 w-4" />
@@ -433,7 +424,7 @@ export default function SettingsPage() {
                 <p className="text-sm text-[var(--text-secondary)]">
                   Choose your preferred accent color for buttons and highlights
                 </p>
-                <div className="grid grid-cols-4 sm:grid-cols-8 gap-3">
+                <div className="grid grid-cols-6 gap-3 max-w-md">
                   {ACCENT_COLORS.map((color) => (
                     <button
                       key={color.value}
@@ -445,13 +436,14 @@ export default function SettingsPage() {
                           ? 'border-[var(--text-primary)] scale-110 ring-2 ring-[var(--text-primary)] ring-offset-2 ring-offset-[var(--bg-secondary)]' 
                           : 'border-[var(--border-hover)] hover:border-[var(--text-secondary)] hover:scale-105'
                         }
-                        ${color.class}
                         ${saving ? 'opacity-50 cursor-not-allowed' : ''}
                       `}
                       style={{
                         backgroundColor: color.value,
                       }}
                       title={color.name}
+                      aria-label={color.name}
+                      aria-pressed={accentColor === color.value}
                     >
                       {accentColor === color.value && (
                         <div className="absolute inset-0 flex items-center justify-center">
@@ -463,11 +455,11 @@ export default function SettingsPage() {
                 </div>
                 <div className="flex items-center gap-2 text-sm text-[var(--text-secondary)]">
                   <span>Selected:</span>
-                  <span className="font-medium text-[var(--text-primary)]">{accentColor}</span>
+                  <span className="font-medium text-[var(--text-primary)]">{ACCENT_COLORS.find(c => c.value === accentColor)?.name ?? accentColor}</span>
                 </div>
                 {saving && <p className="text-xs text-[var(--text-secondary)]">Saving...</p>}
-                {saveSuccess && <p className="text-xs text-green-500">Saved!</p>}
-                {saveError && <p className="text-xs text-red-500">{saveError}</p>}
+                {saveSuccess && <p className="text-xs text-[var(--accent-text)]">Saved!</p>}
+                {saveError && <p className="text-xs text-[var(--danger-color)]">{saveError}</p>}
               </div>
             </CardContent>
           </Card>
@@ -501,15 +493,15 @@ export default function SettingsPage() {
                     <div 
                       className={`w-11 h-6 peer-focus:outline-none peer-focus:ring-2 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all ${saving ? 'opacity-50 cursor-not-allowed' : ''}`}
                       style={{
-                        backgroundColor: enableGoldenAccents ? accentColor : '#2a2d35',
+                        backgroundColor: enableGoldenAccents ? accentColor : 'var(--bg-tertiary)',
                         '--tw-ring-color': accentColor,
                       } as React.CSSProperties}
                     ></div>
                   </label>
                 </div>
                 {saving && <p className="text-xs text-[var(--text-secondary)]">Saving...</p>}
-                {saveSuccess && <p className="text-xs text-green-500">Saved!</p>}
-                {saveError && <p className="text-xs text-red-500">{saveError}</p>}
+                {saveSuccess && <p className="text-xs text-[var(--accent-text)]">Saved!</p>}
+                {saveError && <p className="text-xs text-[var(--danger-color)]">{saveError}</p>}
               </div>
 
               {/* Auto-Remove from Wishlist Toggle */}
@@ -532,15 +524,15 @@ export default function SettingsPage() {
                     <div 
                       className={`w-11 h-6 peer-focus:outline-none peer-focus:ring-2 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all ${saving ? 'opacity-50 cursor-not-allowed' : ''}`}
                       style={{
-                        backgroundColor: autoRemoveFromWishlist ? accentColor : '#2a2d35',
+                        backgroundColor: autoRemoveFromWishlist ? accentColor : 'var(--bg-tertiary)',
                         '--tw-ring-color': accentColor,
                       } as React.CSSProperties}
                     ></div>
                   </label>
                 </div>
                 {saving && <p className="text-xs text-[var(--text-secondary)]">Saving...</p>}
-                {saveSuccess && <p className="text-xs text-green-500">Saved!</p>}
-                {saveError && <p className="text-xs text-red-500">{saveError}</p>}
+                {saveSuccess && <p className="text-xs text-[var(--accent-text)]">Saved!</p>}
+                {saveError && <p className="text-xs text-[var(--danger-color)]">{saveError}</p>}
               </div>
 
               {/* Trove Spotlight */}
@@ -631,7 +623,7 @@ export default function SettingsPage() {
                     <div 
                       className="w-11 h-6 peer-focus:outline-none peer-focus:ring-2 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all"
                       style={{
-                        backgroundColor: showProgressInSidebar ? accentColor : '#2a2d35',
+                        backgroundColor: showProgressInSidebar ? accentColor : 'var(--bg-tertiary)',
                         '--tw-ring-color': accentColor,
                       } as React.CSSProperties}
                     ></div>
@@ -662,7 +654,7 @@ export default function SettingsPage() {
                         await fetch('/api/user/profile', {
                           method: 'PATCH',
                           headers: { 'Content-Type': 'application/json' },
-                          body: JSON.stringify({ accentColor: '#34C759' }),
+                          body: JSON.stringify({ accentColor: DEFAULT_ACCENT }),
                         })
                         
                         // Reset sidebar progress setting
@@ -686,7 +678,7 @@ export default function SettingsPage() {
           {/* Account Deletion */}
           <Card className="bg-[var(--bg-secondary)] border-[var(--border-color)] border-red-500/30">
             <CardHeader>
-              <CardTitle className="text-red-500 flex items-center gap-2">
+              <CardTitle className="text-[var(--danger-color)] flex items-center gap-2">
                 <Trash2 className="h-5 w-5" />
                 Delete Account
               </CardTitle>
@@ -697,9 +689,9 @@ export default function SettingsPage() {
             <CardContent className="space-y-4">
               <div className="space-y-2">
                 <div className="flex items-start gap-2 p-3 bg-red-500/10 border border-red-500/30 rounded-lg">
-                  <AlertTriangle className="h-5 w-5 text-red-500 mt-0.5 flex-shrink-0" />
+                  <AlertTriangle className="h-5 w-5 text-[var(--danger-color)] mt-0.5 flex-shrink-0" />
                   <div className="text-sm text-[var(--text-secondary)]">
-                    <p className="font-medium text-red-500 mb-1">Warning: This action cannot be undone</p>
+                    <p className="font-medium text-[var(--danger-color)] mb-1">Warning: This action cannot be undone</p>
                     <p>Deleting your account will permanently remove:</p>
                     <ul className="list-disc list-inside mt-1 space-y-1 ml-2">
                       <li>All your collections and items</li>
@@ -713,7 +705,7 @@ export default function SettingsPage() {
                 <Button
                   onClick={() => setShowDeleteDialog(true)}
                   variant="outline"
-                  className="border-red-500/50 text-red-500 hover:bg-red-500/10 hover:border-red-500"
+                  className="border-red-500/50 text-[var(--danger-color)] hover:bg-red-500/10 hover:border-[var(--danger-color)]"
                 >
                   <Trash2 className="mr-2 h-4 w-4" />
                   Delete My Account
@@ -727,7 +719,7 @@ export default function SettingsPage() {
             <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
               <Card className="w-full max-w-md bg-[var(--bg-secondary)] border-[var(--border-color)]">
                 <CardHeader>
-                  <CardTitle className="text-red-500 flex items-center gap-2">
+                  <CardTitle className="text-[var(--danger-color)] flex items-center gap-2">
                     <AlertTriangle className="h-5 w-5" />
                     Confirm Account Deletion
                   </CardTitle>
@@ -737,7 +729,7 @@ export default function SettingsPage() {
                 </CardHeader>
                 <CardContent className="space-y-4">
                   {deleteError && (
-                    <div className="p-3 bg-red-500/10 border border-red-500/30 rounded-lg text-sm text-red-500">
+                    <div className="p-3 bg-red-500/10 border border-red-500/30 rounded-lg text-sm text-[var(--danger-color)]">
                       {deleteError}
                     </div>
                   )}
@@ -777,7 +769,7 @@ export default function SettingsPage() {
                     <Button
                       onClick={handleDeleteAccount}
                       disabled={deleteLoading || !deleteEmail || !deletePassword}
-                      className="flex-1 bg-red-500 hover:bg-red-600 text-white"
+                      className="flex-1 bg-[var(--danger-color)] hover:bg-[var(--danger-color)] text-white"
                     >
                       {deleteLoading ? 'Deleting...' : 'Delete Account'}
                     </Button>

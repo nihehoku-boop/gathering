@@ -447,7 +447,7 @@ export default function CommunityCollectionsList({
               onClick={() => setSelectedCategory('')}
               className={`px-3 py-1.5 rounded-full text-sm font-medium smooth-transition ${
                 !selectedCategory
-                  ? 'bg-[var(--accent-color)] text-white'
+                  ? 'bg-[var(--accent-color)] text-[var(--accent-ink)]'
                   : 'bg-[var(--bg-tertiary)] text-[var(--text-primary)] border border-[var(--border-hover)] hover:border-[var(--accent-color)]'
               }`}
             >
@@ -462,7 +462,7 @@ export default function CommunityCollectionsList({
                   onClick={() => setSelectedCategory(isSelected ? '' : name)}
                   className={`px-3 py-1.5 rounded-full text-sm font-medium smooth-transition ${
                     isSelected
-                      ? 'bg-[var(--accent-color)] text-white'
+                      ? 'bg-[var(--accent-color)] text-[var(--accent-ink)]'
                       : 'bg-[var(--bg-tertiary)] text-[var(--text-primary)] border border-[var(--border-hover)] hover:border-[var(--accent-color)]'
                   }`}
                 >
@@ -504,7 +504,7 @@ export default function CommunityCollectionsList({
             <FilterIcon className="mr-2 h-4 w-4" />
             Filters
             {(selectedCategory || selectedTags.length > 0) && (
-              <span className="ml-2 px-1.5 py-0.5 bg-[var(--accent-color)] text-white rounded-full text-xs">
+              <span className="ml-2 px-1.5 py-0.5 bg-[var(--accent-color)] text-[var(--accent-ink)] rounded-full text-xs">
                 {[selectedCategory && '1', selectedTags.length > 0 && selectedTags.length].filter(Boolean).join('+')}
               </span>
             )}
@@ -614,7 +614,7 @@ export default function CommunityCollectionsList({
                       Category: {selectedCategory}
                       <button
                         onClick={() => setSelectedCategory('')}
-                        className="hover:text-[var(--accent-color)]"
+                        className="hover:text-[var(--accent-text)]"
                       >
                         <X className="h-3 w-3" />
                       </button>
@@ -733,7 +733,7 @@ export default function CommunityCollectionsList({
                       {collection.user.name || collection.user.email}
                       {collection.user.isVerified && (
                         <span title="Verified account">
-                          <CheckCircle2 className="h-3 w-3 text-blue-500 flex-shrink-0" />
+                          <CheckCircle2 className="h-3 w-3 text-[var(--info-color)] flex-shrink-0" />
                         </span>
                       )}
                     </span>
@@ -801,7 +801,7 @@ export default function CommunityCollectionsList({
                           disabled={votingCollectionId === collection.id || !session}
                           className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg smooth-transition border ${
                             collection.userVote === 'upvote'
-                              ? 'bg-[var(--accent-color)] text-white border-[var(--accent-color)]'
+                              ? 'bg-[var(--accent-color)] text-[var(--accent-ink)] border-[var(--accent-color)]'
                               : 'bg-[var(--bg-tertiary)] text-[var(--text-secondary)] border-[var(--border-hover)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)]'
                           } disabled:opacity-50 disabled:cursor-not-allowed`}
                           title="Upvote"
@@ -861,7 +861,7 @@ export default function CommunityCollectionsList({
                                 e.stopPropagation()
                                 handleDelete(collection.id)
                               }}
-                              className="border-[#FF3B30] text-[#FF3B30] hover:bg-[#FF3B30]/10 smooth-transition"
+                              className="border-[var(--danger-color)] text-[var(--danger-color)] hover:bg-[#E5484D]/10 smooth-transition"
                             >
                               <Trash2 className="h-4 w-4" />
                             </Button>

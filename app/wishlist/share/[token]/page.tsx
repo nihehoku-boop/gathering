@@ -83,7 +83,7 @@ export default function SharedWishlistPage() {
         <Navbar />
         <div className="min-h-screen bg-[var(--bg-primary)] lg:ml-64 flex items-center justify-center">
           <div className="text-center">
-            <p className="text-[#FF3B30] mb-4">{error || 'Wishlist not found'}</p>
+            <p className="text-[var(--danger-color)] mb-4">{error || 'Wishlist not found'}</p>
             <Button
               variant="outline"
               onClick={() => router.push('/')}
@@ -115,7 +115,7 @@ export default function SharedWishlistPage() {
 
           <div className="mb-6 sm:mb-8 animate-fade-up">
             <div className="flex items-center gap-2 sm:gap-3 mb-3 sm:mb-4">
-              <Heart className="h-6 w-6 sm:h-8 sm:w-8 text-[#FF3B30]" />
+              <Heart className="h-6 w-6 sm:h-8 sm:w-8 text-[var(--danger-color)]" />
               <h1 className="text-3xl sm:text-4xl lg:text-5xl font-semibold text-[var(--text-primary)] tracking-tight">
                 {wishlist.name || 'Wishlist'}
               </h1>
@@ -164,8 +164,8 @@ export default function SharedWishlistPage() {
                       />
                     </div>
                   ) : (
-                    <div className="w-full bg-[#2a2d35] relative" style={{ aspectRatio: '2/3' }}>
-                      <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-[#2a2d35] to-[#1a1d24]">
+                    <div className="w-full bg-[var(--bg-tertiary)] relative" style={{ aspectRatio: '2/3' }}>
+                      <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-[var(--bg-tertiary)] to-[var(--bg-secondary)]">
                         <div className="text-center p-2">
                           <div className="text-xs font-semibold text-[var(--text-secondary)]">
                             {item.itemNumber && `#${item.itemNumber}`}

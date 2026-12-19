@@ -48,7 +48,7 @@ export default function ForgotPasswordPage() {
       <div className="min-h-screen flex items-center justify-center bg-[var(--bg-primary)] px-4">
         <Card className="w-full max-w-md bg-[var(--bg-secondary)] border-[var(--border-color)] shadow-2xl">
           <CardContent className="py-16 text-center">
-            <CheckCircle className="mx-auto h-16 w-16 text-green-500 mb-6" />
+            <CheckCircle className="mx-auto h-16 w-16 text-[var(--accent-text)] mb-6" />
             <h3 className="text-xl font-semibold text-[var(--text-primary)] mb-3">
               Check Your Email
             </h3>
@@ -57,7 +57,7 @@ export default function ForgotPasswordPage() {
             </p>
             <div className="space-y-3">
               <Link href="/auth/signin">
-                <Button className="w-full bg-[var(--accent-color)] hover:bg-[var(--accent-color-hover)] text-white smooth-transition">
+                <Button className="w-full bg-[var(--accent-color)] hover:bg-[var(--accent-color-hover)] text-[var(--accent-ink)] smooth-transition">
                   Back to Sign In
                 </Button>
               </Link>
@@ -91,7 +91,7 @@ export default function ForgotPasswordPage() {
         </CardHeader>
         <CardContent>
           {error && (
-            <div className="mb-4 p-3 bg-[#FF3B30]/10 border border-[#FF3B30]/50 rounded-lg flex items-center gap-2 text-[#FF3B30] text-sm">
+            <div className="mb-4 p-3 bg-[#E5484D]/10 border border-[#E5484D]/50 rounded-lg flex items-center gap-2 text-[var(--danger-color)] text-sm">
               <AlertCircle className="h-4 w-4" />
               <span>{error}</span>
             </div>
@@ -108,7 +108,7 @@ export default function ForgotPasswordPage() {
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   required
-                  className="pl-10 bg-[#2a2d35] border-[var(--border-hover)] text-[var(--text-primary)] placeholder:text-[#666] focus:border-[var(--accent-color)] smooth-transition"
+                  className="pl-10 bg-[var(--bg-tertiary)] border-[var(--border-hover)] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent-color)] smooth-transition"
                 />
               </div>
             </div>

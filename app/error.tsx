@@ -29,7 +29,7 @@ export default function Error({
         <div className="flex gap-4 justify-center">
           <Button 
             onClick={reset}
-            className="bg-[var(--accent-color)] hover:bg-[var(--accent-color-hover)] text-white smooth-transition"
+            className="bg-[var(--accent-color)] hover:bg-[var(--accent-color-hover)] text-[var(--accent-ink)] smooth-transition"
           >
             Try again
           </Button>

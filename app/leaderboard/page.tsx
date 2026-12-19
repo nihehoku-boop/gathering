@@ -126,7 +126,7 @@ export default function LeaderboardPage() {
                 <Card className={`bg-[var(--bg-secondary)] border-2 ${getRankColor(currentUserRank)}`}>
                   <CardHeader>
                     <CardTitle className="text-[var(--text-primary)] flex items-center gap-2">
-                      <Award className="h-5 w-5 text-[var(--accent-color)]" />
+                      <Award className="h-5 w-5 text-[var(--accent-text)]" />
                       Your Ranking
                     </CardTitle>
                   </CardHeader>
@@ -140,7 +140,7 @@ export default function LeaderboardPage() {
                           {leaderboard[currentUserRank - 1].name}
                           {leaderboard[currentUserRank - 1].isVerified && (
                             <span title="Verified account">
-                              <CheckCircle2 className="h-5 w-5 text-blue-500 flex-shrink-0" />
+                              <CheckCircle2 className="h-5 w-5 text-[var(--info-color)] flex-shrink-0" />
                             </span>
                           )}
                         </div>
@@ -149,7 +149,7 @@ export default function LeaderboardPage() {
                         </div>
                       </div>
                       <div className="text-right">
-                        <div className="text-2xl font-bold text-[var(--accent-color)]">
+                        <div className="text-2xl font-bold text-[var(--accent-text)]">
                           #{currentUserRank}
                         </div>
                       </div>
@@ -202,7 +202,7 @@ export default function LeaderboardPage() {
                           <div className="flex-1 min-w-0">
                             <div className="flex items-center gap-2 flex-wrap">
                               <div className={`font-semibold truncate flex items-center gap-1.5 ${
-                                isCurrentUser ? 'text-[var(--accent-color)]' : 'text-[var(--text-primary)]'
+                                isCurrentUser ? 'text-[var(--accent-text)]' : 'text-[var(--text-primary)]'
                               }`}>
                                 {entry.badge && (
                                   <span className="text-base flex-shrink-0">{getBadgeEmoji(entry.badge) || entry.badge}</span>
@@ -215,7 +215,7 @@ export default function LeaderboardPage() {
                                 </button>
                                 {entry.isVerified && (
                                   <span title="Verified account">
-                                    <CheckCircle2 className="h-4 w-4 text-blue-500 flex-shrink-0" />
+                                    <CheckCircle2 className="h-4 w-4 text-[var(--info-color)] flex-shrink-0" />
                                   </span>
                                 )}
                                 {isCurrentUser && (

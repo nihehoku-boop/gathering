@@ -81,7 +81,7 @@ export default async function BlogPage() {
                     <CardHeader>
                       <div className="flex items-center gap-2 text-xs text-[var(--text-secondary)] mb-2">
                         {post.category && (
-                          <span className="px-2 py-1 bg-[var(--bg-tertiary)] rounded text-[var(--accent-color)]">
+                          <span className="px-2 py-1 bg-[var(--bg-tertiary)] rounded text-[var(--accent-text)]">
                             {post.category}
                           </span>
                         )}

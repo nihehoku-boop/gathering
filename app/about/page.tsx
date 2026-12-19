@@ -102,7 +102,7 @@ export default function AboutPage() {
                   A modern platform for managing your collections
                 </CardDescription>
               </CardHeader>
-              <CardContent className="space-y-4 text-[#969696]">
+              <CardContent className="space-y-4 text-[var(--text-secondary)]">
                 <p>
                   Colletro is your collection trove — a home for books, comics, movies, and cards. It's a comprehensive collection management platform designed to help you track, organize, and manage your various collections. Whether you collect comics, books, movies, games, or any other items, Colletro provides the tools you need to stay organized.
                 </p>
@@ -115,34 +115,34 @@ export default function AboutPage() {
             <Card className="bg-[var(--bg-secondary)] border-[var(--border-color)]">
               <CardHeader>
                 <CardTitle className="text-[var(--text-primary)]">Features</CardTitle>
-                <CardDescription className="text-[#969696]">
+                <CardDescription className="text-[var(--text-secondary)]">
                   What you can do with Colletro
                 </CardDescription>
               </CardHeader>
               <CardContent>
-                <ul className="space-y-3 text-[#969696]">
+                <ul className="space-y-3 text-[var(--text-secondary)]">
                   <li className="flex items-start gap-3">
-                    <span className="text-[var(--accent-color)] mt-1">•</span>
+                    <span className="text-[var(--accent-text)] mt-1">•</span>
                     <span><strong className="text-[var(--text-primary)]">Create Collections:</strong> Organize your items into custom collections with tags, descriptions, and cover images</span>
                   </li>
                   <li className="flex items-start gap-3">
-                    <span className="text-[var(--accent-color)] mt-1">•</span>
+                    <span className="text-[var(--accent-text)] mt-1">•</span>
                     <span><strong className="text-[var(--text-primary)]">Track Progress:</strong> Mark items as owned and see your collection progress with visual progress bars</span>
                   </li>
                   <li className="flex items-start gap-3">
-                    <span className="text-[var(--accent-color)] mt-1">•</span>
+                    <span className="text-[var(--accent-text)] mt-1">•</span>
                     <span><strong className="text-[var(--text-primary)]">Recommended Collections:</strong> Discover curated collections recommended by admins and add them to your account</span>
                   </li>
                   <li className="flex items-start gap-3">
-                    <span className="text-[var(--accent-color)] mt-1">•</span>
+                    <span className="text-[var(--accent-text)] mt-1">•</span>
                     <span><strong className="text-[var(--text-primary)]">Auto-Updates:</strong> Get notified when recommended collections are updated and sync changes to your collections</span>
                   </li>
                   <li className="flex items-start gap-3">
-                    <span className="text-[var(--accent-color)] mt-1">•</span>
+                    <span className="text-[var(--accent-text)] mt-1">•</span>
                     <span><strong className="text-[var(--text-primary)]">Customizable:</strong> Personalize your experience with accent colors and display preferences</span>
                   </li>
                   <li className="flex items-start gap-3">
-                    <span className="text-[var(--accent-color)] mt-1">•</span>
+                    <span className="text-[var(--accent-text)] mt-1">•</span>
                     <span><strong className="text-[var(--text-primary)]">Bulk Import:</strong> Quickly add multiple items using numbered series, CSV, or manual lists</span>
                   </li>
                 </ul>
@@ -152,10 +152,10 @@ export default function AboutPage() {
             <Card className="bg-[var(--bg-secondary)] border-[var(--border-color)]">
               <CardHeader>
                 <div className="flex items-center gap-2">
-                  <HelpCircle className="h-5 w-5 text-[var(--accent-color)]" />
+                  <HelpCircle className="h-5 w-5 text-[var(--accent-text)]" />
                   <CardTitle className="text-[var(--text-primary)]">Frequently Asked Questions</CardTitle>
                 </div>
-                <CardDescription className="text-[#969696]">
+                <CardDescription className="text-[var(--text-secondary)]">
                   Common questions about Colletro
                 </CardDescription>
               </CardHeader>
@@ -174,7 +174,7 @@ export default function AboutPage() {
                         >
                           <h3 className="text-[var(--text-primary)] font-semibold pr-6 text-base">{faq.question}</h3>
                           {isOpen ? (
-                            <ChevronUp className="h-5 w-5 text-[var(--accent-color)] flex-shrink-0 transition-transform duration-200" />
+                            <ChevronUp className="h-5 w-5 text-[var(--accent-text)] flex-shrink-0 transition-transform duration-200" />
                           ) : (
                             <ChevronDown className="h-5 w-5 text-[var(--text-secondary)] flex-shrink-0 transition-transform duration-200" />
                           )}

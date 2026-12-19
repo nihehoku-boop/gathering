@@ -107,7 +107,7 @@ export default function ReportCollectionDialog({
         <CardContent>
           {success ? (
             <div className="text-center py-4">
-              <div className="text-green-500 mb-2">✓</div>
+              <div className="text-[var(--accent-text)] mb-2">✓</div>
               <p className="text-[var(--text-primary)]">Report submitted successfully</p>
               <p className="text-sm text-[var(--text-secondary)] mt-1">
                 Our team will review this collection
@@ -116,7 +116,7 @@ export default function ReportCollectionDialog({
           ) : (
             <form onSubmit={handleSubmit} className="space-y-4">
               {error && (
-                <div className="p-3 bg-red-500/10 border border-red-500/30 rounded-lg text-sm text-red-500">
+                <div className="p-3 bg-red-500/10 border border-red-500/30 rounded-lg text-sm text-[var(--danger-color)]">
                   {error}
                 </div>
               )}

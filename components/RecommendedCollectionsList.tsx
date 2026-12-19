@@ -298,7 +298,7 @@ export default function RecommendedCollectionsList() {
               onClick={() => setSelectedCategory('')}
               className={`px-3 py-1.5 rounded-full text-sm font-medium smooth-transition ${
                 !selectedCategory
-                  ? 'bg-[var(--accent-color)] text-white'
+                  ? 'bg-[var(--accent-color)] text-[var(--accent-ink)]'
                   : 'bg-[var(--bg-tertiary)] text-[var(--text-primary)] border border-[var(--border-hover)] hover:border-[var(--accent-color)]'
               }`}
             >
@@ -313,7 +313,7 @@ export default function RecommendedCollectionsList() {
                   onClick={() => setSelectedCategory(isSelected ? '' : name)}
                   className={`px-3 py-1.5 rounded-full text-sm font-medium smooth-transition ${
                     isSelected
-                      ? 'bg-[var(--accent-color)] text-white'
+                      ? 'bg-[var(--accent-color)] text-[var(--accent-ink)]'
                       : 'bg-[var(--bg-tertiary)] text-[var(--text-primary)] border border-[var(--border-hover)] hover:border-[var(--accent-color)]'
                   }`}
                 >
@@ -345,7 +345,7 @@ export default function RecommendedCollectionsList() {
             <Filter className="mr-2 h-4 w-4" />
             Filters
             {(selectedCategory || selectedTags.length > 0) && (
-              <span className="ml-2 px-1.5 py-0.5 bg-[var(--accent-color)] text-white rounded-full text-xs">
+              <span className="ml-2 px-1.5 py-0.5 bg-[var(--accent-color)] text-[var(--accent-ink)] rounded-full text-xs">
                 {[selectedCategory && '1', selectedTags.length > 0 && selectedTags.length].filter(Boolean).join('+')}
               </span>
             )}
@@ -405,9 +405,9 @@ export default function RecommendedCollectionsList() {
                             isSelected ? 'opacity-100' : 'opacity-60 hover:opacity-100'
                           }`}
                           style={{
-                            backgroundColor: isSelected ? colors.bg : '#2a2d35',
-                            color: isSelected ? colors.text : '#fafafa',
-                            borderColor: isSelected ? colors.border : '#353842',
+                            backgroundColor: isSelected ? colors.bg : 'var(--bg-tertiary)',
+                            color: isSelected ? colors.text : 'var(--text-primary)',
+                            borderColor: isSelected ? colors.border : 'var(--bg-hover)',
                           }}
                         >
                           {tag}
@@ -438,13 +438,13 @@ export default function RecommendedCollectionsList() {
               </div>
 
               {(selectedCategory || selectedTags.length > 0) && (
-                <div className="flex flex-wrap gap-2 pt-2 border-t border-[#2a2d35]">
+                <div className="flex flex-wrap gap-2 pt-2 border-t border-[var(--border-color)]">
                   {selectedCategory && (
                     <span className="inline-flex items-center gap-1 px-2 py-1 bg-[var(--bg-tertiary)] text-[var(--text-primary)] rounded-full text-xs">
                       Category: {selectedCategory}
                       <button
                         onClick={() => setSelectedCategory('')}
-                        className="hover:text-[var(--accent-color)]"
+                        className="hover:text-[var(--accent-text)]"
                       >
                         <X className="h-3 w-3" />
                       </button>
@@ -488,7 +488,7 @@ export default function RecommendedCollectionsList() {
       {collections.length === 0 ? (
         <Card className="bg-[var(--bg-secondary)] border-[var(--border-color)]">
           <CardContent className="py-12 text-center">
-            <BookOpen className="mx-auto h-12 w-12 text-[#353842] mb-4" />
+            <BookOpen className="mx-auto h-12 w-12 text-[var(--bg-hover)] mb-4" />
             <h3 className="text-lg font-semibold text-[var(--text-primary)] mb-2">
               No recommended collections available
             </h3>
@@ -500,7 +500,7 @@ export default function RecommendedCollectionsList() {
       ) : filteredCollections.length === 0 ? (
         <Card className="bg-[var(--bg-secondary)] border-[var(--border-color)]">
           <CardContent className="py-12 text-center">
-            <Search className="mx-auto h-12 w-12 text-[#353842] mb-4" />
+            <Search className="mx-auto h-12 w-12 text-[var(--bg-hover)] mb-4" />
             <h3 className="text-lg font-semibold text-[var(--text-primary)] mb-2">
               No collections found
             </h3>

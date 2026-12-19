@@ -156,7 +156,7 @@ export default function ShareToCommunityDialog({
           <div className="flex-1 overflow-y-auto space-y-2">
             {loading ? (
               <div className="flex items-center justify-center py-8">
-                <Loader2 className="h-6 w-6 animate-spin text-[var(--accent-color)]" />
+                <Loader2 className="h-6 w-6 animate-spin text-[var(--accent-text)]" />
               </div>
             ) : filteredCollections.length === 0 ? (
               <div className="text-center py-8 text-[var(--text-secondary)]">
@@ -184,7 +184,7 @@ export default function ShareToCommunityDialog({
                       <div className="flex items-center gap-2 mb-1">
                         <h3 className="text-[var(--text-primary)] font-medium truncate">{collection.name}</h3>
                         {collection.sharedToCommunityId && (
-                          <span className="px-2 py-0.5 text-xs bg-green-500/20 text-green-500 rounded border border-green-500/30 flex items-center gap-1 flex-shrink-0">
+                          <span className="px-2 py-0.5 text-xs bg-green-500/20 text-[var(--accent-text)] rounded border border-green-500/30 flex items-center gap-1 flex-shrink-0">
                             <Users className="h-3 w-3" />
                             Shared
                           </span>

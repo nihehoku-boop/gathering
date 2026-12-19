@@ -116,23 +116,23 @@ export default function HelpPage() {
     <>
       <Sidebar />
       <Navbar />
-      <div className="min-h-screen bg-[#0f1114] lg:ml-64">
+      <div className="min-h-screen bg-[var(--bg-primary)] lg:ml-64">
         <div className="container mx-auto px-6 py-12 max-w-4xl">
           <div className="mb-8">
             <Link href="/">
               <Button
                 variant="ghost"
-                className="border-[#353842] text-[#fafafa] hover:bg-[#2a2d35] smooth-transition mb-6"
+                className="border-[var(--border-hover)] text-[var(--text-primary)] hover:bg-[var(--bg-tertiary)] smooth-transition mb-6"
               >
                 <ArrowLeft className="mr-2 h-4 w-4" />
                 Back
               </Button>
             </Link>
             <div className="flex items-center gap-3 mb-3">
-              <HelpCircle className="h-8 w-8 text-[var(--accent-color)]" />
-              <h1 className="text-4xl font-semibold text-[#fafafa]">Help & FAQ</h1>
+              <HelpCircle className="h-8 w-8 text-[var(--accent-text)]" />
+              <h1 className="text-4xl font-semibold text-[var(--text-primary)]">Help & FAQ</h1>
             </div>
-            <p className="text-[#969696] text-lg">
+            <p className="text-[var(--text-secondary)] text-lg">
               Find answers to common questions and learn how to use Colletro
             </p>
           </div>
@@ -141,16 +141,16 @@ export default function HelpPage() {
             {faqs.map((category, categoryIndex) => {
               const Icon = category.icon
               return (
-                <div key={categoryIndex} className="bg-[#1a1d24] border border-[#2a2d35] rounded-lg p-6">
+                <div key={categoryIndex} className="bg-[var(--bg-secondary)] border border-[var(--border-color)] rounded-lg p-6">
                   <div className="flex items-center gap-3 mb-6">
-                    <Icon className="h-6 w-6 text-[var(--accent-color)]" />
-                    <h2 className="text-2xl font-semibold text-[#fafafa]">{category.category}</h2>
+                    <Icon className="h-6 w-6 text-[var(--accent-text)]" />
+                    <h2 className="text-2xl font-semibold text-[var(--text-primary)]">{category.category}</h2>
                   </div>
                   <div className="space-y-6">
                     {category.questions.map((faq, faqIndex) => (
                       <div key={faqIndex} className="border-l-2 border-[var(--accent-color)] pl-4">
-                        <h3 className="text-lg font-semibold text-[#fafafa] mb-2">{faq.q}</h3>
-                        <p className="text-[#969696] leading-relaxed">{faq.a}</p>
+                        <h3 className="text-lg font-semibold text-[var(--text-primary)] mb-2">{faq.q}</h3>
+                        <p className="text-[var(--text-secondary)] leading-relaxed">{faq.a}</p>
                       </div>
                     ))}
                   </div>
@@ -159,19 +159,19 @@ export default function HelpPage() {
             })}
           </div>
 
-          <div className="mt-12 p-6 bg-[#1a1d24] border border-[#2a2d35] rounded-lg">
-            <h2 className="text-xl font-semibold text-[#fafafa] mb-3">Still need help?</h2>
-            <p className="text-[#969696] mb-4">
+          <div className="mt-12 p-6 bg-[var(--bg-secondary)] border border-[var(--border-color)] rounded-lg">
+            <h2 className="text-xl font-semibold text-[var(--text-primary)] mb-3">Still need help?</h2>
+            <p className="text-[var(--text-secondary)] mb-4">
               If you can't find the answer you're looking for, please contact us through the contact information provided in your account settings or on our website.
             </p>
             <div className="flex gap-4">
               <Link href="/terms">
-                <Button variant="outline" className="border-[#353842] text-[#fafafa] hover:bg-[#2a2d35] smooth-transition">
+                <Button variant="outline" className="border-[var(--border-hover)] text-[var(--text-primary)] hover:bg-[var(--bg-tertiary)] smooth-transition">
                   Terms of Service
                 </Button>
               </Link>
               <Link href="/privacy">
-                <Button variant="outline" className="border-[#353842] text-[#fafafa] hover:bg-[#2a2d35] smooth-transition">
+                <Button variant="outline" className="border-[var(--border-hover)] text-[var(--text-primary)] hover:bg-[var(--bg-tertiary)] smooth-transition">
                   Privacy Policy
                 </Button>
               </Link>

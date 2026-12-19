@@ -77,6 +77,7 @@ export default function CollectionsList() {
   const [searchLoading, setSearchLoading] = useState(false)
   const searchRef = useRef<HTMLDivElement>(null)
   const debouncedSearchQuery = useDebounce(searchQuery, 300)
+  const sortMenuRef = useRef<HTMLDivElement>(null)
   const [movingCollection, setMovingCollection] = useState<string | null>(null)
   const [updateStatuses, setUpdateStatuses] = useState<Map<string, UpdateStatus>>(new Map())
   const [syncingCollection, setSyncingCollection] = useState<string | null>(null)
@@ -368,6 +369,24 @@ export default function CollectionsList() {
     setFilteredCollections(filtered)
   }, [searchQuery, selectedTags, collections, sortBy])
 
+  useEffect(() => {
+    if (!showSortMenu) return
+
+    const handleOutsidePress = (event: MouseEvent | TouchEvent) => {
+      if (sortMenuRef.current && !sortMenuRef.current.contains(event.target as Node)) {
+        setShowSortMenu(false)
+      }
+    }
+
+    document.addEventListener('mousedown', handleOutsidePress)
+    document.addEventListener('touchstart', handleOutsidePress)
+
+    return () => {
+      document.removeEventListener('mousedown', handleOutsidePress)
+      document.removeEventListener('touchstart', handleOutsidePress)
+    }
+  }, [showSortMenu])
+
   const checkForUpdates = async (collectionId: string) => {
     try {
       const res = await fetch(`/api/collections/${collectionId}/check-updates`)
@@ -547,19 +566,17 @@ export default function CollectionsList() {
   return (
     <div>
       <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-4 mb-6 sm:mb-8">
-        <h2 className="text-xl sm:text-2xl font-semibold text-[var(--text-primary)]">Your Collections</h2>
+        <div>
+          <h1 className="text-[34px] sm:text-[44px] font-extrabold leading-[1.02] tracking-[-0.03em] text-[var(--text-primary)]">Your collections</h1>
+          {collections.length > 0 && (
+            <p className="mt-1.5 text-[var(--text-secondary)]">
+              {collections.length} {collections.length === 1 ? 'collection' : 'collections'}, {collections.reduce((n, c) => n + (c._count?.items || 0), 0).toLocaleString()} items
+            </p>
+          )}
+        </div>
         <Button 
           onClick={() => setShowCreateDialog(true)}
-          className="text-white smooth-transition w-full sm:w-auto"
-          style={{ 
-            backgroundColor: 'var(--accent-color)',
-          } as React.CSSProperties}
-          onMouseEnter={(e) => {
-            e.currentTarget.style.backgroundColor = 'var(--accent-color-hover)'
-          }}
-          onMouseLeave={(e) => {
-            e.currentTarget.style.backgroundColor = 'var(--accent-color)'
-          }}
+          className="accent-button min-h-[44px] w-full rounded-full px-5 font-semibold smooth-transition sm:w-auto"
         >
           <Plus className="mr-2 h-4 w-4" />
           <span className="hidden sm:inline">New Collection</span>
@@ -586,7 +603,7 @@ export default function CollectionsList() {
                 setShowSearchResults(true)
               }
             }}
-            className="pl-10 bg-[var(--bg-tertiary)] border-[var(--border-hover)] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[#007AFF] smooth-transition"
+            className="h-11 rounded-full border-transparent bg-[var(--bg-secondary)] pl-10 text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--border-hover)] smooth-transition"
           />
           {searchQuery && (
             <button
@@ -760,7 +777,7 @@ export default function CollectionsList() {
                 allowCustom={false}
                 compact={true}
               />
-              <div className="relative">
+              <div className="relative" ref={sortMenuRef}>
                 <Button
                   variant="outline"
                   onClick={() => setShowSortMenu(!showSortMenu)}
@@ -770,16 +787,7 @@ export default function CollectionsList() {
                   Sort
                 </Button>
               {showSortMenu && (
-                <>
-                  <div 
-                    className="fixed inset-0 z-40" 
-                    onClick={() => setShowSortMenu(false)}
-                  />
-                  <div
-                    className="absolute right-0 sm:right-0 left-auto sm:left-auto top-full mt-2 w-48 max-w-[calc(100vw-2rem)] bg-[var(--bg-secondary)] border border-[var(--border-color)] rounded-lg shadow-lg z-50 overflow-hidden"
-                    onClick={(e) => e.stopPropagation()}
-                    onTouchStart={(e) => e.stopPropagation()}
-                  >
+                  <div className="absolute right-0 sm:right-0 left-auto sm:left-auto top-full mt-2 w-48 max-w-[calc(100vw-2rem)] bg-[var(--bg-secondary)] border border-[var(--border-color)] rounded-lg shadow-lg z-50 overflow-hidden">
                     <div className="px-3 py-2 text-xs font-semibold text-[var(--text-secondary)] uppercase border-b border-[var(--border-color)]">
                       Sort by
                     </div>
@@ -832,7 +840,6 @@ export default function CollectionsList() {
                       Oldest First
                     </button>
                   </div>
-                </>
               )}
               </div>
               {(searchQuery || selectedTags.length > 0) && (
@@ -960,9 +967,9 @@ export default function CollectionsList() {
             return (
               <div className="mb-4 sm:mb-6">
                 <Card
-                  className={`bg-[var(--bg-secondary)] border-[var(--border-color)] hover:border-[var(--border-hover)] hover-lift cursor-pointer overflow-hidden smooth-transition group animate-fade-up ${
+                  className={`rounded-2xl border-transparent bg-[var(--bg-secondary)] hover:bg-[var(--bg-tertiary)] cursor-pointer overflow-hidden smooth-transition group animate-fade-up ${
                     isComplete && enableGoldenAccents ? 'border-[var(--gold-color)]/30 hover:border-[var(--gold-color)]/50' : ''
-                  } hover:shadow-lg hover:shadow-[var(--accent-color)]/10`}
+                  }`}
                   onClick={() => router.push(`/collections/${spotlightCollection.id}`)}
                 >
                   {spotlightCollection.coverImage && (
@@ -990,7 +997,7 @@ export default function CollectionsList() {
                   <CardHeader>
                     <div className="flex justify-between items-start">
                       <div className="flex-1">
-                        <CardTitle className="text-xl text-[var(--text-primary)] mb-2">{spotlightCollection.name}</CardTitle>
+                        <CardTitle className="font-display text-[22px] font-bold leading-tight tracking-[-0.02em] text-[var(--text-primary)] mb-2">{spotlightCollection.name}</CardTitle>
                         {spotlightCollection.category && (
                           <div className="mb-2">
                             <span className="text-xs text-[var(--text-secondary)] bg-[var(--bg-tertiary)] px-2 py-1 rounded-full inline-flex items-center gap-1.5 border border-[var(--border-color)]" title={spotlightCollection.category}>
@@ -1001,13 +1008,13 @@ export default function CollectionsList() {
                         )}
                           <div className="flex flex-wrap gap-2 mb-3">
                             {spotlightCollection.recommendedCollectionId && spotlightCollection.lastSyncedAt && (
-                              <span className="text-xs text-blue-500 bg-blue-500/10 px-2 py-1 rounded-full inline-block border border-blue-500/30 flex items-center gap-1" title={`Synced from recommended collection. Last synced: ${new Date(spotlightCollection.lastSyncedAt).toLocaleDateString()}`}>
+                              <span className="text-xs text-[var(--info-color)] bg-blue-500/10 px-2 py-1 rounded-full inline-block border border-blue-500/30 flex items-center gap-1" title={`Synced from recommended collection. Last synced: ${new Date(spotlightCollection.lastSyncedAt).toLocaleDateString()}`}>
                                 <RefreshCw className="h-3 w-3" />
                                 Synced
                               </span>
                             )}
                             {spotlightCollection.folder && (
-                              <span className="text-xs text-[var(--accent-color)] bg-[var(--accent-color)]/10 px-2 py-1 rounded-full inline-block border border-[var(--accent-color)]/30" title={`Folder: ${spotlightCollection.folder.name}`}>
+                              <span className="text-xs text-[var(--accent-text)] bg-[var(--accent-color)]/10 px-2 py-1 rounded-full inline-block border border-[var(--accent-color)]/30" title={`Folder: ${spotlightCollection.folder.name}`}>
                                 📁 {spotlightCollection.folder.name}
                               </span>
                             )}
@@ -1056,12 +1063,12 @@ export default function CollectionsList() {
                                     e.stopPropagation()
                                     handleSync(spotlightCollection.id)
                                   }}
-                                  className="text-[#FF9500] hover:text-[#FF9500] hover:bg-[var(--bg-tertiary)] smooth-transition relative"
+                                  className="text-[var(--warning-color)] hover:text-[var(--warning-color)] hover:bg-[var(--bg-tertiary)] smooth-transition relative"
                                   title={updateStatus.isCustomized ? 'Update available (customized)' : 'Update available'}
                                 >
                                   <RefreshCw className="h-4 w-4" />
                                   {updateStatus.isCustomized && (
-                                    <AlertTriangle className="absolute -top-1 -right-1 h-3 w-3 text-[#FF3B30]" />
+                                    <AlertTriangle className="absolute -top-1 -right-1 h-3 w-3 text-[var(--danger-color)]" />
                                   )}
                                 </Button>
                               )
@@ -1069,7 +1076,7 @@ export default function CollectionsList() {
                             if (spotlightCollection.recommendedCollectionId && updateStatus === undefined) {
                               return (
                                 <div className="w-8 h-8 flex items-center justify-center" title="Checking for updates...">
-                                  <div className="w-3 h-3 border-2 border-[#666] border-t-transparent rounded-full animate-spin"></div>
+                                  <div className="w-3 h-3 border-2 border-[var(--text-muted)] border-t-transparent rounded-full animate-spin"></div>
                                 </div>
                               )
                             }
@@ -1123,7 +1130,7 @@ export default function CollectionsList() {
                                   },
                                 })
                               }}
-                              className="text-[#FF3B30] hover:text-[#FF3B30] hover:bg-[var(--bg-tertiary)] smooth-transition"
+                              className="text-[var(--danger-color)] hover:text-[var(--danger-color)] hover:bg-[var(--bg-tertiary)] smooth-transition"
                               title="Remove from Community"
                             >
                               <UserX className="h-4 w-4" />
@@ -1176,7 +1183,7 @@ export default function CollectionsList() {
                                   },
                                 })
                               }}
-                              className="text-[var(--accent-color)] hover:text-[var(--accent-color)] hover:bg-[var(--bg-tertiary)] smooth-transition"
+                              className="text-[var(--accent-text)] hover:text-[var(--accent-text)] hover:bg-[var(--bg-tertiary)] smooth-transition"
                               title="Share to Community"
                             >
                               <Users className="h-4 w-4" />
@@ -1189,7 +1196,7 @@ export default function CollectionsList() {
                               e.stopPropagation()
                               setEditingCollection(spotlightCollection)
                             }}
-                            className="text-[var(--accent-color)] hover:text-[var(--accent-color-hover)] hover:bg-[var(--bg-tertiary)] smooth-transition"
+                            className="text-[var(--accent-text)] hover:text-[var(--accent-color-hover)] hover:bg-[var(--bg-tertiary)] smooth-transition"
                           >
                             <Edit className="h-4 w-4" />
                           </Button>
@@ -1200,7 +1207,7 @@ export default function CollectionsList() {
                               e.stopPropagation()
                               handleDelete(spotlightCollection.id)
                             }}
-                            className="text-[#FF3B30] hover:text-[#FF3B30] hover:bg-[var(--bg-tertiary)] smooth-transition"
+                            className="text-[var(--danger-color)] hover:text-[var(--danger-color)] hover:bg-[var(--bg-tertiary)] smooth-transition"
                           >
                             <Trash2 className="h-4 w-4" />
                           </Button>
@@ -1259,9 +1266,9 @@ export default function CollectionsList() {
             return (
               <Card
                 key={collection.id}
-                className={`bg-[var(--bg-secondary)] border-[var(--border-color)] hover:border-[var(--border-hover)] hover-lift cursor-pointer overflow-hidden smooth-transition group animate-fade-up ${
+                className={`rounded-2xl border-transparent bg-[var(--bg-secondary)] hover:bg-[var(--bg-tertiary)] cursor-pointer overflow-hidden smooth-transition group animate-fade-up ${
                   isComplete && enableGoldenAccents ? 'border-[var(--gold-color)]/30 hover:border-[var(--gold-color)]/50' : ''
-                } hover:shadow-lg hover:shadow-[var(--accent-color)]/10`}
+                }`}
                 style={{
                   animationDelay: `${index * 50}ms`,
                 }}
@@ -1288,7 +1295,7 @@ export default function CollectionsList() {
                 <CardHeader>
                   <div className="flex justify-between items-start">
                     <div className="flex-1">
-                      <CardTitle className="text-xl text-[var(--text-primary)] mb-2">{collection.name}</CardTitle>
+                      <CardTitle className="font-display text-[22px] font-bold leading-tight tracking-[-0.02em] text-[var(--text-primary)] mb-2">{collection.name}</CardTitle>
                       {collection.category && (
                         <div className="mb-2">
                           <span className="text-xs text-[var(--text-secondary)] bg-[var(--bg-tertiary)] px-2 py-1 rounded-full inline-flex items-center gap-1.5 border border-[var(--border-color)]" title={collection.category}>
@@ -1299,13 +1306,13 @@ export default function CollectionsList() {
                       )}
                       <div className="flex flex-wrap gap-2">
                         {collection.recommendedCollectionId && collection.lastSyncedAt && (
-                          <span className="text-xs text-blue-500 bg-blue-500/10 px-2 py-1 rounded-full inline-block border border-blue-500/30 flex items-center gap-1" title={`Synced from recommended collection. Last synced: ${new Date(collection.lastSyncedAt).toLocaleDateString()}`}>
+                          <span className="text-xs text-[var(--info-color)] bg-blue-500/10 px-2 py-1 rounded-full inline-block border border-blue-500/30 flex items-center gap-1" title={`Synced from recommended collection. Last synced: ${new Date(collection.lastSyncedAt).toLocaleDateString()}`}>
                             <RefreshCw className="h-3 w-3" />
                             Synced
                           </span>
                         )}
                         {collection.folder && (
-                          <span className="text-xs text-[var(--accent-color)] bg-[var(--accent-color)]/10 px-2 py-1 rounded-full inline-block border border-[var(--accent-color)]/30" title={`Folder: ${collection.folder.name}`}>
+                          <span className="text-xs text-[var(--accent-text)] bg-[var(--accent-color)]/10 px-2 py-1 rounded-full inline-block border border-[var(--accent-color)]/30" title={`Folder: ${collection.folder.name}`}>
                             📁 {collection.folder.name}
                           </span>
                         )}
@@ -1355,12 +1362,12 @@ export default function CollectionsList() {
                                 e.stopPropagation()
                                 handleSync(collection.id)
                               }}
-                              className="text-[#FF9500] hover:text-[#FF9500] hover:bg-[var(--bg-tertiary)] smooth-transition relative"
+                              className="text-[var(--warning-color)] hover:text-[var(--warning-color)] hover:bg-[var(--bg-tertiary)] smooth-transition relative"
                               title={updateStatus.isCustomized ? 'Update available (customized)' : 'Update available'}
                             >
                               <RefreshCw className="h-4 w-4" />
                               {updateStatus.isCustomized && (
-                                <AlertTriangle className="absolute -top-1 -right-1 h-3 w-3 text-[#FF3B30]" />
+                                <AlertTriangle className="absolute -top-1 -right-1 h-3 w-3 text-[var(--danger-color)]" />
                               )}
                             </Button>
                           )
@@ -1369,7 +1376,7 @@ export default function CollectionsList() {
                         if (collection.recommendedCollectionId && updateStatus === undefined) {
                           return (
                             <div className="w-8 h-8 flex items-center justify-center" title="Checking for updates...">
-                              <div className="w-3 h-3 border-2 border-[#666] border-t-transparent rounded-full animate-spin"></div>
+                              <div className="w-3 h-3 border-2 border-[var(--text-muted)] border-t-transparent rounded-full animate-spin"></div>
                             </div>
                           )
                         }
@@ -1423,7 +1430,7 @@ export default function CollectionsList() {
                               },
                             })
                           }}
-                          className="text-[#FF3B30] hover:text-[#FF3B30] hover:bg-[var(--bg-tertiary)] smooth-transition"
+                          className="text-[var(--danger-color)] hover:text-[var(--danger-color)] hover:bg-[var(--bg-tertiary)] smooth-transition"
                           title="Remove from Community"
                         >
                           <UserX className="h-4 w-4" />
@@ -1476,7 +1483,7 @@ export default function CollectionsList() {
                               },
                             })
                           }}
-                          className="text-[var(--accent-color)] hover:text-[var(--accent-color)] hover:bg-[var(--bg-tertiary)] smooth-transition"
+                          className="text-[var(--accent-text)] hover:text-[var(--accent-text)] hover:bg-[var(--bg-tertiary)] smooth-transition"
                           title="Share to Community"
                         >
                           <Users className="h-4 w-4" />
@@ -1489,7 +1496,7 @@ export default function CollectionsList() {
                           e.stopPropagation()
                           setEditingCollection(collection)
                         }}
-                        className="text-[var(--accent-color)] hover:text-[var(--accent-color-hover)] hover:bg-[var(--bg-tertiary)] smooth-transition"
+                        className="text-[var(--accent-text)] hover:text-[var(--accent-color-hover)] hover:bg-[var(--bg-tertiary)] smooth-transition"
                       >
                         <Edit className="h-4 w-4" />
                       </Button>
@@ -1500,7 +1507,7 @@ export default function CollectionsList() {
                           e.stopPropagation()
                           handleDelete(collection.id)
                         }}
-                        className="text-[#FF3B30] hover:text-[#FF3B30] hover:bg-[var(--bg-tertiary)] smooth-transition"
+                        className="text-[var(--danger-color)] hover:text-[var(--danger-color)] hover:bg-[var(--bg-tertiary)] smooth-transition"
                       >
                         <Trash2 className="h-4 w-4" />
                       </Button>
@@ -1523,7 +1530,7 @@ export default function CollectionsList() {
                             Complete Trove
                           </span>
                         )}
-                        <span className={`font-semibold ${isComplete && enableGoldenAccents ? 'text-[var(--gold-color)]' : 'text-[var(--text-primary)]'}`}>
+                        <span className="font-display text-2xl font-extrabold leading-none tracking-[-0.02em] text-[var(--accent-text)]">
                           {progress}%
                         </span>
                       </div>

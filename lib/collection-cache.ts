@@ -3,7 +3,7 @@
  * Stores data in localStorage to reduce database queries
  */
 
-const CACHE_VERSION = '1.0'
+const CACHE_VERSION = '2.0' // 2.0: fixed page size, older pages had mixed sizes
 const CACHE_EXPIRY = 5 * 60 * 1000 // 5 minutes
 const MAX_CACHE_SIZE = 10 * 1024 * 1024 // 10MB limit
 

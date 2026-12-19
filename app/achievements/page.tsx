@@ -156,7 +156,7 @@ export default function AchievementsPage() {
                   <p className="text-[var(--text-secondary)]">Achievements Unlocked</p>
                 </div>
                 <div className="text-right">
-                  <div className="text-3xl font-bold text-[var(--accent-color)]">
+                  <div className="text-3xl font-bold text-[var(--accent-text)]">
                     {completionPercentage}%
                   </div>
                   <p className="text-sm text-[var(--text-secondary)]">Complete</p>

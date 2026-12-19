@@ -95,30 +95,29 @@ export default function LandingPage() {
   ]
 
   return (
-    <div className="min-h-screen text-white overflow-hidden relative bg-gradient-animated">
+    <div className="min-h-screen text-[var(--text-primary)] overflow-hidden relative bg-[var(--bg-primary)]">
       {/* Halftone dot overlay – comic / trading card vibe */}
-      <div className="halftone-dots absolute inset-0 z-[1] pointer-events-none" aria-hidden />
       {/* Hero Section - Discord Style */}
       <div className="relative z-10">
         {/* Navigation */}
-        <nav className="sticky top-0 z-50 w-full bg-[#0f1114]/95 backdrop-blur-sm border-b border-[#2a2d35]/50">
+        <nav className="sticky top-0 z-50 w-full bg-[#26282F]/95 backdrop-blur-sm border-b border-[#353841]/50">
           <div className="container mx-auto px-4 sm:px-6 py-3 sm:py-4 lg:px-20 lg:py-6 flex items-center justify-between gap-3">
             <Link href="/" className="flex items-center gap-1.5 sm:gap-2 flex-shrink-0 hover:opacity-80 smooth-transition">
               <LogoIcon width={24} height={24} className="h-5 w-5 sm:h-6 sm:w-6 lg:h-8 lg:w-8" />
-              <span className="text-base sm:text-lg lg:text-2xl font-bold text-[#fafafa] tracking-tighter">Colletro</span>
+              <span className="text-base sm:text-lg lg:text-2xl font-bold text-[var(--text-primary)] tracking-tighter">Colletro</span>
             </Link>
             <div className="flex items-center gap-2 sm:gap-4 flex-shrink-0">
               {!session && (
                 <>
                   <Link 
                     href="/auth/signin"
-                    className="text-[#969696] hover:text-[#fafafa] smooth-transition text-xs sm:text-sm font-medium hidden sm:block"
+                    className="text-[var(--text-secondary)] hover:text-[var(--text-primary)] smooth-transition text-xs sm:text-sm font-medium hidden sm:block"
                   >
                     Sign In
                   </Link>
                   <Button
                     onClick={handleGetStarted}
-                    className="bg-[var(--accent-color)] hover:bg-[var(--accent-color-hover)] text-white smooth-transition rounded-full px-3 sm:px-5 lg:px-6 text-xs sm:text-sm py-1.5 sm:py-2 lg:py-2.5 whitespace-nowrap"
+                    className="bg-[var(--accent-color)] hover:bg-[var(--accent-color-hover)] text-[var(--accent-ink)] smooth-transition rounded-full px-3 sm:px-5 lg:px-6 text-xs sm:text-sm py-1.5 sm:py-2 lg:py-2.5 whitespace-nowrap"
                   >
                     Get Started
                   </Button>
@@ -127,9 +126,9 @@ export default function LandingPage() {
               {session && (
                 <Button
                   onClick={handleGetStarted}
-                  className="bg-[var(--accent-color)] hover:bg-[var(--accent-color-hover)] text-white smooth-transition rounded-full px-3 sm:px-5 lg:px-6 text-xs sm:text-sm py-1.5 sm:py-2 lg:py-2.5 whitespace-nowrap"
+                  className="bg-[var(--accent-color)] hover:bg-[var(--accent-color-hover)] text-[var(--accent-ink)] smooth-transition rounded-full px-3 sm:px-5 lg:px-6 text-xs sm:text-sm py-1.5 sm:py-2 lg:py-2.5 whitespace-nowrap"
                 >
-                  My Trove
+                  My collections
                 </Button>
               )}
             </div>
@@ -141,23 +140,20 @@ export default function LandingPage() {
           <div className="grid lg:grid-cols-2 gap-6 sm:gap-8 lg:gap-16 items-center max-w-7xl mx-auto">
             {/* Text Side */}
             <div className="text-center lg:text-left order-2 lg:order-1">
-              <h1 className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl xl:text-7xl font-bold mb-4 sm:mb-5 lg:mb-6 leading-tight px-2 sm:px-0">
-                <span className="text-[#fafafa]">Your Collection</span>
-                <br />
-                <span className="bg-gradient-to-r from-[var(--accent-color)] to-blue-500 bg-clip-text text-transparent">
-                  Trove
-                </span>
-            </h1>
-              <p className="text-base sm:text-lg lg:text-xl xl:text-2xl text-[#969696] mb-6 sm:mb-7 lg:mb-8 leading-relaxed max-w-xl mx-auto lg:mx-0 px-2 sm:px-0">
-                Build your trove. Catalog books, comics, movies, and cards — with tags, editions, and wishlists.
-            </p>
+              <h1 className="text-[40px] sm:text-5xl md:text-6xl lg:text-7xl font-extrabold mb-4 sm:mb-5 lg:mb-6 leading-[1.02] tracking-[-0.035em] px-2 sm:px-0 text-[var(--text-primary)]">
+                Know exactly what&rsquo;s still{' '}
+                <span className="whitespace-nowrap rounded-lg bg-[var(--accent-color)] px-2 text-[var(--accent-ink)] [box-decoration-break:clone]">missing.</span>
+              </h1>
+              <p className="text-base sm:text-lg lg:text-xl text-[var(--text-secondary)] mb-6 sm:mb-7 lg:mb-8 leading-relaxed max-w-xl mx-auto lg:mx-0 px-2 sm:px-0">
+                Catalog books, comics, films, cards and coins. See every cover, tick off what you own, and take the gaps with you when you go hunting.
+              </p>
               <div className="flex flex-col sm:flex-row gap-3 sm:gap-4 lg:gap-4 justify-center lg:justify-start px-2 sm:px-0">
               <Button
                 onClick={handleGetStarted}
                 size="lg"
-                className="bg-[var(--accent-color)] hover:bg-[var(--accent-color-hover)] text-white text-sm sm:text-base lg:text-lg px-5 sm:px-7 lg:px-8 py-3 sm:py-5 lg:py-6 rounded-full smooth-transition group w-full sm:w-auto"
+                className="bg-[var(--accent-color)] hover:bg-[var(--accent-color-hover)] text-[var(--accent-ink)] text-sm sm:text-base lg:text-lg px-5 sm:px-7 lg:px-8 py-3 sm:py-5 lg:py-6 rounded-full smooth-transition group w-full sm:w-auto"
               >
-                  {session ? 'Go to My Trove' : 'Get Started'}
+                  {session ? 'Go to your collections' : 'Start a collection'}
                 <ArrowRight className="ml-2 h-4 w-4 sm:h-5 sm:w-5 lg:h-5 lg:w-5 group-hover:translate-x-1 smooth-transition" />
               </Button>
               {!session && (
@@ -165,7 +161,7 @@ export default function LandingPage() {
                   <Button
                     variant="outline"
                     size="lg"
-                    className="border-[#353842] text-[#fafafa] hover:bg-[#2a2d35] text-sm sm:text-base lg:text-lg px-5 sm:px-7 lg:px-8 py-3 sm:py-5 lg:py-6 rounded-full smooth-transition w-full sm:w-auto"
+                    className="border-[var(--border-hover)] text-[var(--text-primary)] hover:bg-[var(--bg-tertiary)] text-sm sm:text-base lg:text-lg px-5 sm:px-7 lg:px-8 py-3 sm:py-5 lg:py-6 rounded-full smooth-transition w-full sm:w-auto"
                   >
                     Sign In
                   </Button>
@@ -177,22 +173,20 @@ export default function LandingPage() {
             {/* Logo Side - Hero (Standing Alone, Bigger with Glitter) */}
             <div className="relative flex items-center justify-center order-1 lg:order-2 mb-4 sm:mb-5 lg:mb-0 overflow-visible">
               <div className="relative w-full max-w-[130px] sm:max-w-[200px] md:max-w-[280px] lg:max-w-none">
-                <div className="relative animate-sparkle w-full aspect-square flex items-center justify-center">
+                <div className="relative w-full aspect-square flex items-center justify-center">
                   <LogoIcon width={500} height={500} className="w-[130px] h-[130px] sm:w-[200px] sm:h-[200px] md:w-[280px] md:h-[280px] lg:w-[28rem] lg:h-[28rem] xl:w-[32rem] xl:h-[32rem] relative z-10 max-w-full max-h-full object-contain" />
                 </div>
               </div>
               
               {/* Decorative elements - Hidden on mobile to prevent overflow */}
-              <div className="absolute -bottom-4 -left-4 w-32 h-32 bg-[var(--accent-color)]/20 rounded-full blur-2xl -z-10 hidden sm:block"></div>
-              <div className="absolute -top-4 -right-4 w-32 h-32 bg-blue-500/20 rounded-full blur-2xl -z-10 hidden sm:block"></div>
             </div>
           </div>
           
           {/* Scroll Indicator - Only visible on mobile */}
           <div className="flex justify-center mt-8 sm:mt-0 lg:hidden">
-            <div className="flex flex-col items-center gap-2 animate-bounce">
-              <span className="text-xs text-[#969696] mb-1">Scroll to explore</span>
-              <ChevronDown className="h-6 w-6 text-[var(--accent-color)] animate-pulse" />
+            <div className="flex flex-col items-center gap-2">
+              <span className="text-xs text-[var(--text-secondary)] mb-1">Scroll to explore</span>
+              <ChevronDown className="h-6 w-6 text-[var(--accent-text)]" />
             </div>
           </div>
         </div>
@@ -216,7 +210,7 @@ export default function LandingPage() {
                   }
                 >
                   <div style={{ perspective: '1000px' }} className="hidden lg:block">
-                    <div className="relative rounded-2xl overflow-hidden border border-[#2a2d35] bg-[#1a1d24] shadow-2xl transform-gpu transition-transform duration-300 hover:scale-105" style={{
+                    <div className="relative rounded-2xl overflow-hidden border border-[var(--border-color)] bg-[var(--bg-secondary)] shadow-2xl transform-gpu transition-transform duration-300 hover:scale-105" style={{
                       transform: feature.imageSide === 'left' 
                         ? 'perspective(1000px) rotateY(5deg) rotateX(2deg) translateZ(20px)'
                         : 'perspective(1000px) rotateY(-5deg) rotateX(2deg) translateZ(20px)',
@@ -235,7 +229,7 @@ export default function LandingPage() {
                   </div>
                   {/* Mobile: Simpler version without 3D effect */}
                   <div className="lg:hidden">
-                    <div className="relative rounded-xl overflow-hidden border border-[#2a2d35] bg-[#1a1d24] shadow-xl">
+                    <div className="relative rounded-xl overflow-hidden border border-[var(--border-color)] bg-[var(--bg-secondary)] shadow-xl">
                       <div className="aspect-video">
                         <Image
                           src={feature.screenshot}
@@ -266,13 +260,13 @@ export default function LandingPage() {
                         alt={feature.iconAlt}
                         className="w-12 h-12 sm:w-16 sm:h-16 lg:w-20 lg:h-20 object-contain flex-shrink-0"
                       />
-                      <h2 className="text-2xl sm:text-3xl lg:text-4xl xl:text-5xl font-bold text-[#fafafa] leading-tight">
+                      <h2 className="text-2xl sm:text-3xl lg:text-4xl xl:text-5xl font-bold text-[var(--text-primary)] leading-tight">
                         {feature.title}
                       </h2>
                     </div>
 
                     {/* Description */}
-                    <p className="text-base sm:text-lg lg:text-xl text-[#969696] mb-6 sm:mb-8 leading-relaxed">
+                    <p className="text-base sm:text-lg lg:text-xl text-[var(--text-secondary)] mb-6 sm:mb-8 leading-relaxed">
                       {feature.description}
                     </p>
 
@@ -281,7 +275,7 @@ export default function LandingPage() {
                       {feature.details.map((detail, detailIndex) => (
                         <li key={detailIndex} className="flex items-start gap-2 sm:gap-3">
                           <div className="mt-1.5 w-1.5 h-1.5 rounded-full bg-[var(--accent-color)] flex-shrink-0"></div>
-                          <span className="text-[#d1d1d1] text-sm sm:text-base lg:text-lg">{detail}</span>
+                          <span className="text-[var(--text-secondary)] text-sm sm:text-base lg:text-lg">{detail}</span>
                         </li>
                       ))}
                     </ul>
@@ -298,10 +292,10 @@ export default function LandingPage() {
         <div className="container mx-auto px-4 sm:px-6 lg:px-20">
           <div className="max-w-4xl mx-auto">
             <div className="text-center mb-8 sm:mb-12 animate-fade-in">
-              <h2 className="text-3xl sm:text-4xl lg:text-5xl font-bold mb-3 sm:mb-4 text-[#fafafa]">
+              <h2 className="text-3xl sm:text-4xl lg:text-5xl font-bold mb-3 sm:mb-4 text-[var(--text-primary)]">
                 Questions?
               </h2>
-              <p className="text-lg sm:text-xl text-[#969696]">
+              <p className="text-lg sm:text-xl text-[var(--text-secondary)]">
                 We've got answers
               </p>
             </div>
@@ -335,17 +329,17 @@ export default function LandingPage() {
               ].map((faq, index) => (
                 <details
                   key={index}
-                  className="group bg-[#1a1d24] border border-[#2a2d35] rounded-xl overflow-hidden smooth-transition hover:border-[var(--accent-color)]/30 animate-fade-up"
+                  className="group bg-[var(--bg-secondary)] border border-[var(--border-color)] rounded-xl overflow-hidden smooth-transition hover:border-[var(--accent-color)]/30 animate-fade-up"
                   style={{
                     animationDelay: `${index * 0.1}s`,
                     animationFillMode: 'both',
                   }}
                 >
-                  <summary className="flex items-center justify-between p-4 sm:p-6 cursor-pointer list-none text-[#fafafa] font-medium text-base sm:text-lg smooth-transition hover:text-[var(--accent-color)]">
+                  <summary className="flex items-center justify-between p-4 sm:p-6 cursor-pointer list-none text-[var(--text-primary)] font-medium text-base sm:text-lg smooth-transition hover:text-[var(--accent-text)]">
                     <span className="pr-4">{faq.question}</span>
-                    <ChevronDown className="h-4 w-4 sm:h-5 sm:w-5 text-[#969696] group-open:rotate-180 smooth-transition flex-shrink-0" />
+                    <ChevronDown className="h-4 w-4 sm:h-5 sm:w-5 text-[var(--text-secondary)] group-open:rotate-180 smooth-transition flex-shrink-0" />
                   </summary>
-                  <div className="px-4 sm:px-6 pb-4 sm:pb-6 text-[#d1d1d1] leading-relaxed faq-answer text-sm sm:text-base">
+                  <div className="px-4 sm:px-6 pb-4 sm:pb-6 text-[var(--text-secondary)] leading-relaxed faq-answer text-sm sm:text-base">
                     {faq.answer}
                   </div>
                 </details>
@@ -359,26 +353,25 @@ export default function LandingPage() {
       <div className="relative py-12 sm:py-16 lg:py-32">
         <div className="container mx-auto px-4 sm:px-6 lg:px-20">
         <div className="max-w-4xl mx-auto text-center">
-            <div className="relative p-6 sm:p-8 lg:p-16 bg-gradient-to-br from-[#1a1d24] to-[#0f1114] border border-[#2a2d35] rounded-2xl sm:rounded-3xl overflow-hidden">
+            <div className="relative p-6 sm:p-8 lg:p-16 bg-[var(--bg-secondary)] rounded-2xl sm:rounded-3xl overflow-hidden">
               {/* Background gradient */}
-              <div className="absolute inset-0 bg-gradient-to-r from-[var(--accent-color)]/5 via-blue-500/5 to-[var(--accent-color)]/5"></div>
               
               <div className="relative z-10">
                 <div className="inline-block mb-4 sm:mb-6">
-                  <Sparkles className="h-8 w-8 sm:h-12 sm:w-12 text-[var(--accent-color)]" />
+                  <Sparkles className="h-8 w-8 sm:h-12 sm:w-12 text-[var(--accent-text)]" />
                 </div>
-                <h2 className="text-2xl sm:text-3xl lg:text-4xl xl:text-5xl font-bold mb-3 sm:mb-4 text-[#fafafa]">
+                <h2 className="text-2xl sm:text-3xl lg:text-4xl xl:text-5xl font-bold mb-3 sm:mb-4 text-[var(--text-primary)]">
               Ready to get started?
             </h2>
-            <p className="text-base sm:text-lg lg:text-xl text-[#969696] mb-6 sm:mb-8 max-w-2xl mx-auto px-2 sm:px-0">
+            <p className="text-base sm:text-lg lg:text-xl text-[var(--text-secondary)] mb-6 sm:mb-8 max-w-2xl mx-auto px-2 sm:px-0">
                   Join Colletro today and start organizing your collections
             </p>
             <Button
               onClick={handleGetStarted}
               size="lg"
-              className="bg-[var(--accent-color)] hover:bg-[var(--accent-color-hover)] text-white text-sm sm:text-base lg:text-lg px-6 sm:px-8 py-4 sm:py-6 rounded-full smooth-transition group w-full sm:w-auto"
+              className="bg-[var(--accent-color)] hover:bg-[var(--accent-color-hover)] text-[var(--accent-ink)] text-sm sm:text-base lg:text-lg px-6 sm:px-8 py-4 sm:py-6 rounded-full smooth-transition group w-full sm:w-auto"
             >
-                  {session ? 'Go to My Trove' : 'Get Started for Free'}
+                  {session ? 'Go to your collections' : 'Start for free'}
               <ArrowRight className="ml-2 h-4 w-4 sm:h-5 sm:w-5 group-hover:translate-x-1 smooth-transition" />
             </Button>
               </div>
@@ -388,9 +381,9 @@ export default function LandingPage() {
       </div>
 
       {/* What do you collect? */}
-      <div className="relative py-10 sm:py-14 border-t border-[#2a2d35]/80">
+      <div className="relative py-10 sm:py-14 border-t border-[#353841]/80">
         <div className="container mx-auto px-4 sm:px-6 lg:px-20">
-          <p className="text-center text-[#969696] text-sm sm:text-base mb-4 sm:mb-6">
+          <p className="text-center text-[var(--text-secondary)] text-sm sm:text-base mb-4 sm:mb-6">
             What do you collect?
           </p>
           <div className="flex flex-wrap justify-center gap-2 sm:gap-3">
@@ -398,7 +391,7 @@ export default function LandingPage() {
               <Link
                 key={page.slug}
                 href={`/collect/${page.slug}`}
-                className="px-4 py-2 rounded-full text-sm font-medium bg-[#1a1d24] border border-[#2a2d35] text-[#fafafa] hover:border-[var(--accent-color)] hover:text-[var(--accent-color)] smooth-transition"
+                className="px-4 py-2 rounded-full text-sm font-medium bg-[var(--bg-secondary)] border border-[var(--border-color)] text-[var(--text-primary)] hover:border-[var(--accent-color)] hover:text-[var(--accent-text)] smooth-transition"
               >
                 {page.label}
               </Link>
@@ -408,44 +401,44 @@ export default function LandingPage() {
       </div>
 
       {/* Footer */}
-      <footer className="relative border-t border-[#2a2d35] bg-[#0f1114]/50 py-8 sm:py-12">
+      <footer className="relative border-t border-[var(--border-color)] bg-[#26282F]/50 py-8 sm:py-12">
         <div className="container mx-auto px-4 sm:px-6 lg:px-20">
           <div className="flex flex-col md:flex-row justify-between items-center gap-4 sm:gap-6">
             <div className="flex items-center gap-2">
               <LogoIcon width={24} height={24} className="h-5 w-5 sm:h-6 sm:w-6" />
-              <span className="text-lg sm:text-xl font-bold text-[#fafafa] tracking-tighter">Colletro</span>
+              <span className="text-lg sm:text-xl font-bold text-[var(--text-primary)] tracking-tighter">Colletro</span>
             </div>
-            <div className="flex items-center gap-4 sm:gap-6 text-[#969696] text-xs sm:text-sm flex-wrap justify-center">
-              <Link href="/blog" className="hover:text-[#fafafa] smooth-transition">
+            <div className="flex items-center gap-4 sm:gap-6 text-[var(--text-secondary)] text-xs sm:text-sm flex-wrap justify-center">
+              <Link href="/blog" className="hover:text-[var(--text-primary)] smooth-transition">
                 Blog
               </Link>
-              <Link href="/about" className="hover:text-[#fafafa] smooth-transition">
+              <Link href="/about" className="hover:text-[var(--text-primary)] smooth-transition">
                 About
               </Link>
-              <Link href="/help" className="hover:text-[#fafafa] smooth-transition">
+              <Link href="/help" className="hover:text-[var(--text-primary)] smooth-transition">
                 Help
               </Link>
-              <Link href="/impressum" className="hover:text-[#fafafa] smooth-transition">
+              <Link href="/impressum" className="hover:text-[var(--text-primary)] smooth-transition">
                 Impressum
               </Link>
-              <Link href="/terms" className="hover:text-[#fafafa] smooth-transition">
+              <Link href="/terms" className="hover:text-[var(--text-primary)] smooth-transition">
                 Terms
               </Link>
-              <Link href="/privacy" className="hover:text-[#fafafa] smooth-transition">
+              <Link href="/privacy" className="hover:text-[var(--text-primary)] smooth-transition">
                 Privacy
               </Link>
-              <Link href="/cookies" className="hover:text-[#fafafa] smooth-transition">
+              <Link href="/cookies" className="hover:text-[var(--text-primary)] smooth-transition">
                 Cookies
               </Link>
-              <Link href="/cookies#settings" className="hover:text-[#fafafa] smooth-transition">
+              <Link href="/cookies#settings" className="hover:text-[var(--text-primary)] smooth-transition">
                 Cookie settings
               </Link>
               {session && (
                 <>
-                  <Link href="/community" className="hover:text-[#fafafa] smooth-transition">
+                  <Link href="/community" className="hover:text-[var(--text-primary)] smooth-transition">
                     Community
                   </Link>
-                  <Link href="/recommended" className="hover:text-[#fafafa] smooth-transition">
+                  <Link href="/recommended" className="hover:text-[var(--text-primary)] smooth-transition">
                     Recommended
                   </Link>
                 </>

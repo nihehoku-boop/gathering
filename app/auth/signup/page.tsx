@@ -91,7 +91,7 @@ export default function SignUpPage() {
         <CardContent>
           {success ? (
             <div className="text-center py-8">
-              <CheckCircle className="mx-auto h-16 w-16 text-[var(--accent-color)] mb-4" />
+              <CheckCircle className="mx-auto h-16 w-16 text-[var(--accent-text)] mb-4" />
               <h3 className="text-xl font-semibold text-[var(--text-primary)] mb-2">
                 Account Created!
               </h3>
@@ -105,7 +105,7 @@ export default function SignUpPage() {
           ) : (
             <>
               {error && (
-                <div className="mb-4 p-3 bg-[#FF3B30]/10 border border-[#FF3B30]/50 rounded-lg flex items-center gap-2 text-[#FF3B30] text-sm">
+                <div className="mb-4 p-3 bg-[#E5484D]/10 border border-[#E5484D]/50 rounded-lg flex items-center gap-2 text-[var(--danger-color)] text-sm">
                   <AlertCircle className="h-4 w-4" />
                   <span>{error}</span>
                 </div>
@@ -201,7 +201,7 @@ export default function SignUpPage() {
                   Already have an account?{' '}
                   <Link 
                     href="/auth/signin" 
-                    className="text-[var(--accent-color)] hover:underline font-medium"
+                    className="text-[var(--accent-text)] hover:underline font-medium"
                   >
                     Sign in
                   </Link>

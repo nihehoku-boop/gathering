@@ -422,7 +422,7 @@ export default function BulkImageImportDialog({
                         <button
                           type="button"
                           onClick={() => removeImage(index)}
-                          className="absolute top-1 right-1 p-1 bg-red-500 hover:bg-red-600 text-white rounded-full opacity-0 group-hover:opacity-100 transition-opacity"
+                          className="absolute top-1 right-1 p-1 bg-[var(--danger-color)] hover:bg-[var(--danger-color)] text-white rounded-full opacity-0 group-hover:opacity-100 transition-opacity"
                         >
                           <X className="h-3 w-3" />
                         </button>
@@ -528,7 +528,7 @@ export default function BulkImageImportDialog({
                                 <div key={field.id}>
                                   <Label className="text-xs text-[var(--text-secondary)]">
                                     {field.label}
-                                    {field.required && <span className="text-red-400 ml-1">*</span>}
+                                    {field.required && <span className="text-[var(--danger-color)] ml-1">*</span>}
                                   </Label>
                                   {field.type === 'text' && (
                                     <Input
@@ -646,7 +646,7 @@ export default function BulkImageImportDialog({
                 onOpenChange(false)
               }
             }}
-            className="border-[#353842] text-[var(--text-primary)] hover:bg-[#2a2d35]"
+            className="border-[var(--border-hover)] text-[var(--text-primary)] hover:bg-[var(--bg-tertiary)]"
           >
             {step === 'details' ? (
               <>

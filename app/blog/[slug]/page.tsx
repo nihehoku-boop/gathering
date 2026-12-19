@@ -133,7 +133,7 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
 
             <header className="space-y-4">
               {post.category && (
-                <span className="inline-block px-3 py-1 bg-[var(--bg-tertiary)] rounded text-sm text-[var(--accent-color)]">
+                <span className="inline-block px-3 py-1 bg-[var(--bg-tertiary)] rounded text-sm text-[var(--accent-text)]">
                   {post.category}
                 </span>
               )}

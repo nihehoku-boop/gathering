@@ -1,4 +1,5 @@
 'use client'
+import { DEFAULT_ACCENT, normalizeAccent } from '@/lib/accent'
 
 import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
@@ -24,7 +25,7 @@ export default function ProfilePage() {
   const [bio, setBio] = useState('')
   const [bannerImage, setBannerImage] = useState('')
   const [profileImage, setProfileImage] = useState('')
-  const [accentColor, setAccentColor] = useState('#34C759')
+  const [accentColor, setAccentColor] = useState(DEFAULT_ACCENT)
   const [profileTheme, setProfileTheme] = useState<{
     backgroundColor?: string
     backgroundGradient?: string
@@ -56,7 +57,7 @@ export default function ProfilePage() {
         const res = await fetch('/api/user/profile')
         if (res.ok) {
           const data = await res.json()
-          setAccentColor(data.accentColor || '#34C759')
+          setAccentColor(normalizeAccent(data.accentColor))
         }
       } catch (error) {
         console.error('Error loading accent color:', error)
@@ -235,7 +236,7 @@ export default function ProfilePage() {
               <Button
                 variant="ghost"
                 onClick={() => router.push('/')}
-                className="border-[var(--border-hover)] text-[var(--text-primary)] hover:bg-[#2a2d35] smooth-transition"
+                className="border-[var(--border-hover)] text-[var(--text-primary)] hover:bg-[var(--bg-tertiary)] smooth-transition"
               >
                 <ArrowLeft className="mr-2 h-4 w-4" />
                 Back
@@ -250,7 +251,7 @@ export default function ProfilePage() {
                 <Button
                   variant="outline"
                   onClick={() => router.push(`/profile/${session.user.id}`)}
-                  className="border-[var(--border-hover)] text-[var(--text-primary)] hover:bg-[#2a2d35] smooth-transition"
+                  className="border-[var(--border-hover)] text-[var(--text-primary)] hover:bg-[var(--bg-tertiary)] smooth-transition"
                 >
                   <User className="h-4 w-4 mr-2" />
                   View Public Profile
@@ -324,7 +325,7 @@ export default function ProfilePage() {
                           )}
                         </div>
                       ) : (
-                        <div className="w-20 h-20 rounded-full bg-[#2a2d35] border-2 border-[var(--border-hover)] flex items-center justify-center">
+                        <div className="w-20 h-20 rounded-full bg-[var(--bg-tertiary)] border-2 border-[var(--border-hover)] flex items-center justify-center">
                           <User className="h-8 w-8 text-[var(--text-muted)]" />
                         </div>
                       )}
@@ -369,7 +370,7 @@ export default function ProfilePage() {
                             type="button"
                             variant="outline"
                             disabled={uploadingProfileImage}
-                            className="border-[var(--border-hover)] text-[var(--text-primary)] hover:bg-[#2a2d35] smooth-transition"
+                            className="border-[var(--border-hover)] text-[var(--text-primary)] hover:bg-[var(--bg-tertiary)] smooth-transition"
                             onClick={(e) => {
                               e.preventDefault()
                               document.getElementById('profile-image-upload')?.click()
@@ -467,7 +468,7 @@ export default function ProfilePage() {
                             type="button"
                             variant="outline"
                             disabled={uploadingBanner}
-                            className="border-[var(--border-hover)] text-[var(--text-primary)] hover:bg-[#2a2d35] smooth-transition"
+                            className="border-[var(--border-hover)] text-[var(--text-primary)] hover:bg-[var(--bg-tertiary)] smooth-transition"
                             onClick={(e) => {
                               e.preventDefault()
                               document.getElementById('banner-upload')?.click()
@@ -502,7 +503,7 @@ export default function ProfilePage() {
                         <div 
                           className="w-11 h-6 peer-focus:outline-none peer-focus:ring-2 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all"
                           style={{
-                            backgroundColor: isPrivate ? accentColor : '#2a2d35',
+                            backgroundColor: isPrivate ? accentColor : 'var(--bg-tertiary)',
                             '--tw-ring-color': accentColor,
                           } as React.CSSProperties}
                         ></div>
@@ -523,7 +524,7 @@ export default function ProfilePage() {
                         variant="outline"
                         size="sm"
                         onClick={fetchProfileStats}
-                        className="border-[var(--border-hover)] text-[var(--text-primary)] hover:bg-[#2a2d35] smooth-transition"
+                        className="border-[var(--border-hover)] text-[var(--text-primary)] hover:bg-[var(--bg-tertiary)] smooth-transition"
                       >
                         Refresh
                       </Button>
@@ -536,7 +537,7 @@ export default function ProfilePage() {
                           {/* Basic Badges Section */}
                           <div>
                             <h3 className="text-sm font-medium text-[var(--text-primary)] mb-2">Basic Badges</h3>
-                            <div className="grid grid-cols-8 sm:grid-cols-10 md:grid-cols-12 gap-2 p-4 bg-[#2a2d35] rounded-lg border border-[var(--border-hover)]">
+                            <div className="grid grid-cols-8 sm:grid-cols-10 md:grid-cols-12 gap-2 p-4 bg-[var(--bg-tertiary)] rounded-lg border border-[var(--border-hover)]">
                               {availableBadges
                                 .filter(b => b.source === 'basic')
                                 .map((badgeOption) => {
@@ -551,7 +552,7 @@ export default function ProfilePage() {
                                         transition-all smooth-transition
                                         ${isSelected
                                           ? 'border-[var(--accent-color)] bg-[var(--accent-color)]/20 scale-110'
-                                          : 'border-[var(--border-hover)] hover:border-[#666] hover:bg-[#353842]'
+                                          : 'border-[var(--border-hover)] hover:border-[var(--text-muted)] hover:bg-[var(--bg-hover)]'
                                         }
                                       `}
                                       title={badgeOption.name}
@@ -569,7 +570,7 @@ export default function ProfilePage() {
                               Achievement Badges ({availableBadges.filter(b => b.source === 'achievement').length})
                             </h3>
                             {availableBadges.filter(b => b.source === 'achievement').length > 0 ? (
-                              <div className="grid grid-cols-8 sm:grid-cols-10 md:grid-cols-12 gap-2 p-4 bg-[#2a2d35] rounded-lg border border-[var(--border-hover)] max-h-64 overflow-y-auto">
+                              <div className="grid grid-cols-8 sm:grid-cols-10 md:grid-cols-12 gap-2 p-4 bg-[var(--bg-tertiary)] rounded-lg border border-[var(--border-hover)] max-h-64 overflow-y-auto">
                                 {availableBadges
                                   .filter(b => b.source === 'achievement')
                                   .map((badgeOption) => {
@@ -587,27 +588,27 @@ export default function ProfilePage() {
                                           transition-all smooth-transition relative
                                           ${isSelected
                                             ? 'border-[var(--accent-color)] bg-[var(--accent-color)]/20 scale-110'
-                                            : 'border-[var(--border-hover)] hover:border-[#666] hover:bg-[#353842]'
+                                            : 'border-[var(--border-hover)] hover:border-[var(--text-muted)] hover:bg-[var(--bg-hover)]'
                                           }
                                         `}
                                         title={`${badgeOption.name} (Achievement)`}
                                       >
                                         {badgeOption.emoji}
                                         {isSelected && (
-                                          <div className="absolute -top-1 -right-1 w-3 h-3 bg-[var(--accent-color)] rounded-full border-2 border-[#1a1d24]"></div>
+                                          <div className="absolute -top-1 -right-1 w-3 h-3 bg-[var(--accent-color)] rounded-full border-2 border-[var(--bg-secondary)]"></div>
                                         )}
                                       </button>
                                     )
                                   })}
                               </div>
                             ) : (
-                              <div className="text-sm text-[var(--text-secondary)] p-4 bg-[#2a2d35] rounded-lg border border-[var(--border-hover)]">
+                              <div className="text-sm text-[var(--text-secondary)] p-4 bg-[var(--bg-tertiary)] rounded-lg border border-[var(--border-hover)]">
                                 <p>Unlock achievements to get more badges! 🎯</p>
                                 <p className="text-xs text-[var(--text-muted)] mt-2">
                                   Go to the Achievements page and click "Check for New Achievements" to unlock badges.
                                 </p>
                                 {unlockedAchievements.length > 0 && (
-                                  <div className="mt-3 p-2 bg-[#1a1d24] rounded border border-[var(--border-hover)]">
+                                  <div className="mt-3 p-2 bg-[var(--bg-secondary)] rounded border border-[var(--border-hover)]">
                                     <p className="text-xs text-[#FFD60A] mb-1">
                                       Debug: You have {unlockedAchievements.length} unlocked achievement(s)
                                     </p>
@@ -632,8 +633,8 @@ export default function ProfilePage() {
                                 px-4 py-2 rounded-lg border-2 text-sm
                                 transition-all smooth-transition
                                 ${!badge
-                                  ? 'border-[var(--accent-color)] bg-[var(--accent-color)]/20 text-[var(--accent-color)]'
-                                  : 'border-[var(--border-hover)] text-[var(--text-secondary)] hover:border-[#666] hover:text-[var(--text-primary)]'
+                                  ? 'border-[var(--accent-color)] bg-[var(--accent-color)]/20 text-[var(--accent-text)]'
+                                  : 'border-[var(--border-hover)] text-[var(--text-secondary)] hover:border-[var(--text-muted)] hover:text-[var(--text-primary)]'
                                 }
                               `}
                             >
@@ -663,7 +664,7 @@ export default function ProfilePage() {
                   {/* Theme Customization Section */}
                   <div className="space-y-4 pt-6 border-t border-[var(--border-hover)]">
                     <div className="flex items-center gap-2 mb-4">
-                      <Palette className="h-5 w-5 text-[var(--accent-color)]" />
+                      <Palette className="h-5 w-5 text-[var(--accent-text)]" />
                       <Label className="text-[var(--text-primary)] text-lg">Profile Theme Customization</Label>
                     </div>
                     <p className="text-sm text-[var(--text-secondary)] mb-4">
@@ -682,15 +683,15 @@ export default function ProfilePage() {
                           <div className="flex gap-2">
                             <Input
                               type="color"
-                              value={profileTheme.backgroundColor || '#0f1114'}
+                              value={profileTheme.backgroundColor || 'var(--bg-primary)'}
                               onChange={(e) => setProfileTheme({ ...profileTheme, backgroundColor: e.target.value, backgroundGradient: undefined })}
                               className="w-20 h-10 p-1 bg-[var(--bg-tertiary)] border-[var(--border-hover)] cursor-pointer"
                             />
                             <Input
                               type="text"
-                              value={profileTheme.backgroundColor || '#0f1114'}
+                              value={profileTheme.backgroundColor || 'var(--bg-primary)'}
                               onChange={(e) => setProfileTheme({ ...profileTheme, backgroundColor: e.target.value, backgroundGradient: undefined })}
-                              placeholder="#0f1114"
+                              placeholder="var(--bg-primary)"
                               className="flex-1 bg-[var(--bg-tertiary)] border-[var(--border-hover)] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent-color)] smooth-transition"
                             />
                           </div>
@@ -715,7 +716,7 @@ export default function ProfilePage() {
                         <div 
                           className="h-24 rounded-lg flex items-center justify-center"
                           style={{
-                            backgroundColor: profileTheme.backgroundGradient ? undefined : (profileTheme.backgroundColor || '#0f1114'),
+                            backgroundColor: profileTheme.backgroundGradient ? undefined : (profileTheme.backgroundColor || 'var(--bg-primary)'),
                             background: profileTheme.backgroundGradient || undefined,
                           } as React.CSSProperties}
                         >
@@ -737,7 +738,7 @@ export default function ProfilePage() {
                           if (style === 'minimal') {
                             cardClassName = 'bg-transparent border-none'
                           } else if (style === 'bordered') {
-                            cardClassName = 'bg-[#1a1d24] border-2 border-[var(--accent-color)]'
+                            cardClassName = 'bg-[var(--bg-secondary)] border-2 border-[var(--accent-color)]'
                           }
                           
                           return (
@@ -749,7 +750,7 @@ export default function ProfilePage() {
                                 p-4 rounded-lg border-2 smooth-transition text-left
                                 ${profileTheme.cardStyle === style
                                   ? 'bg-opacity-20'
-                                  : 'border-[var(--border-hover)] hover:border-[#666] bg-[#2a2d35]'
+                                  : 'border-[var(--border-hover)] hover:border-[var(--text-muted)] bg-[var(--bg-tertiary)]'
                                 }
                               `}
                               style={{
@@ -766,7 +767,7 @@ export default function ProfilePage() {
                                   style === 'minimal' 
                                     ? 'bg-transparent border-none' 
                                     : style === 'bordered'
-                                    ? 'bg-[#1a1d24] border-2'
+                                    ? 'bg-[var(--bg-secondary)] border-2'
                                     : 'bg-[var(--bg-secondary)] border-[var(--border-color)]'
                                 }`}
                                 style={{
@@ -803,7 +804,7 @@ export default function ProfilePage() {
                               p-4 rounded-lg border-2 smooth-transition text-center
                               ${profileTheme.fontSize === size
                                 ? 'bg-opacity-20'
-                                : 'border-[var(--border-hover)] hover:border-[#666] bg-[#2a2d35]'
+                                : 'border-[var(--border-hover)] hover:border-[var(--text-muted)] bg-[var(--bg-tertiary)]'
                               }
                             `}
                             style={{
@@ -828,7 +829,7 @@ export default function ProfilePage() {
                         variant="outline"
                         size="sm"
                         onClick={() => setProfileTheme({})}
-                        className="border-[var(--border-hover)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[#2a2d35] smooth-transition"
+                        className="border-[var(--border-hover)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-tertiary)] smooth-transition"
                       >
                         Reset to Default
                       </Button>
@@ -840,7 +841,7 @@ export default function ProfilePage() {
                       type="button"
                       variant="outline"
                       onClick={() => router.push('/')}
-                      className="border-[var(--border-hover)] text-[var(--text-primary)] hover:bg-[#2a2d35] smooth-transition"
+                      className="border-[var(--border-hover)] text-[var(--text-primary)] hover:bg-[var(--bg-tertiary)] smooth-transition"
                     >
                       Cancel
                     </Button>
@@ -865,13 +866,13 @@ export default function ProfilePage() {
               </CardHeader>
               <CardContent className="space-y-4">
                   <div className="grid grid-cols-2 gap-4">
-                  <div className="p-4 bg-[#2a2d35] rounded-lg">
+                  <div className="p-4 bg-[var(--bg-tertiary)] rounded-lg">
                     <p className="text-sm text-[var(--text-secondary)] mb-1">Collections</p>
                     <p className="text-2xl font-semibold text-[var(--text-primary)]">
                       {loading ? '...' : stats.collectionsCount}
                     </p>
                   </div>
-                  <div className="p-4 bg-[#2a2d35] rounded-lg">
+                  <div className="p-4 bg-[var(--bg-tertiary)] rounded-lg">
                     <p className="text-sm text-[var(--text-secondary)] mb-1">Total Items</p>
                     <p className="text-2xl font-semibold text-[var(--text-primary)]">
                       {loading ? '...' : stats.itemsCount}

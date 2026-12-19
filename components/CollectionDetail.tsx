@@ -10,7 +10,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Button } from '@/components/ui/button'
 import { Progress } from '@/components/ui/progress'
 import { Input } from '@/components/ui/input'
-import { ArrowLeft, Plus, Check, X, Upload, Grid3x3, List, Edit, ChevronDown, ChevronUp, Info, Image as ImageIcon, Download, Share2, Trash2, Heart, Square, CheckSquare2, Copy, Link as LinkIcon, ArrowUpDown, MoreVertical, Package } from 'lucide-react'
+import { ArrowLeft, Plus, Check, X, Upload, Grid3x3, List, Edit, ChevronDown, ChevronUp, Info, Image as ImageIcon, Download, Share2, Trash2, Heart, Square, CheckSquare2, Copy, Link as LinkIcon, ArrowUpDown, MoreVertical, Package, ChevronLeft, ChevronRight, Search } from 'lucide-react'
 import Navbar from './Navbar'
 import Sidebar from './Sidebar'
 import BulkImportDialog from './BulkImportDialog'
@@ -78,6 +78,19 @@ const getTemplateFieldsForCollection = (collection: Collection | null): Template
   return getTemplateFields(collection.template)
 }
 
+// Fixed page size: every page must have the same size or offsets drift and
+// items get skipped. 60 divides evenly into 2 to 6 columns.
+const ITEMS_PAGE_SIZE = 60
+
+// Turns a list key (sort|status|search) into the items API query string
+const itemsQuery = (key: string): string => {
+  const [sort, status = 'all', q = ''] = key.split('|')
+  let query = `sortBy=${encodeURIComponent(sort)}`
+  if (status !== 'all') query += `&status=${status}`
+  if (q.trim()) query += `&q=${encodeURIComponent(q.trim())}`
+  return query
+}
+
 // Helper function to get custom fields from item
 const getItemCustomFields = (item: Item): Record<string, any> => {
   if (!item.customFields) return {}
@@ -103,14 +116,16 @@ export default function CollectionDetail({ collectionId }: { collectionId: strin
   const [totalItemsCount, setTotalItemsCount] = useState(0)
   const [totalOwnedCount, setTotalOwnedCount] = useState(0)
   // Use refs to track latest values for observer callback
-  const hasMoreItemsRef = useRef(hasMoreItems)
-  const itemsPageRef = useRef(itemsPage)
-  const itemsLoadingRef = useRef(false)
   const [showAddItemDialog, setShowAddItemDialog] = useState(false)
   const [showBulkImport, setShowBulkImport] = useState(false)
   const [viewMode, setViewMode] = useState<'cover' | 'list'>('cover')
   const [sortBy, setSortBy] = useState<'number-asc' | 'number-desc' | 'name-asc' | 'name-desc' | 'owned' | 'not-owned' | 'rating-high' | 'rating-low' | 'date-new' | 'date-old'>('number-asc')
-  const sortByRef = useRef(sortBy)
+  const [statusFilter, setStatusFilter] = useState<'all' | 'owned' | 'missing'>('all')
+  const [searchInput, setSearchInput] = useState('')
+  const [searchQuery, setSearchQuery] = useState('')
+  const [selectedItemId, setSelectedItemId] = useState<string | null>(null)
+  // One key for sort + filter + search: drives fetching, caching and prefetching
+  const listKey = `${sortBy}|${statusFilter}|${searchQuery.replace(/\|/g, ' ')}`
   const [showSortMenu, setShowSortMenu] = useState(false)
   const [editingItem, setEditingItem] = useState<Item | null>(null)
   const [expandedItems, setExpandedItems] = useState<Set<string>>(new Set())
@@ -190,73 +205,11 @@ export default function CollectionDetail({ collectionId }: { collectionId: strin
     }
   }, [])
 
+  // Reload the list whenever the collection or sort/filter/search changes
   useEffect(() => {
-    if (collection) {
-      // Track visit count for progressive loading
-      if (typeof window !== 'undefined') {
-        const visitKey = `collection_visits_${collection.id}`
-        const currentVisits = parseInt(localStorage.getItem(visitKey) || '0', 10)
-        localStorage.setItem(visitKey, String(currentVisits + 1))
-      }
-      
-      // Clear in-memory prefetch cache when collection or sort changes
-      prefetchCacheRef.current.clear()
-      // Update sortBy ref immediately
-      sortByRef.current = sortBy
-      
-      // Check if we have cached pages for this collection/sort
-      const cachedPages = CollectionCache.getAllCachedPages(collection.id, sortBy)
-      
-      if (cachedPages.length > 0) {
-        // Load all cached pages to restore previous view
-        console.log(`[CollectionDetail] Found ${cachedPages.length} cached pages, restoring...`)
-        
-        // Combine all cached items
-        const allCachedItems: Item[] = []
-        let lastPagination: any = null
-        
-        cachedPages.forEach(({ page, items, pagination }) => {
-          allCachedItems.push(...items)
-          lastPagination = pagination
-        })
-        
-        // Set all items at once
-        startTransition(() => {
-          setItems(allCachedItems)
-          setItemsPage(cachedPages.length)
-          itemsPageRef.current = cachedPages.length
-          setHasMoreItems(lastPagination?.hasMore ?? true)
-          hasMoreItemsRef.current = lastPagination?.hasMore ?? true
-        })
-        
-        // Fetch fresh data for first page in background to update cache
-        const limit = getItemLimit(collection.id, true)
-        fetch(`/api/collections/${collection.id}/items?page=1&limit=${limit}&sortBy=${sortBy}`)
-          .then(res => res.ok ? res.json() : null)
-          .then(data => {
-            if (data) {
-              CollectionCache.setItemsPage(collection.id, 1, sortBy, data.items, data.pagination)
-              // Update first page if data changed
-              if (JSON.stringify(data.items) !== JSON.stringify(cachedPages[0]?.items)) {
-                startTransition(() => {
-                  setItems(prev => {
-                    const withoutFirstPage = prev.slice(cachedPages[0]?.items.length || 0)
-                    return [...data.items, ...withoutFirstPage]
-                  })
-                })
-              }
-            }
-          })
-          .catch(() => {}) // Silently fail background update
-      } else {
-        // No cache, start fresh
-        setItems([])
-        setItemsPage(1)
-        setHasMoreItems(true)
-        fetchItems(1, false)
-      }
-    }
-  }, [collection, sortBy])
+    if (collection) resetAndLoad(listKey)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [collection?.id, listKey])
 
   // Items are now sorted server-side, so we can use them directly
   const sortedItems = items
@@ -330,265 +283,115 @@ export default function CollectionDetail({ collectionId }: { collectionId: strin
   }
 
   const [itemsLoading, setItemsLoading] = useState(false)
+  const [listTotal, setListTotal] = useState<number | null>(null)
 
-  // Keep refs in sync with state
-  useEffect(() => {
-    hasMoreItemsRef.current = hasMoreItems
-  }, [hasMoreItems])
+  // Paging state for the current list key. A fresh object per list, so a
+  // late response for an old list can never write into the new one.
+  const loadStateRef = useRef({ key: '', page: 0, hasMore: true, loading: false })
+  // One request per page at a time: prefetch and scroll share the same promise
+  const inflightRef = useRef<Map<string, Promise<any>>>(new Map())
+  const sentinelRef = useRef<HTMLDivElement | null>(null)
 
-  useEffect(() => {
-    itemsPageRef.current = itemsPage
-  }, [itemsPage])
-
-  useEffect(() => {
-    itemsLoadingRef.current = itemsLoading
-  }, [itemsLoading])
-
-  useEffect(() => {
-    sortByRef.current = sortBy
-    // Clear prefetch cache when sort changes - cached data is for different sort order
-    prefetchCacheRef.current.clear()
-  }, [sortBy])
-
-  // Prefetch cache for next page (keyed by page and sortBy)
-  const prefetchCacheRef = useRef<Map<string, any>>(new Map())
-  
-  // Progressive loading: increase limit based on visit count
-  // But use larger initial loads to prevent gray spaces
-  const getItemLimit = (collectionId: string, isInitialLoad: boolean = false): number => {
-    if (typeof window === 'undefined') return 30 // Default for SSR
-    const visitKey = `collection_visits_${collectionId}`
-    const visits = parseInt(localStorage.getItem(visitKey) || '0', 10)
-    
-    // For initial load, always use at least 30 to prevent gray spaces
-    if (isInitialLoad) {
-      if (visits === 0) return 30 // Increased from 20
-      if (visits === 1) return 40 // Increased from 30
-      return 50
-    }
-    
-    // For subsequent pages, use progressive limits
-    if (visits === 0) return 30
-    if (visits === 1) return 40
-    return 50
+  const requestPage = (key: string, page: number): Promise<any> => {
+    const cached = CollectionCache.getItemsPage(collectionId, page, key)
+    if (cached) return Promise.resolve(cached)
+    const id = `${key}#${page}`
+    const existing = inflightRef.current.get(id)
+    if (existing) return existing
+    const promise = fetch(`/api/collections/${collectionId}/items?page=${page}&limit=${ITEMS_PAGE_SIZE}&${itemsQuery(key)}`)
+      .then(res => {
+        if (!res.ok) throw new Error(`HTTP ${res.status}`)
+        return res.json()
+      })
+      .then(data => {
+        CollectionCache.setItemsPage(collectionId, page, key, data.items, data.pagination)
+        return data
+      })
+      .finally(() => inflightRef.current.delete(id))
+    inflightRef.current.set(id, promise)
+    return promise
   }
-  
-  const fetchItems = async (page: number = 1, append: boolean = false, useCache: boolean = false) => {
-    const currentSortBy = sortByRef.current
-    const limit = getItemLimit(collectionId, page === 1)
-    const cacheKey = `${page}_${currentSortBy}`
-    
-    // Check in-memory prefetch cache first (fastest)
-    if (useCache && prefetchCacheRef.current.has(cacheKey)) {
-      const cachedData = prefetchCacheRef.current.get(cacheKey)
-      prefetchCacheRef.current.delete(cacheKey) // Remove from cache after use
-      
-      startTransition(() => {
-        if (append) {
-          setItems(prev => [...prev, ...cachedData.items])
-        } else {
-          setItems(cachedData.items)
-          if (page === 1 && totalOwnedCount === 0) {
-            const calculatedCount = cachedData.items.filter((item: Item) => item.isOwned).length
-            setTotalOwnedCount(calculatedCount)
-          }
-        }
-        setHasMoreItems(cachedData.pagination.hasMore)
-        hasMoreItemsRef.current = cachedData.pagination.hasMore
-        setItemsPage(page)
-        itemsPageRef.current = page
-      })
-      return
-    }
 
-    // Check localStorage cache (no API call needed)
-    const cachedPage = CollectionCache.getItemsPage(collectionId, page, currentSortBy)
-    if (cachedPage) {
-      console.log(`[CollectionDetail] Using cached items page ${page}`)
-      startTransition(() => {
-        if (append) {
-          setItems(prev => [...prev, ...cachedPage.items])
-        } else {
-          setItems(cachedPage.items)
-          if (page === 1 && totalOwnedCount === 0) {
-            const calculatedCount = cachedPage.items.filter((item: Item) => item.isOwned).length
-            setTotalOwnedCount(calculatedCount)
-          }
-        }
-        setHasMoreItems(cachedPage.pagination.hasMore)
-        hasMoreItemsRef.current = cachedPage.pagination.hasMore
-        setItemsPage(page)
-        itemsPageRef.current = page
-      })
-      
-      // Background fetch disabled to reduce API calls
-      // Server-side cache handles freshness (30s TTL)
-      return
-    }
-    
-    // No cache, fetch from API
-    if (itemsLoadingRef.current && !useCache) return // Prevent concurrent requests (unless using cache)
+  const loadNextPage = async () => {
+    const state = loadStateRef.current
+    if (state.loading || !state.hasMore || !state.key) return
+    const page = state.page + 1
+    state.loading = true
     setItemsLoading(true)
-    itemsLoadingRef.current = true
     try {
-      const res = await fetch(`/api/collections/${collectionId}/items?page=${page}&limit=${limit}&sortBy=${currentSortBy}`)
-      if (res.ok) {
-        const data = await res.json()
-        
-        // Cache the result
-        CollectionCache.setItemsPage(collectionId, page, currentSortBy, data.items, data.pagination)
-        
-        startTransition(() => {
-          if (append) {
-            setItems(prev => [...prev, ...data.items])
-          } else {
-            setItems(data.items)
-            if (page === 1 && totalOwnedCount === 0) {
-              const calculatedCount = data.items.filter((item: Item) => item.isOwned).length
-              console.log('[CollectionDetail] Calculated ownedCount from first page:', calculatedCount, 'out of', data.items.length, 'items')
-              setTotalOwnedCount(calculatedCount)
-            }
-          }
-          setHasMoreItems(data.pagination.hasMore)
-          hasMoreItemsRef.current = data.pagination.hasMore
-          setItemsPage(page)
-          itemsPageRef.current = page
+      const data = await requestPage(state.key, page)
+      if (loadStateRef.current !== state) return
+      state.page = page
+      state.hasMore = Boolean(data.pagination?.hasMore)
+      setHasMoreItems(state.hasMore)
+      setItemsPage(page)
+      if (typeof data.pagination?.total === 'number') setListTotal(data.pagination.total)
+      startTransition(() => {
+        setItems(prev => {
+          if (page === 1) return data.items
+          const seen = new Set(prev.map(i => i.id))
+          return [...prev, ...data.items.filter((i: Item) => !seen.has(i.id))]
         })
-      }
+      })
+      // Warm the next page so it is usually there before the user scrolls to it
+      if (state.hasMore) requestPage(state.key, page + 1).catch(() => {})
     } catch (error) {
       console.error('Error fetching items:', error)
     } finally {
-      setItemsLoading(false)
-      itemsLoadingRef.current = false
+      state.loading = false
+      if (loadStateRef.current === state) setItemsLoading(false)
     }
   }
 
-  // Prefetch next page when we're halfway through current items
-  const prefetchNextPage = async (currentPage: number) => {
-    if (itemsLoadingRef.current || !hasMoreItemsRef.current) return
-    const nextPage = currentPage + 1
-    const currentSortBy = sortByRef.current
-    const limit = getItemLimit(collectionId, false)
-    const cacheKey = `${nextPage}_${currentSortBy}`
-    
-    // Don't prefetch if already in cache
-    if (prefetchCacheRef.current.has(cacheKey)) return
-    
-    try {
-      const res = await fetch(`/api/collections/${collectionId}/items?page=${nextPage}&limit=${limit}&sortBy=${currentSortBy}`)
-      if (res.ok) {
-        const data = await res.json()
-        // Only cache if sort hasn't changed during fetch
-        if (sortByRef.current === currentSortBy) {
-          prefetchCacheRef.current.set(cacheKey, data)
-        }
-      }
-    } catch (error) {
-      // Silently fail prefetch
+  const resetAndLoad = (key: string) => {
+    const state = { key, page: 0, hasMore: true, loading: false }
+    loadStateRef.current = state
+    setItemsLoading(false)
+    const cachedPages = CollectionCache.getAllCachedPages(collectionId, key)
+    if (cachedPages.length > 0) {
+      const seen = new Set<string>()
+      const restored: Item[] = []
+      cachedPages.forEach(({ items: pageItems }) => {
+        pageItems.forEach((i: Item) => {
+          if (!seen.has(i.id)) { seen.add(i.id); restored.push(i) }
+        })
+      })
+      const last = cachedPages[cachedPages.length - 1].pagination
+      state.page = cachedPages.length
+      state.hasMore = Boolean(last?.hasMore)
+      setItems(restored)
+      setItemsPage(state.page)
+      setHasMoreItems(state.hasMore)
+      setListTotal(typeof last?.total === 'number' ? last.total : null)
+      return
     }
+    setItems([])
+    setItemsPage(0)
+    setHasMoreItems(true)
+    setListTotal(null)
+    loadNextPage()
   }
 
-  // Aggressive prefetching: load next pages immediately to prevent gray spaces
+  // Used after imports, cover changes and similar: drop caches and start over
+  const fetchItems = () => {
+    CollectionCache.invalidateCollection(collectionId)
+    resetAndLoad(loadStateRef.current.key || listKey)
+  }
+
+  // Infinite scroll: a sentinel below the grid starts the next page early
   useEffect(() => {
-    if (!hasMoreItems || items.length === 0) return
-    
-    const currentSortBy = sortByRef.current
-    
-    // Prefetch next page immediately when first page loads (no delay)
-    // This ensures items are ready before user scrolls
-    if (items.length >= 3) {
-      const nextPage = itemsPage + 1
-      const cacheKey = `${nextPage}_${currentSortBy}`
-      if (!prefetchCacheRef.current.has(cacheKey) && !itemsLoadingRef.current) {
-        prefetchNextPage(itemsPage)
-      }
-    }
-    
-    // Prefetch page after next when we have more items (prefetch 2 pages ahead)
-    if (items.length >= 10 && hasMoreItems) {
-      const pageAfterNext = itemsPage + 2
-      const cacheKey2 = `${pageAfterNext}_${currentSortBy}`
-      if (!prefetchCacheRef.current.has(cacheKey2) && !itemsLoadingRef.current && hasMoreItemsRef.current) {
-        // Prefetch second page ahead
-        const limit2 = getItemLimit(collectionId, false)
-        fetch(`/api/collections/${collectionId}/items?page=${pageAfterNext}&limit=${limit2}&sortBy=${currentSortBy}`)
-          .then(res => res.ok ? res.json() : null)
-          .then(data => {
-            if (data && sortByRef.current === currentSortBy) { // Only cache if sort hasn't changed
-              prefetchCacheRef.current.set(cacheKey2, data)
-            }
-          })
-          .catch(() => {}) // Silently fail
-      }
-    }
-  }, [items.length, itemsPage, hasMoreItems, collectionId, sortBy])
-
-  // Silent infinite scroll - loads items as user scrolls without visible indicators
-  useEffect(() => {
-    if (!hasMoreItemsRef.current || items.length === 0 || itemsLoadingRef.current) return
-
-    let observer: IntersectionObserver | null = null
-    let lastItemElement: Element | null = null
-
-    const setupObserver = () => {
-      // Clean up previous observer
-      if (observer && lastItemElement) {
-        observer.unobserve(lastItemElement)
-        observer.disconnect()
-      }
-
-      // Find the last item element
-      lastItemElement = document.querySelector('[data-last-item]')
-      if (!lastItemElement) return
-
-      // Create new observer using refs to get latest values
-      observer = new IntersectionObserver(
-        (entries) => {
-          entries.forEach((entry) => {
-            if (entry.isIntersecting && hasMoreItemsRef.current && !itemsLoadingRef.current) {
-              // Load next page silently using ref values
-              const nextPage = itemsPageRef.current + 1
-              const currentSortBy = sortByRef.current
-              const cacheKey = `${nextPage}_${currentSortBy}`
-              // Check if we have prefetched data for current sort order, use it if available
-              if (prefetchCacheRef.current.has(cacheKey)) {
-                fetchItems(nextPage, true, true)
-              } else {
-                // Fallback to normal fetch if no cache
-                fetchItems(nextPage, true, false)
-              }
-            }
-          })
-        },
-        {
-          // Very aggressive rootMargin to start loading way before user reaches bottom
-          // 2000px = start loading when user is still 2000px (2 screen heights) away from bottom
-          // Combined with prefetching, items should already be loaded when user scrolls
-          rootMargin: '2000px',
-          // Use threshold to trigger earlier
-          threshold: 0.01,
-        }
-      )
-
-      observer.observe(lastItemElement)
-    }
-
-    // Use single requestAnimationFrame for faster setup
-    const rafId = requestAnimationFrame(() => {
-      setupObserver()
-    })
-
-    return () => {
-      cancelAnimationFrame(rafId)
-      if (observer && lastItemElement) {
-        observer.unobserve(lastItemElement)
-      }
-      if (observer) {
-        observer.disconnect()
-      }
-    }
+    const el = sentinelRef.current
+    if (!el || !hasMoreItems) return
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some(e => e.isIntersecting)) loadNextPage()
+      },
+      { rootMargin: '1200px 0px' }
+    )
+    observer.observe(el)
+    return () => observer.disconnect()
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [items.length]) // Only depend on items.length to re-setup observer when items change
+  }, [items.length, hasMoreItems, viewMode])
 
   const toggleItemOwned = async (itemId: string, currentStatus: boolean) => {
     const newStatus = !currentStatus
@@ -1026,6 +829,33 @@ export default function CollectionDetail({ collectionId }: { collectionId: strin
     }
   }
 
+  // Debounce the search box so typing doesn't fire a request per keystroke
+  useEffect(() => {
+    const t = setTimeout(() => setSearchQuery(searchInput.trim()), 300)
+    return () => clearTimeout(t)
+  }, [searchInput])
+
+  // Detail panel keyboard: Escape closes, arrow keys step through items
+  useEffect(() => {
+    if (!selectedItemId) return
+    const onKey = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null
+      if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable)) return
+      if (document.querySelector('[role="dialog"]')) return
+      if (e.key === 'Escape') {
+        setSelectedItemId(null)
+      } else if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+        const idx = sortedItems.findIndex(i => i.id === selectedItemId)
+        if (idx === -1 || sortedItems.length === 0) return
+        const step = e.key === 'ArrowRight' ? 1 : -1
+        setSelectedItemId(sortedItems[(idx + step + sortedItems.length) % sortedItems.length].id)
+        e.preventDefault()
+      }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [selectedItemId, sortedItems])
+
   if (loading) {
     return (
       <>
@@ -1069,934 +899,431 @@ export default function CollectionDetail({ collectionId }: { collectionId: strin
   const totalCount = totalItemsCount || items.length
   const progress = totalCount > 0 ? Math.round((ownedCount / totalCount) * 100) : 0
 
+  const missingCount = Math.max(0, totalCount - ownedCount)
+  const isFiltered = statusFilter !== 'all' || searchQuery !== ''
+  const selectedIndex = selectedItemId ? sortedItems.findIndex(i => i.id === selectedItemId) : -1
+  const selectedItem = selectedIndex >= 0 ? sortedItems[selectedIndex] : null
+  const coverAspect = collection.coverImageAspectRatio ? collection.coverImageAspectRatio.replace(':', '/') : '2/3'
+
+  // Tally strip: one tick per item, capped so huge collections stay readable
+  const tickCount = Math.min(totalCount, 120)
+  const ownedTicks = totalCount > 0 ? Math.round((ownedCount / totalCount) * tickCount) : 0
+
+  const sortOptions: Array<{ value: typeof sortBy; label: string }> = [
+    { value: 'number-asc', label: 'Number, low to high' },
+    { value: 'number-desc', label: 'Number, high to low' },
+    { value: 'name-asc', label: 'Name, A to Z' },
+    { value: 'name-desc', label: 'Name, Z to A' },
+    { value: 'owned', label: 'Owned first' },
+    { value: 'not-owned', label: 'Missing first' },
+    { value: 'rating-high', label: 'Rating, high to low' },
+    { value: 'rating-low', label: 'Rating, low to high' },
+    { value: 'date-new', label: 'Date, newest' },
+    { value: 'date-old', label: 'Date, oldest' },
+  ]
+
+  const isUnoptimizedImage = (src: string) =>
+    src.startsWith('/ltbcover/') ||
+    src.includes('localhost') ||
+    src.includes('tcgdx') ||
+    src.includes('tcgdex') ||
+    src.toLowerCase().includes('ygoprodeck')
+
+  const getAltImages = (item: Item): string[] => {
+    try {
+      const parsed = item.alternativeImages ? JSON.parse(item.alternativeImages) : []
+      return Array.isArray(parsed) ? parsed : []
+    } catch {
+      return []
+    }
+  }
+
+  // Fields shown in the detail panel, empty ones left out
+  const getDetailFields = (item: Item): Array<{ label: string; value: string }> => {
+    const fields: Array<{ label: string; value: string }> = []
+    if (item.wear) fields.push({ label: 'Condition', value: item.wear })
+    if (item.personalRating) fields.push({ label: 'Your rating', value: `${item.personalRating} of 10` })
+    if (item.logDate) fields.push({ label: 'Date', value: new Date(item.logDate).toLocaleDateString() })
+    const templateFields = getTemplateFieldsForCollection(collection)
+    const customFields = getItemCustomFields(item)
+    templateFields.forEach((fieldDef) => {
+      const value = customFields[fieldDef.id]
+      if (value === undefined || value === null || value === '') return
+      let displayValue = String(value)
+      if (fieldDef.type === 'date') {
+        try { displayValue = new Date(value).toLocaleDateString() } catch {}
+      }
+      fields.push({ label: fieldDef.label, value: displayValue })
+    })
+    return fields
+  }
+
+  const toggleShare = async () => {
+    try {
+      const res = await fetch(`/api/collections/${collection.id}/share`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ isPublic: !isPublic }),
+      })
+      if (!res.ok) {
+        const errorData = await res.json().catch(() => ({}))
+        throw new Error(errorData.error || `HTTP ${res.status}`)
+      }
+      const data = await res.json()
+      setIsPublic(data.isPublic)
+      setShareToken(data.shareToken)
+      toast.success(data.isPublic ? 'Collection is now public' : 'Collection is now private')
+    } catch (error) {
+      console.error('Error toggling public status:', error)
+      showAlert({
+        title: 'Error',
+        message: error instanceof Error ? error.message : 'Failed to update collection visibility.',
+        type: 'error',
+      })
+    }
+  }
+
+  const copyShareLink = () => {
+    if (!shareToken) return
+    navigator.clipboard.writeText(`${window.location.origin}/collections/share/${shareToken}`)
+    setCopied(true)
+    setTimeout(() => setCopied(false), 2000)
+    toast.success('Share link copied')
+  }
+
+  const stepSelection = (step: number) => {
+    if (sortedItems.length === 0) return
+    const current = selectedIndex >= 0 ? selectedIndex : 0
+    setSelectedItemId(sortedItems[(current + step + sortedItems.length) % sortedItems.length].id)
+  }
+
+  const iconBtn = 'inline-flex h-11 w-11 items-center justify-center rounded-full border border-[var(--cv-line-strong)] text-[var(--cv-ink)] transition-colors hover:bg-[var(--cv-raised)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--cv-accent)]'
+  const pillBtn = 'inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full px-[18px] py-2.5 text-[15px] transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--cv-accent)]'
+  const primaryBtn = `${pillBtn} bg-[var(--cv-accent)] font-semibold text-[var(--cv-accent-ink)] hover:bg-[var(--cv-accent-hover)]`
+  const ghostBtn = `${pillBtn} border border-[var(--cv-line-strong)] text-[var(--cv-ink)] hover:bg-[var(--cv-raised)]`
+
   return (
     <>
       <Sidebar />
       <Navbar />
-      <div className="min-h-screen bg-[var(--bg-primary)] lg:ml-64">
-        <div className="container mx-auto px-6 py-12">
-        <Button
-          variant="ghost"
-          onClick={() => router.push('/')}
-          className="mb-8 text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-tertiary)] smooth-transition"
-        >
-          <ArrowLeft className="mr-2 h-4 w-4" />
-          Back to Collections
-        </Button>
+      <div className={`cv min-h-screen text-[15px] leading-normal lg:ml-64`}>
+        <div className="mx-auto max-w-[1600px] px-4 pb-16 pt-7 sm:px-8 lg:px-10">
+          <nav aria-label="Breadcrumb" className="text-sm text-[var(--cv-muted)]">
+            <button type="button" onClick={() => router.push('/')} className="hover:text-[var(--cv-ink)]">
+              Collections
+            </button>
+            {collection.category && <span> / {collection.category}</span>}
+          </nav>
 
-        <Card className="mb-8 bg-[var(--bg-secondary)] border-[var(--border-color)] animate-fade-up">
-          <CardHeader>
-            <div className="flex flex-col sm:flex-row sm:justify-between sm:items-start gap-4">
-              <div className="flex-1 min-w-0">
-                <CardTitle className="text-3xl sm:text-4xl font-semibold text-[var(--text-primary)] tracking-tight break-words">{collection.name}</CardTitle>
-                {collection.category && (
-                  <span className="text-sm text-muted-foreground bg-secondary px-2 py-1 rounded mt-2 inline-block">
-                    {collection.category}
-                  </span>
-                )}
-                {collection.description && (
-                  <CardDescription className="mt-2 break-words">
-                    {collection.description}
-                  </CardDescription>
+          <header className="mt-2 flex flex-wrap items-end justify-between gap-x-10 gap-y-5">
+            <div className="min-w-0 flex-[1_1_420px]">
+              <h1 className="cv-display m-0 break-words text-[34px] font-extrabold leading-[1.02] tracking-[-0.03em] sm:text-[48px]">
+                {collection.name}
+              </h1>
+              {(collection.description || isPublic) && (
+                <p className="mt-1.5 break-words text-[var(--cv-muted)]">
+                  {collection.description}
+                  {collection.description && isPublic ? ' ' : ''}
+                  {isPublic && <span className="text-[var(--cv-cobalt)]">Public.</span>}
+                </p>
+              )}
+            </div>
+            <div className="flex flex-wrap items-center gap-2.5">
+              <div className="relative">
+                <button type="button" onClick={() => setShowExportMenu(!showExportMenu)} className={iconBtn} aria-label="Export collection" aria-expanded={showExportMenu} title="Export">
+                  <Download className="h-4 w-4" />
+                </button>
+                {showExportMenu && (
+                  <>
+                    <div className="fixed inset-0 z-10" onClick={() => setShowExportMenu(false)} />
+                    <div className="absolute right-0 top-full z-20 mt-2 w-44 overflow-hidden rounded-xl border border-[var(--cv-line)] bg-[var(--cv-panel)] shadow-lg">
+                      {(['json', 'csv'] as const).map((format) => (
+                        <button
+                          key={format}
+                          type="button"
+                          onClick={() => {
+                            window.open(`/api/collections/${collection.id}/export?format=${format}`, '_blank')
+                            setShowExportMenu(false)
+                          }}
+                          className="w-full px-4 py-3 text-left text-sm hover:bg-[var(--cv-raised)]"
+                        >
+                          Export as {format.toUpperCase()}
+                        </button>
+                      ))}
+                    </div>
+                  </>
                 )}
               </div>
-              <div className="flex gap-2 flex-shrink-0">
-                <div className="relative">
-                  <Button
-                    variant="outline"
-                    size="icon"
-                    onClick={() => setShowExportMenu(!showExportMenu)}
-                    className="border-[var(--border-hover)] text-[var(--text-primary)] hover:bg-[var(--bg-tertiary)] smooth-transition rounded-full"
-                    title="Export Collection"
-                  >
-                    <Download className="h-4 w-4" />
-                  </Button>
-                  {showExportMenu && (
-                    <>
-                      <div 
-                        className="fixed inset-0 z-10" 
-                        onClick={() => setShowExportMenu(false)}
-                      />
-                      <div className="absolute right-0 top-full mt-2 w-40 bg-[var(--bg-secondary)] border border-[var(--border-color)] rounded-lg shadow-lg z-20 overflow-hidden">
-                        <button
-                          onClick={() => {
-                            window.open(`/api/collections/${collection.id}/export?format=json`, '_blank')
-                            setShowExportMenu(false)
-                          }}
-                          className="w-full px-4 py-2 text-left text-sm text-[var(--text-primary)] hover:bg-[var(--bg-tertiary)] smooth-transition flex items-center gap-2"
-                        >
-                          <Download className="h-4 w-4" />
-                          Export as JSON
-                        </button>
-                        <button
-                          onClick={() => {
-                            window.open(`/api/collections/${collection.id}/export?format=csv`, '_blank')
-                            setShowExportMenu(false)
-                          }}
-                          className="w-full px-4 py-2 text-left text-sm text-[var(--text-primary)] hover:bg-[var(--bg-tertiary)] smooth-transition flex items-center gap-2 border-t border-[var(--border-color)]"
-                        >
-                          <Download className="h-4 w-4" />
-                          Export as CSV
-                        </button>
-                      </div>
-                    </>
-                  )}
+              <button type="button" onClick={() => setShowMissingImagesDialog(true)} className={iconBtn} aria-label="Find missing covers" title="Find missing covers">
+                <ImageIcon className="h-4 w-4" />
+              </button>
+              <button type="button" onClick={() => setShowEditCollection(true)} className={iconBtn} aria-label="Edit collection" title="Edit collection">
+                <Edit className="h-4 w-4" />
+              </button>
+              {isPublic && shareToken && (
+                <button type="button" onClick={copyShareLink} className={iconBtn} aria-label="Copy share link" title="Copy share link">
+                  {copied ? <Check className="h-4 w-4" /> : <LinkIcon className="h-4 w-4" />}
+                </button>
+              )}
+              <button type="button" onClick={toggleShare} className={ghostBtn} aria-pressed={isPublic}>
+                <Share2 className="h-4 w-4" />
+                {isPublic ? 'Make private' : 'Share'}
+              </button>
+              <button type="button" onClick={() => setShowBulkImport(true)} className={ghostBtn}>
+                <Upload className="h-4 w-4" />
+                Bulk add
+              </button>
+              <button type="button" onClick={() => setShowAddItemDialog(true)} className={primaryBtn}>
+                <Plus className="h-4 w-4" />
+                Add item
+              </button>
+            </div>
+          </header>
+
+          <section aria-label="Progress" className="mb-7 mt-6 flex flex-wrap items-center gap-x-6 gap-y-3 rounded-xl bg-[var(--cv-panel)] px-[22px] py-[18px]">
+            <div className="cv-display text-[44px] font-extrabold leading-none tracking-[-0.03em] text-[var(--cv-accent-text)]">{progress}%</div>
+            <div className="min-w-0 flex-[1_1_360px]">
+              <div className="text-sm text-[var(--cv-ink-2)]">
+                <strong className="font-semibold text-[var(--cv-ink)]">{ownedCount} of {totalCount}</strong> on your shelf, {missingCount} still missing
+              </div>
+              {tickCount > 0 && (
+                <div aria-hidden="true" className="mt-2 flex gap-[2px]">
+                  {Array.from({ length: tickCount }).map((_, i) => (
+                    <span
+                      key={i}
+                      className="h-3.5 min-w-[2px] flex-1 rounded-[1px]"
+                      style={{ background: i < ownedTicks ? 'var(--cv-accent)' : 'var(--cv-track)' }}
+                    />
+                  ))}
                 </div>
-                <Button
-                  variant="outline"
-                  size="icon"
-                  onClick={() => setShowMissingImagesDialog(true)}
-                  className="border-[var(--border-hover)] text-[var(--text-primary)] hover:bg-[var(--bg-tertiary)] smooth-transition rounded-full"
-                  title="Find Missing Images"
-                >
-                  <ImageIcon className="h-4 w-4" />
-                </Button>
-                <Button
-                  variant="outline"
-                  size="icon"
-                  onClick={async (e) => {
-                    e.stopPropagation()
-                    if (!collection) {
-                      showAlert({
-                        title: 'Error',
-                        message: 'Collection not loaded yet. Please wait.',
-                        type: 'error',
-                      })
-                      return
-                    }
-                    try {
-                      console.log('Toggling share, current isPublic:', isPublic, 'collection.id:', collection.id)
-                      const res = await fetch(`/api/collections/${collection.id}/share`, {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({ isPublic: !isPublic }),
-                      })
-                      
-                      if (!res.ok) {
-                        const errorData = await res.json().catch(() => ({}))
-                        throw new Error(errorData.error || `HTTP ${res.status}`)
-                      }
-                      
-                      const data = await res.json()
-                      console.log('Share response:', data)
-                      setIsPublic(data.isPublic)
-                      setShareToken(data.shareToken)
-                      showAlert({
-                        title: 'Success',
-                        message: `Collection is now ${data.isPublic ? 'public' : 'private'}.`,
-                        type: 'success',
-                      })
-                    } catch (error) {
-                      console.error('Error toggling public status:', error)
-                      showAlert({
-                        title: 'Error',
-                        message: error instanceof Error ? error.message : 'Failed to update collection visibility.',
-                        type: 'error',
-                      })
-                    }
-                  }}
-                  className={`border-[var(--border-hover)] smooth-transition rounded-full ${
-                    isPublic
-                      ? 'bg-[#34C759]/10 border-[#34C759] text-[#34C759]'
-                      : 'text-[var(--text-primary)] hover:bg-[var(--bg-tertiary)]'
-                  }`}
-                  title={isPublic ? 'Make Private' : 'Make Public'}
-                >
-                  <Share2 className="h-4 w-4" />
-                </Button>
-                {isPublic && shareToken && (
-                  <Button
-                    variant="outline"
-                    size="icon"
-                    onClick={() => {
-                      const shareLink = `${window.location.origin}/collections/share/${shareToken}`
-                      navigator.clipboard.writeText(shareLink)
-                      setCopied(true)
-                      setTimeout(() => setCopied(false), 2000)
-                      showAlert({
-                        title: 'Link Copied!',
-                        message: 'The shareable link has been copied to your clipboard.',
-                        type: 'success',
-                      })
-                    }}
-                    className="border-[var(--border-hover)] text-[var(--text-primary)] hover:bg-[var(--bg-tertiary)] smooth-transition rounded-full"
-                    title="Copy Share Link"
+              )}
+            </div>
+          </section>
+
+          <div className="mb-[22px] flex flex-wrap items-center gap-x-4 gap-y-3">
+            <div role="group" aria-label="Show" className="inline-flex gap-1 rounded-full bg-[var(--cv-panel)] p-1">
+              {([
+                ['all', `All ${totalCount}`],
+                ['owned', `On shelf ${ownedCount}`],
+                ['missing', `Missing ${missingCount}`],
+              ] as const).map(([value, label]) => {
+                const on = statusFilter === value
+                return (
+                  <button
+                    key={value}
+                    type="button"
+                    aria-pressed={on}
+                    onClick={() => setStatusFilter(value)}
+                    className={`min-h-[38px] rounded-full px-4 py-2 text-[15px] font-medium transition-colors ${
+                      on ? 'bg-[var(--cv-ink)] text-[var(--cv-ground)]' : 'text-[var(--cv-ink-2)] hover:text-[var(--cv-ink)]'
+                    }`}
                   >
-                    {copied ? <Check className="h-4 w-4" /> : <LinkIcon className="h-4 w-4" />}
-                  </Button>
-                )}
-                <Button
-                  variant="outline"
-                  size="icon"
-                  onClick={() => setShowEditCollection(true)}
-                  className="border-[var(--border-hover)] text-[var(--text-primary)] hover:bg-[var(--bg-tertiary)] smooth-transition rounded-full"
-                  title="Edit Collection"
-                >
-                  <Edit className="h-4 w-4" />
-                </Button>
-              </div>
+                    {label}
+                  </button>
+                )
+              })}
             </div>
-          </CardHeader>
-          <CardContent>
-            <div className="space-y-2">
-              <div className="flex justify-between text-sm">
-                <span className="text-muted-foreground">Collection Progress</span>
-                <span className="font-semibold text-lg">{progress}%</span>
-              </div>
-              <Progress 
-                value={progress} 
-                className="h-3"
-                enableGradient={enableGoldenAccents}
+            <label className="flex min-h-[44px] max-w-[360px] flex-[1_1_220px] items-center gap-2.5 rounded-full bg-[var(--cv-panel)] px-4">
+              <Search className="h-4 w-4 shrink-0 text-[var(--cv-muted)]" aria-hidden="true" />
+              <span className="sr-only">Find in this collection</span>
+              <input
+                type="search"
+                value={searchInput}
+                onChange={(e) => setSearchInput(e.target.value)}
+                placeholder="Name, number or note"
+                className="min-w-0 flex-1 bg-transparent text-[var(--cv-ink)] placeholder:text-[var(--cv-faint)] focus:outline-none"
               />
-              <p className="text-sm text-muted-foreground break-words">
-                {ownedCount} of {totalCount} items collected
-              </p>
-            </div>
-          </CardContent>
-        </Card>
-
-        <Card className="bg-[var(--bg-secondary)] border-[var(--border-color)] animate-fade-up" style={{ animationDelay: '100ms' }}>
-          <CardHeader>
-            <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-4">
-              <div>
-                <CardTitle className="text-[var(--text-primary)]">Items</CardTitle>
-                <CardDescription className="text-[var(--text-secondary)]">
-                  Manage the items in your collection
-                </CardDescription>
-              </div>
-              {/* Desktop: buttons in header */}
-              <div className="hidden sm:flex gap-2">
-              {isSelectionMode ? (
+            </label>
+            <div className="ml-auto flex items-center gap-2">
+              <div className="relative">
+                <button type="button" onClick={() => setShowSortMenu(!showSortMenu)} className={ghostBtn} aria-expanded={showSortMenu}>
+                  <ArrowUpDown className="h-4 w-4" />
+                  <span className="hidden sm:inline">{sortOptions.find(o => o.value === sortBy)?.label ?? 'Sort'}</span>
+                  <span className="sm:hidden">Sort</span>
+                </button>
+                {showSortMenu && (
                   <>
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() => {
-                        setIsSelectionMode(false)
-                        clearSelection()
-                      }}
-                      className="border-[var(--border-hover)] text-[var(--text-primary)] hover:bg-[var(--bg-tertiary)]"
-                    >
-                      <X className="mr-2 h-4 w-4" />
-                      Cancel
-                    </Button>
-                    <div className="flex items-center gap-2 px-3 text-sm text-[var(--text-secondary)]">
-                      {selectedItems.size} selected
+                    <div className="fixed inset-0 z-10" onClick={() => setShowSortMenu(false)} />
+                    <div role="menu" className="absolute right-0 top-full z-20 mt-2 w-56 overflow-hidden rounded-xl border border-[var(--cv-line)] bg-[var(--cv-panel)] py-1 shadow-lg">
+                      {sortOptions.map((option) => (
+                        <button
+                          key={option.value}
+                          type="button"
+                          role="menuitemradio"
+                          aria-checked={sortBy === option.value}
+                          onClick={() => { setSortBy(option.value); setShowSortMenu(false) }}
+                          className={`flex min-h-[44px] w-full items-center justify-between px-4 text-left text-sm hover:bg-[var(--cv-raised)] ${sortBy === option.value ? 'font-semibold' : ''}`}
+                        >
+                          {option.label}
+                          {sortBy === option.value && <Check className="h-4 w-4 text-[var(--cv-accent-text)]" />}
+                        </button>
+                      ))}
                     </div>
-                    {selectedItems.size > 0 && (
-                      <>
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          onClick={selectAll}
-                          className="border-[var(--border-hover)] text-[var(--text-primary)] hover:bg-[var(--bg-tertiary)]"
-                        >
-                          Select All
-                        </Button>
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          onClick={() => handleBulkMarkOwned(true)}
-                          className="border-[var(--border-hover)] text-[var(--text-primary)] hover:bg-[var(--bg-tertiary)]"
-                          title="Mark as owned"
-                        >
-                          <Check className="mr-2 h-4 w-4" />
-                          Mark Owned
-                        </Button>
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          onClick={() => handleBulkMarkOwned(false)}
-                          className="border-[var(--border-hover)] text-[var(--text-primary)] hover:bg-[var(--bg-tertiary)]"
-                          title="Mark as not owned"
-                        >
-                          <X className="mr-2 h-4 w-4" />
-                          Mark Not Owned
-                        </Button>
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          onClick={handleBulkAddToWishlist}
-                          className="border-[var(--border-hover)] text-[var(--text-primary)] hover:bg-[var(--bg-tertiary)]"
-                          title="Add to wishlist"
-                        >
-                          <Heart className="mr-2 h-4 w-4" />
-                          Add to Wishlist
-                        </Button>
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          onClick={handleBulkDelete}
-                          className="border-[#FF3B30] text-[#FF3B30] hover:bg-[#FF3B30]/10"
-                          title="Delete selected items"
-                        >
-                          <Trash2 className="mr-2 h-4 w-4" />
-                          Delete
-                        </Button>
-                      </>
-                    )}
-                  </>
-                ) : (
-                  <>
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() => setIsSelectionMode(true)}
-                      className="border-[var(--border-hover)] text-[var(--text-primary)] hover:bg-[var(--bg-tertiary)]"
-                      title="Select multiple items"
-                    >
-                      <CheckSquare2 className="mr-2 h-4 w-4" />
-                      Select
-                    </Button>
-                    <div className="relative">
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() => setShowSortMenu(!showSortMenu)}
-                        className="border-[var(--border-hover)] text-[var(--text-primary)] hover:bg-[var(--bg-tertiary)]"
-                      >
-                        <ArrowUpDown className="mr-2 h-4 w-4" />
-                        Sort
-                      </Button>
-                      {showSortMenu && (
-                    <>
-                      <div 
-                        className="fixed inset-0 z-10" 
-                        onClick={() => setShowSortMenu(false)}
-                      />
-                      <div className="absolute right-0 top-full mt-2 w-48 bg-[var(--bg-secondary)] border border-[var(--border-color)] rounded-lg shadow-lg z-20 overflow-hidden">
-                        <div className="px-3 py-2 text-xs font-semibold text-[var(--text-secondary)] uppercase border-b border-[var(--border-color)]">
-                          Sort by
-                        </div>
-                        <button
-                          onClick={() => { setSortBy('number-asc'); setShowSortMenu(false); }}
-                          className={`w-full px-4 py-2 text-left text-sm text-[var(--text-primary)] hover:bg-[var(--bg-tertiary)] smooth-transition ${sortBy === 'number-asc' ? 'bg-[var(--bg-tertiary)]' : ''}`}
-                        >
-                          Number (Low to High)
-                        </button>
-                        <button
-                          onClick={() => { setSortBy('number-desc'); setShowSortMenu(false); }}
-                          className={`w-full px-4 py-2 text-left text-sm text-[var(--text-primary)] hover:bg-[var(--bg-tertiary)] smooth-transition ${sortBy === 'number-desc' ? 'bg-[var(--bg-tertiary)]' : ''}`}
-                        >
-                          Number (High to Low)
-                        </button>
-                        <button
-                          onClick={() => { setSortBy('name-asc'); setShowSortMenu(false); }}
-                          className={`w-full px-4 py-2 text-left text-sm text-[var(--text-primary)] hover:bg-[var(--bg-tertiary)] smooth-transition border-t border-[var(--border-color)] ${sortBy === 'name-asc' ? 'bg-[var(--bg-tertiary)]' : ''}`}
-                        >
-                          Name (A-Z)
-                        </button>
-                        <button
-                          onClick={() => { setSortBy('name-desc'); setShowSortMenu(false); }}
-                          className={`w-full px-4 py-2 text-left text-sm text-[var(--text-primary)] hover:bg-[var(--bg-tertiary)] smooth-transition ${sortBy === 'name-desc' ? 'bg-[var(--bg-tertiary)]' : ''}`}
-                        >
-                          Name (Z-A)
-                        </button>
-                        <button
-                          onClick={() => { setSortBy('owned'); setShowSortMenu(false); }}
-                          className={`w-full px-4 py-2 text-left text-sm text-[var(--text-primary)] hover:bg-[var(--bg-tertiary)] smooth-transition border-t border-[var(--border-color)] ${sortBy === 'owned' ? 'bg-[var(--bg-tertiary)]' : ''}`}
-                        >
-                          Owned First
-                        </button>
-                        <button
-                          onClick={() => { setSortBy('not-owned'); setShowSortMenu(false); }}
-                          className={`w-full px-4 py-2 text-left text-sm text-[var(--text-primary)] hover:bg-[var(--bg-tertiary)] smooth-transition ${sortBy === 'not-owned' ? 'bg-[var(--bg-tertiary)]' : ''}`}
-                        >
-                          Not Owned First
-                        </button>
-                        <button
-                          onClick={() => { setSortBy('rating-high'); setShowSortMenu(false); }}
-                          className={`w-full px-4 py-2 text-left text-sm text-[var(--text-primary)] hover:bg-[var(--bg-tertiary)] smooth-transition border-t border-[var(--border-color)] ${sortBy === 'rating-high' ? 'bg-[var(--bg-tertiary)]' : ''}`}
-                        >
-                          Rating (High to Low)
-                        </button>
-                        <button
-                          onClick={() => { setSortBy('rating-low'); setShowSortMenu(false); }}
-                          className={`w-full px-4 py-2 text-left text-sm text-[var(--text-primary)] hover:bg-[var(--bg-tertiary)] smooth-transition ${sortBy === 'rating-low' ? 'bg-[var(--bg-tertiary)]' : ''}`}
-                        >
-                          Rating (Low to High)
-                        </button>
-                        <button
-                          onClick={() => { setSortBy('date-new'); setShowSortMenu(false); }}
-                          className={`w-full px-4 py-2 text-left text-sm text-[var(--text-primary)] hover:bg-[var(--bg-tertiary)] smooth-transition border-t border-[var(--border-color)] ${sortBy === 'date-new' ? 'bg-[var(--bg-tertiary)]' : ''}`}
-                        >
-                          Date Added (Newest)
-                        </button>
-                        <button
-                          onClick={() => { setSortBy('date-old'); setShowSortMenu(false); }}
-                          className={`w-full px-4 py-2 text-left text-sm text-[var(--text-primary)] hover:bg-[var(--bg-tertiary)] smooth-transition ${sortBy === 'date-old' ? 'bg-[var(--bg-tertiary)]' : ''}`}
-                        >
-                          Date Added (Oldest)
-                        </button>
-                      </div>
-                    </>
-                  )}
-                    </div>
-                    <Button
-                      variant={viewMode === 'cover' ? 'default' : 'outline'}
-                      size="sm"
-                      onClick={() => setViewMode('cover')}
-                      className={viewMode === 'cover' ? 'accent-button text-white' : 'border-[var(--border-hover)] text-[var(--text-primary)] hover:bg-[var(--bg-tertiary)]'}
-                    >
-                      <Grid3x3 className="mr-2 h-4 w-4" />
-                      Cover
-                    </Button>
-                    <Button
-                      variant={viewMode === 'list' ? 'default' : 'outline'}
-                      size="sm"
-                      onClick={() => setViewMode('list')}
-                      className={viewMode === 'list' ? 'accent-button text-white' : 'border-[var(--border-hover)] text-[var(--text-primary)] hover:bg-[var(--bg-tertiary)]'}
-                    >
-                      <List className="mr-2 h-4 w-4" />
-                      List
-                    </Button>
                   </>
                 )}
               </div>
+              <button
+                type="button"
+                onClick={() => { setIsSelectionMode(!isSelectionMode); clearSelection() }}
+                className={iconBtn}
+                aria-pressed={isSelectionMode}
+                aria-label="Select several items"
+                title="Select several items"
+              >
+                <CheckSquare2 className="h-4 w-4" />
+              </button>
+              <div role="group" aria-label="View" className="inline-flex gap-1 rounded-full bg-[var(--cv-panel)] p-1">
+                <button type="button" aria-pressed={viewMode === 'cover'} aria-label="Cover view" title="Cover view" onClick={() => setViewMode('cover')} className={`inline-flex h-9 w-9 items-center justify-center rounded-full ${viewMode === 'cover' ? 'bg-[var(--cv-ink)] text-[var(--cv-ground)]' : 'text-[var(--cv-ink-2)]'}`}>
+                  <Grid3x3 className="h-4 w-4" />
+                </button>
+                <button type="button" aria-pressed={viewMode === 'list'} aria-label="List view" title="List view" onClick={() => setViewMode('list')} className={`inline-flex h-9 w-9 items-center justify-center rounded-full ${viewMode === 'list' ? 'bg-[var(--cv-ink)] text-[var(--cv-ground)]' : 'text-[var(--cv-ink-2)]'}`}>
+                  <List className="h-4 w-4" />
+                </button>
+              </div>
             </div>
-          </CardHeader>
-          {/* Mobile: Action buttons row below header */}
-          <div className="sm:hidden px-6 pb-4 border-b border-[var(--border-color)]">
-            <div className="flex flex-wrap gap-2">
-              {isSelectionMode ? (
-                  <>
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() => {
-                        setIsSelectionMode(false)
-                        clearSelection()
-                      }}
-                      className="border-[var(--border-hover)] text-[var(--text-primary)] hover:bg-[var(--bg-tertiary)]"
-                    >
-                      <X className="mr-2 h-4 w-4" />
-                      Cancel
-                    </Button>
-                    <div className="flex items-center gap-2 px-3 text-sm text-[var(--text-secondary)]">
-                      {selectedItems.size} selected
-                    </div>
-                    {selectedItems.size > 0 && (
-                      <>
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          onClick={selectAll}
-                          className="border-[var(--border-hover)] text-[var(--text-primary)] hover:bg-[var(--bg-tertiary)]"
-                        >
-                          Select All
-                        </Button>
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          onClick={() => handleBulkMarkOwned(true)}
-                          className="border-[var(--border-hover)] text-[var(--text-primary)] hover:bg-[var(--bg-tertiary)]"
-                          title="Mark as owned"
-                        >
-                          <Check className="mr-2 h-4 w-4" />
-                          Mark Owned
-                        </Button>
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          onClick={() => handleBulkMarkOwned(false)}
-                          className="border-[var(--border-hover)] text-[var(--text-primary)] hover:bg-[var(--bg-tertiary)]"
-                          title="Mark as not owned"
-                        >
-                          <X className="mr-2 h-4 w-4" />
-                          Mark Not Owned
-                        </Button>
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          onClick={handleBulkAddToWishlist}
-                          className="border-[var(--border-hover)] text-[var(--text-primary)] hover:bg-[var(--bg-tertiary)]"
-                          title="Add to wishlist"
-                        >
-                          <Heart className="mr-2 h-4 w-4" />
-                          Add to Wishlist
-                        </Button>
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          onClick={handleBulkDelete}
-                          className="border-[#FF3B30] text-[#FF3B30] hover:bg-[#FF3B30]/10"
-                          title="Delete selected items"
-                        >
-                          <Trash2 className="mr-2 h-4 w-4" />
-                          Delete
-                        </Button>
-                      </>
-                    )}
-                  </>
-                ) : (
-                  <>
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() => setIsSelectionMode(true)}
-                      className="border-[var(--border-hover)] text-[var(--text-primary)] hover:bg-[var(--bg-tertiary)]"
-                      title="Select multiple items"
-                    >
-                      <CheckSquare2 className="h-4 w-4" />
-                    </Button>
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() => setShowSortMenu(!showSortMenu)}
-                      className="border-[var(--border-hover)] text-[var(--text-primary)] hover:bg-[var(--bg-tertiary)]"
-                    >
-                      <ArrowUpDown className="h-4 w-4" />
-                    </Button>
-                    <Button
-                      variant={viewMode === 'cover' ? 'default' : 'outline'}
-                      size="sm"
-                      onClick={() => setViewMode('cover')}
-                      className={viewMode === 'cover' ? 'accent-button text-white' : 'border-[var(--border-hover)] text-[var(--text-primary)] hover:bg-[var(--bg-tertiary)]'}
-                      title="Cover view"
-                    >
-                      <Grid3x3 className="h-4 w-4" />
-                    </Button>
-                    <Button
-                      variant={viewMode === 'list' ? 'default' : 'outline'}
-                      size="sm"
-                      onClick={() => setViewMode('list')}
-                      className={viewMode === 'list' ? 'accent-button text-white' : 'border-[var(--border-hover)] text-[var(--text-primary)] hover:bg-[var(--bg-tertiary)]'}
-                      title="List view"
-                    >
-                      <List className="h-4 w-4" />
-                    </Button>
-                  </>
-                )}
-            </div>
-            {/* Mobile: Sort menu appears below buttons */}
-            {showSortMenu && !isSelectionMode && (
-              <>
-                <div 
-                  className="fixed inset-0 z-10" 
-                  onClick={() => setShowSortMenu(false)}
-                />
-                <div className="mt-2 w-full bg-[var(--bg-secondary)] border border-[var(--border-color)] rounded-lg shadow-lg z-20 overflow-hidden">
-                        <div className="px-3 py-2 text-xs font-semibold text-[var(--text-secondary)] uppercase border-b border-[var(--border-color)]">
-                          Sort by
-                        </div>
-                        <button
-                          onClick={() => { setSortBy('number-asc'); setShowSortMenu(false); }}
-                          className={`w-full px-4 py-2 text-left text-sm text-[var(--text-primary)] hover:bg-[var(--bg-tertiary)] smooth-transition ${sortBy === 'number-asc' ? 'bg-[var(--bg-tertiary)]' : ''}`}
-                        >
-                          Number (Low to High)
-                        </button>
-                        <button
-                          onClick={() => { setSortBy('number-desc'); setShowSortMenu(false); }}
-                          className={`w-full px-4 py-2 text-left text-sm text-[var(--text-primary)] hover:bg-[var(--bg-tertiary)] smooth-transition ${sortBy === 'number-desc' ? 'bg-[var(--bg-tertiary)]' : ''}`}
-                        >
-                          Number (High to Low)
-                        </button>
-                        <button
-                          onClick={() => { setSortBy('name-asc'); setShowSortMenu(false); }}
-                          className={`w-full px-4 py-2 text-left text-sm text-[var(--text-primary)] hover:bg-[var(--bg-tertiary)] smooth-transition border-t border-[var(--border-color)] ${sortBy === 'name-asc' ? 'bg-[var(--bg-tertiary)]' : ''}`}
-                        >
-                          Name (A-Z)
-                        </button>
-                        <button
-                          onClick={() => { setSortBy('name-desc'); setShowSortMenu(false); }}
-                          className={`w-full px-4 py-2 text-left text-sm text-[var(--text-primary)] hover:bg-[var(--bg-tertiary)] smooth-transition ${sortBy === 'name-desc' ? 'bg-[var(--bg-tertiary)]' : ''}`}
-                        >
-                          Name (Z-A)
-                        </button>
-                        <button
-                          onClick={() => { setSortBy('owned'); setShowSortMenu(false); }}
-                          className={`w-full px-4 py-2 text-left text-sm text-[var(--text-primary)] hover:bg-[var(--bg-tertiary)] smooth-transition border-t border-[var(--border-color)] ${sortBy === 'owned' ? 'bg-[var(--bg-tertiary)]' : ''}`}
-                        >
-                          Owned First
-                        </button>
-                        <button
-                          onClick={() => { setSortBy('not-owned'); setShowSortMenu(false); }}
-                          className={`w-full px-4 py-2 text-left text-sm text-[var(--text-primary)] hover:bg-[var(--bg-tertiary)] smooth-transition ${sortBy === 'not-owned' ? 'bg-[var(--bg-tertiary)]' : ''}`}
-                        >
-                          Not Owned First
-                        </button>
-                        <button
-                          onClick={() => { setSortBy('rating-high'); setShowSortMenu(false); }}
-                          className={`w-full px-4 py-2 text-left text-sm text-[var(--text-primary)] hover:bg-[var(--bg-tertiary)] smooth-transition border-t border-[var(--border-color)] ${sortBy === 'rating-high' ? 'bg-[var(--bg-tertiary)]' : ''}`}
-                        >
-                          Rating (High to Low)
-                        </button>
-                        <button
-                          onClick={() => { setSortBy('rating-low'); setShowSortMenu(false); }}
-                          className={`w-full px-4 py-2 text-left text-sm text-[var(--text-primary)] hover:bg-[var(--bg-tertiary)] smooth-transition ${sortBy === 'rating-low' ? 'bg-[var(--bg-tertiary)]' : ''}`}
-                        >
-                          Rating (Low to High)
-                        </button>
-                        <button
-                          onClick={() => { setSortBy('date-new'); setShowSortMenu(false); }}
-                          className={`w-full px-4 py-2 text-left text-sm text-[var(--text-primary)] hover:bg-[var(--bg-tertiary)] smooth-transition border-t border-[var(--border-color)] ${sortBy === 'date-new' ? 'bg-[var(--bg-tertiary)]' : ''}`}
-                        >
-                          Date Added (Newest)
-                        </button>
-                        <button
-                          onClick={() => { setSortBy('date-old'); setShowSortMenu(false); }}
-                          className={`w-full px-4 py-2 text-left text-sm text-[var(--text-primary)] hover:bg-[var(--bg-tertiary)] smooth-transition ${sortBy === 'date-old' ? 'bg-[var(--bg-tertiary)]' : ''}`}
-                        >
-                          Date Added (Oldest)
-                        </button>
-                      </div>
-                    </>
-                  )}
           </div>
-          <CardContent>
-            <div className="flex justify-end gap-2 mb-4">
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => setShowBulkImport(true)}
-                className="border-[var(--border-hover)] text-[var(--text-primary)] hover:bg-[var(--bg-tertiary)] smooth-transition"
-                size="sm"
-                title="Bulk Import Items"
-              >
-                <Upload className="mr-2 h-4 w-4" />
-                Bulk Add Items
-              </Button>
-              <Button
-                type="button"
-                onClick={() => setShowAddItemDialog(true)}
-                className="accent-button text-white smooth-transition"
-                size="sm"
-              >
-                <Plus className="mr-2 h-4 w-4" />
-                Add Item
-              </Button>
-            </div>
 
-            {items.length === 0 && !loading && !itemsLoading && (
-              <Card className="bg-[var(--bg-secondary)] border-[var(--border-color)]">
-                <CardContent className="py-16 text-center">
-                  <Package className="mx-auto h-16 w-16 text-[var(--text-muted)] mb-6" />
-                  <h3 className="text-xl font-semibold text-[var(--text-primary)] mb-3">
-                    This collection is empty
-                  </h3>
-                  <p className="text-[var(--text-secondary)] mb-6 max-w-md mx-auto">
-                    Start building your trove by adding your first item! You can add items one at a time or use bulk import to add many items at once.
-                  </p>
-                  <div className="flex flex-col sm:flex-row gap-3 justify-center">
-                    <Button
-                      onClick={() => setShowAddItemDialog(true)}
-                      className="accent-button text-white smooth-transition"
-                    >
-                      <Plus className="mr-2 h-4 w-4" />
-                      Add First Item
-                    </Button>
-                    <Button
-                      variant="outline"
-                      onClick={() => setShowBulkImport(true)}
-                      className="border-[var(--border-hover)] text-[var(--text-primary)] hover:bg-[var(--bg-tertiary)] smooth-transition"
-                    >
-                      <Upload className="mr-2 h-4 w-4" />
-                      Bulk Import Items
-                    </Button>
-                  </div>
-                </CardContent>
-              </Card>
+          {isSelectionMode && (
+            <div className="mb-5 flex flex-wrap items-center gap-2 rounded-xl bg-[var(--cv-panel)] px-4 py-3">
+              <span className="mr-2 text-sm text-[var(--cv-ink-2)]">{selectedItems.size} selected</span>
+              <button type="button" onClick={selectAll} className={ghostBtn}>Select all loaded</button>
+              {selectedItems.size > 0 && (
+                <>
+                  <button type="button" onClick={() => handleBulkMarkOwned(true)} className={ghostBtn}><Check className="h-4 w-4" />Mark owned</button>
+                  <button type="button" onClick={() => handleBulkMarkOwned(false)} className={ghostBtn}><X className="h-4 w-4" />Mark missing</button>
+                  <button type="button" onClick={handleBulkAddToWishlist} className={ghostBtn}><Heart className="h-4 w-4" />Add to wishlist</button>
+                  <button type="button" onClick={handleBulkDelete} className={`${pillBtn} border border-[#E5484D] text-[#E5484D] hover:bg-[#E5484D]/10`}><Trash2 className="h-4 w-4" />Delete</button>
+                </>
+              )}
+              <button type="button" onClick={() => { setIsSelectionMode(false); clearSelection() }} className={`${ghostBtn} ml-auto`}>Done</button>
+            </div>
+          )}
+
+          <div className="flex items-start gap-7">
+          <div className="min-w-0 flex-1">
+            {items.length === 0 && !loading && !itemsLoading && !isFiltered && (
+              <div className="rounded-2xl bg-[var(--cv-panel)] px-6 py-16 text-center">
+                <Package className="mx-auto mb-6 h-14 w-14 text-[var(--cv-faint)]" />
+                <h2 className="cv-display mb-3 text-2xl font-bold">This collection is empty</h2>
+                <p className="mx-auto mb-6 max-w-md text-[var(--cv-muted)]">
+                  Add your first item, or use bulk add to paste in a whole list at once.
+                </p>
+                <div className="flex flex-col justify-center gap-3 sm:flex-row">
+                  <button type="button" onClick={() => setShowAddItemDialog(true)} className={primaryBtn}><Plus className="h-4 w-4" />Add first item</button>
+                  <button type="button" onClick={() => setShowBulkImport(true)} className={ghostBtn}><Upload className="h-4 w-4" />Bulk add</button>
+                </div>
+              </div>
+            )}
+            {items.length === 0 && !loading && !itemsLoading && isFiltered && (
+              <div className="rounded-2xl bg-[var(--cv-panel)] px-6 py-14 text-center">
+                <h2 className="cv-display mb-2 text-xl font-bold">Nothing matches</h2>
+                <p className="mb-5 text-[var(--cv-muted)]">
+                  {searchQuery ? `No ${statusFilter === 'all' ? '' : statusFilter === 'owned' ? 'owned ' : 'missing '}items match “${searchQuery}”.` : statusFilter === 'owned' ? 'You don’t own anything from this collection yet.' : 'Nothing missing. You have them all.'}
+                </p>
+                <button type="button" onClick={() => { setStatusFilter('all'); setSearchInput(''); setSearchQuery('') }} className={ghostBtn}>Show all items</button>
+              </div>
             )}
             {items.length === 0 && (loading || itemsLoading) && (
-              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4">
-                {[...Array(6)].map((_, i) => (
-                  <ItemCardSkeleton key={i} />
+              <div className="grid gap-x-4 gap-y-[22px]" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(132px, 1fr))' }}>
+                {[...Array(12)].map((_, i) => (
+                  <div key={i} className="animate-pulse">
+                    <div className="rounded bg-[var(--cv-panel)]" style={{ aspectRatio: coverAspect }} />
+                    <div className="mt-2 h-3 w-2/3 rounded bg-[var(--cv-panel)]" />
+                  </div>
                 ))}
               </div>
             )}
             {items.length > 0 && viewMode === 'cover' && (
-              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4">
-                {sortedItems.map((item, index) => (
-                  <div
-                    key={item.id}
-                    data-last-item={index === sortedItems.length - 1 ? true : undefined}
-                    className={`relative group rounded-lg border-2 overflow-hidden transition-all animate-fade-up cursor-pointer ${
-                      item.isOwned
-                        ? 'border-[#34C759] shadow-md'
-                        : 'border-[var(--border-color)] hover:border-[var(--border-hover)]'
-                    } ${isSelectionMode && selectedItems.has(item.id) ? 'ring-2 ring-[var(--accent-color)]' : ''}`}
-                    style={{
-                      animationDelay: `${index * 30}ms`,
-                    }}
-                    onClick={() => {
-                      if (isSelectionMode) {
-                        toggleSelection(item.id)
-                      }
-                    }}
-                  >
-                    {isSelectionMode && (
-                      <div className="absolute top-2 left-2 z-20">
-                        <button
-                          onClick={(e) => {
-                            e.stopPropagation()
+              <div className="grid gap-x-4 gap-y-[22px]" style={{ gridTemplateColumns: `repeat(auto-fill, minmax(${selectedItem ? 116 : 132}px, 1fr))` }}>
+                {sortedItems.map((item, index) => {
+                  const isSelected = selectedItemId === item.id
+                  const isChecked = isSelectionMode && selectedItems.has(item.id)
+                  return (
+                    <div
+                      key={item.id}
+                      className="group relative"
+                      style={{ contentVisibility: 'auto', containIntrinsicSize: 'auto 280px' }}
+                    >
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (isSelectionMode) {
                             toggleSelection(item.id)
-                          }}
-                          className={`w-6 h-6 rounded border-2 flex items-center justify-center transition-colors ${
-                            selectedItems.has(item.id)
-                              ? 'bg-[var(--accent-color)] border-[var(--accent-color)]'
-                              : 'bg-[var(--bg-secondary)]/90 border-[var(--border-hover)] hover:border-[var(--accent-color)]'
+                          } else {
+                            setSelectedItemId(isSelected ? null : item.id)
+                          }
+                        }}
+                        aria-pressed={isSelectionMode ? isChecked : isSelected}
+                        aria-label={`${item.number !== null ? `No. ${item.number}, ` : ''}${item.name}, ${item.isOwned ? 'on your shelf' : 'missing'}`}
+                        className="flex w-full flex-col gap-2 text-left focus-visible:outline-none"
+                      >
+                        <span
+                          className={`relative block w-full overflow-hidden rounded bg-[var(--cv-panel)] outline-offset-[3px] group-focus-visible:outline ${
+                            isSelected || isChecked ? 'outline outline-2 outline-[var(--cv-accent)]' : ''
+                          }`}
+                          style={{ aspectRatio: coverAspect }}
+                        >
+                          {item.image ? (
+                            <Image
+                              src={item.image}
+                              alt=""
+                              fill
+                              sizes="(max-width: 640px) 45vw, (max-width: 1200px) 22vw, 180px"
+                              className="object-cover transition-[filter,opacity] duration-200"
+                              style={item.isOwned ? undefined : { filter: 'grayscale(1)', opacity: 0.42 }}
+                              loading="lazy"
+                              unoptimized={isUnoptimizedImage(item.image)}
+                            />
+                          ) : (
+                            <span className="absolute inset-0 flex flex-col items-center justify-center gap-1 p-3 text-center" style={item.isOwned ? undefined : { opacity: 0.55 }}>
+                              {item.number !== null && <span className="cv-display text-2xl font-extrabold text-[var(--cv-muted)]">{item.number}</span>}
+                              <span className="line-clamp-3 text-xs text-[var(--cv-faint)]">{item.name}</span>
+                            </span>
+                          )}
+                          {!item.isOwned && (
+                            <>
+                              <span className="pointer-events-none absolute inset-0 rounded border-[1.5px] border-dashed border-[#8E8B84]" />
+                              <span className="absolute left-2 top-2 rounded-full bg-[var(--cv-ground)] px-2 py-0.5 text-[11px] font-semibold text-[var(--cv-ink)]">Missing</span>
+                            </>
+                          )}
+                          {item.isInWishlist && !item.isOwned && (
+                            <span className="absolute bottom-2 left-2 inline-flex h-6 w-6 items-center justify-center rounded-full bg-[var(--cv-cobalt)]" title="On your wishlist">
+                              <Heart className="h-3 w-3 fill-white text-white" aria-hidden="true" />
+                              <span className="sr-only">On your wishlist</span>
+                            </span>
+                          )}
+                        </span>
+                        <span className="flex justify-between gap-2 text-[13px] text-[var(--cv-muted)]">
+                          <span className="line-clamp-2 min-w-0 break-words">{item.name}</span>
+                          {item.number !== null && <span className="shrink-0">No. {item.number}</span>}
+                        </span>
+                      </button>
+                      {isSelectionMode ? (
+                        <span aria-hidden="true" className={`pointer-events-none absolute right-[7px] top-[7px] flex h-[22px] w-[22px] items-center justify-center rounded-md border-2 ${isChecked ? 'border-[var(--cv-accent)] bg-[var(--cv-accent)]' : 'border-[var(--cv-ink)] bg-[var(--cv-ground)]/80'}`}>
+                          {isChecked && <Check className="h-3 w-3 text-[var(--cv-accent-ink)]" strokeWidth={3} />}
+                        </span>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => toggleItemOwned(item.id, item.isOwned)}
+                          aria-label={item.isOwned ? `Mark ${item.name} as missing` : `Mark ${item.name} as owned`}
+                          title={item.isOwned ? 'Mark as missing' : 'Mark as owned'}
+                          className={`absolute right-[5px] top-[5px] flex h-[26px] w-[26px] items-center justify-center rounded-full transition-opacity ${
+                            item.isOwned
+                              ? 'bg-[var(--cv-accent)] text-[var(--cv-accent-ink)]'
+                              : 'border-2 border-[var(--cv-ink)] bg-[var(--cv-ground)]/80 text-[var(--cv-ink)] opacity-0 focus-visible:opacity-100 group-hover:opacity-100 [@media(hover:none)]:opacity-100'
                           }`}
                         >
-                          {selectedItems.has(item.id) && <Check className="h-4 w-4 text-white" />}
+                          <Check className="h-3 w-3" strokeWidth={3} />
                         </button>
-                      </div>
-                    )}
-                    <div 
-                      className="bg-[var(--bg-tertiary)] relative"
-                      style={{
-                        aspectRatio: collection.coverImageAspectRatio 
-                          ? collection.coverImageAspectRatio.replace(':', '/')
-                          : '2/3',
-                      }}
-                    >
-                      {item.image ? (
-                        <>
-                          <Image
-                            src={item.image}
-                            alt={item.name}
-                            fill
-                            sizes="(max-width: 768px) 50vw, (max-width: 1200px) 33vw, 25vw"
-                            className="object-cover"
-                            loading="lazy"
-                            placeholder="blur"
-                            blurDataURL="data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAYEBQYFBAYGBQYHBwYIChAKCgkJChQODwwQFxQYGBcUFhYaHSUfGhsjHBYWICwgIyYnKSopGR8tMC0oMCUoKSj/2wBDAQcHBwoIChMKChMoGhYaKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCj/wAARCAAIAAoDASIAAhEBAxEB/8QAFQABAQAAAAAAAAAAAAAAAAAAAAv/xAAhEAACAQMDBQAAAAAAAAAAAAABAgMABAUGIWGRkqGx0f/EABUBAQEAAAAAAAAAAAAAAAAAAAMF/8QAGhEAAgIDAAAAAAAAAAAAAAAAAAECEgMRkf/aAAwDAQACEQMRAD8AltJagyeH0AthI5xdrLcNM91BF5pX2HaH9bcfaSXWGaRmknyJckliyjqTzSlT54b6bk+h0R//2Q=="
-                            unoptimized={
-                              item.image.startsWith('/ltbcover/') || 
-                              item.image.includes('localhost') || 
-                              item.image.includes('tcgdx') || 
-                              item.image.includes('tcgdex') || 
-                              item.image.toLowerCase().includes('ygoprodeck') ||
-                              item.image.toLowerCase().includes('images.ygoprodeck.com')
-                            }
-                          />
-                          {(() => {
-                            try {
-                              const altImages = item.alternativeImages ? JSON.parse(item.alternativeImages) : []
-                              if (altImages.length > 0) {
-                                return (
-                                  <button
-                                    onClick={(e) => {
-                                      e.stopPropagation()
-                                      setViewingAlternatives(item)
-                                    }}
-                                    className="absolute bottom-2 left-2 bg-[var(--bg-secondary)]/90 hover:bg-[var(--bg-tertiary)] text-[var(--text-primary)] text-xs px-2 py-1 rounded-full border border-[var(--border-hover)] flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity smooth-transition z-10"
-                                    title={`${altImages.length} alternative cover${altImages.length !== 1 ? 's' : ''}`}
-                                  >
-                                    <ImageIcon className="h-3 w-3" />
-                                    {altImages.length}
-                                  </button>
-                                )
-                              }
-                            } catch {
-                              return null
-                            }
-                            return null
-                          })()}
-                        </>
-                      ) : (
-                        <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-[#2a2d35] to-[#1a1d24]">
-                          <div className="text-center p-2">
-                            <div className="text-xs font-semibold text-[var(--text-secondary)]">
-                              {item.number && `#${item.number}`}
-                            </div>
-                            <div className="text-xs text-[var(--text-muted)] mt-1 line-clamp-2">
-                              {item.name}
-                            </div>
-                          </div>
-                        </div>
-                      )}
-                      {!isSelectionMode && (
-                        <>
-                          {item.isInWishlist ? (
-                            <button
-                              onClick={(e) => toggleWishlist(item.id, e)}
-                              className="absolute top-2 left-2 w-6 h-6 rounded-full bg-[#FF3B30]/90 backdrop-blur-sm border border-[#FF3B30] flex items-center justify-center shadow-md z-10"
-                              title="Remove from wishlist"
-                            >
-                              <Heart className="h-3 w-3 text-white fill-white" />
-                            </button>
-                          ) : (
-                            <button
-                              onClick={(e) => toggleWishlist(item.id, e)}
-                              className="absolute top-2 left-2 w-6 h-6 rounded-full bg-[#FF69B4]/90 backdrop-blur-sm border border-[#FF69B4] flex items-center justify-center shadow-md z-10 opacity-0 group-hover:opacity-100 transition-opacity"
-                              title="Add to wishlist"
-                            >
-                              <Heart className="h-3 w-3 text-white fill-white" />
-                            </button>
-                          )}
-                          <button
-                            onClick={() => toggleItemOwned(item.id, item.isOwned)}
-                            className={`absolute top-2 right-2 w-6 h-6 rounded-full border-2 flex items-center justify-center transition-colors shadow-md ${
-                              item.isOwned
-                                ? 'bg-[#34C759] border-[#30D158] text-white'
-                                : 'bg-[var(--bg-secondary)] border-[var(--border-hover)] hover:border-[#34C759]'
-                            }`}
-                          >
-                            {item.isOwned && <Check className="h-3 w-3" />}
-                          </button>
-                        </>
                       )}
                     </div>
-                    <div className="p-2 bg-[var(--bg-secondary)]">
-                      <div className="text-xs font-medium truncate text-[var(--text-primary)]">
-                        {item.number && `#${item.number} `}
-                        {item.name}
-                      </div>
-                      <button
-                        onClick={(e) => {
-                          e.stopPropagation()
-                          const newExpanded = new Set(expandedItems)
-                          if (newExpanded.has(item.id)) {
-                            newExpanded.delete(item.id)
-                          } else {
-                            newExpanded.add(item.id)
-                          }
-                          setExpandedItems(newExpanded)
-                        }}
-                        className="mt-1 flex items-center gap-1 text-xs text-[var(--text-secondary)] hover:text-[var(--accent-color)] smooth-transition"
-                      >
-                        <Info className="h-3 w-3" />
-                        <span>Info</span>
-                        {expandedItems.has(item.id) ? (
-                          <ChevronUp className="h-3 w-3" />
-                        ) : (
-                          <ChevronDown className="h-3 w-3" />
-                        )}
-                      </button>
-                      {expandedItems.has(item.id) && (
-                        <div className="mt-2 pt-2 border-t border-[var(--border-color)] space-y-1 text-xs">
-                          {item.wear && (
-                            <div className="text-[var(--text-secondary)]">
-                              <span className="font-medium text-[var(--text-primary)]">Wear:</span> {item.wear}
-                            </div>
-                          )}
-                          {item.personalRating && (
-                            <div className="text-[var(--text-secondary)]">
-                              <span className="font-medium text-[var(--text-primary)]">Rating:</span> {item.personalRating}/10
-                            </div>
-                          )}
-                          {item.logDate && (
-                            <div className="text-[var(--text-secondary)]">
-                              <span className="font-medium text-[var(--text-primary)]">Date:</span> {new Date(item.logDate).toLocaleDateString()}
-                            </div>
-                          )}
-                          {item.notes && (
-                            <div className="text-[var(--text-secondary)]">
-                              <span className="font-medium text-[var(--text-primary)]">Notes:</span> {item.notes}
-                            </div>
-                          )}
-                          {/* Custom Fields / Template Fields */}
-                          {(() => {
-                            const templateFields = getTemplateFieldsForCollection(collection)
-                            const customFields = getItemCustomFields(item)
-                            if (templateFields.length > 0 && Object.keys(customFields).length > 0) {
-                              return templateFields.map((fieldDef) => {
-                                const value = customFields[fieldDef.id]
-                                if (value === undefined || value === null || value === '') return null
-                                let displayValue = String(value)
-                                if (fieldDef.type === 'date' && value) {
-                                  try {
-                                    displayValue = new Date(value).toLocaleDateString()
-                                  } catch {}
-                                }
-                                return (
-                                  <div key={fieldDef.id} className="text-[var(--text-secondary)]">
-                                    <span className="font-medium text-[var(--text-primary)]">{fieldDef.label}:</span> {displayValue}
-                                  </div>
-                                )
-                              }).filter(Boolean)
-                            }
-                            return null
-                          })()}
-                          {(() => {
-                            const templateFields = getTemplateFieldsForCollection(collection)
-                            const customFields = getItemCustomFields(item)
-                            const hasTemplateFields = templateFields.length > 0 && Object.keys(customFields).length > 0
-                            const hasStandardFields = item.wear || item.personalRating || item.logDate || item.notes
-                            
-                            if (!hasStandardFields && !hasTemplateFields) {
-                              return <div className="text-[var(--text-muted)] italic">No additional information</div>
-                            }
-                            return null
-                          })()}
-                        </div>
-                      )}
-                    </div>
-                    <div className="absolute top-2 left-2 flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                      {!isSelectionMode && (
-                        <>
-                          <button
-                            onClick={async (e) => {
-                              e.stopPropagation()
-                              if (!collection) return
-                              try {
-                                const res = await fetch('/api/wishlist/items', {
-                                  method: 'POST',
-                                  headers: { 'Content-Type': 'application/json' },
-                                  body: JSON.stringify({
-                                    items: [{
-                                      itemId: item.id,
-                                      collectionId: collection.id,
-                                      itemName: item.name,
-                                      itemNumber: item.number,
-                                      itemImage: item.image,
-                                      collectionName: collection.name,
-                                    }],
-                                  }),
-                                })
-                                if (res.ok) {
-                                  // Dispatch event to refresh wishlist if open
-                                  if (typeof window !== 'undefined') {
-                                    window.dispatchEvent(new CustomEvent('wishlist-updated'))
-                                  }
-                                  showAlert({
-                                    title: 'Success',
-                                    message: 'Item added to wishlist!',
-                                    type: 'success',
-                                  })
-                                } else {
-                                  const errorData = await res.json()
-                                  showAlert({
-                                    title: 'Error',
-                                    message: errorData.error || 'Failed to add to wishlist',
-                                    type: 'error',
-                                  })
-                                }
-                              } catch (error) {
-                                console.error('Error adding to wishlist:', error)
-                                showAlert({
-                                  title: 'Error',
-                                  message: 'Failed to add to wishlist',
-                                  type: 'error',
-                                })
-                              }
-                            }}
-                            className="w-6 h-6 rounded-full bg-[#FF6B9D] text-white flex items-center justify-center shadow-md hover:bg-[#E55A8A] smooth-transition"
-                            title="Add to Wishlist"
-                          >
-                            <Heart className="h-3 w-3" />
-                          </button>
-                          <button
-                            onClick={(e) => {
-                              e.stopPropagation()
-                              setEditingItem(item)
-                            }}
-                            className="w-6 h-6 rounded-full accent-button text-white flex items-center justify-center shadow-md smooth-transition"
-                          >
-                            <Edit className="h-3 w-3" />
-                          </button>
-                          <button
-                            onClick={(e) => {
-                              e.stopPropagation()
-                              deleteItem(item.id)
-                            }}
-                            className="w-6 h-6 rounded-full bg-[#FF3B30] text-white flex items-center justify-center shadow-md hover:bg-[#C0392B] smooth-transition"
-                          >
-                            <X className="h-3 w-3" />
-                          </button>
-                        </>
-                      )}
-                    </div>
+                  )
+                })}
+                {hasMoreItems && Array.from({ length: 6 }).map((_, i) => (
+                  <div key={`placeholder-${i}`} aria-hidden="true" className="animate-pulse">
+                    <div className="rounded bg-[var(--cv-panel)]" style={{ aspectRatio: coverAspect }} />
+                    <div className="mt-2 h-3 w-2/3 rounded bg-[var(--cv-panel)]" />
                   </div>
                 ))}
               </div>
@@ -2009,7 +1336,7 @@ export default function CollectionDetail({ collectionId }: { collectionId: strin
                     data-last-item={index === sortedItems.length - 1 ? true : undefined}
                     className={`rounded-lg border transition-colors animate-fade-up cursor-pointer ${
                       item.isOwned
-                        ? 'bg-[#1a2e1a] border-[#34C759]' // Keep green for owned items
+                        ? 'bg-[var(--bg-tertiary)] border-[var(--accent-color)]' // Keep green for owned items
                         : 'bg-[var(--bg-secondary)] border-[var(--border-color)]'
                     } ${isSelectionMode && selectedItems.has(item.id) ? 'ring-2 ring-[var(--accent-color)]' : ''}`}
                     style={{
@@ -2031,7 +1358,7 @@ export default function CollectionDetail({ collectionId }: { collectionId: strin
                         className={`flex-shrink-0 w-5 h-5 sm:w-6 sm:h-6 rounded border-2 flex items-center justify-center transition-colors ${
                           selectedItems.has(item.id)
                             ? 'bg-[var(--accent-color)] border-[var(--accent-color)]'
-                            : 'border-[#353842] hover:border-[var(--accent-color)]'
+                            : 'border-[var(--border-hover)] hover:border-[var(--accent-color)]'
                         }`}
                       >
                         {selectedItems.has(item.id) && <Check className="h-3 w-3 sm:h-4 sm:w-4 text-white" />}
@@ -2044,7 +1371,7 @@ export default function CollectionDetail({ collectionId }: { collectionId: strin
                             className="flex-shrink-0"
                             title="Remove from wishlist"
                           >
-                            <Heart className="h-4 w-4 sm:h-5 sm:w-5 text-[#FF3B30] fill-[#FF3B30]" />
+                            <Heart className="h-4 w-4 sm:h-5 sm:w-5 text-[var(--danger-color)] fill-[var(--danger-color)]" />
                           </button>
                         ) : (
                           <button
@@ -2052,15 +1379,15 @@ export default function CollectionDetail({ collectionId }: { collectionId: strin
                             className="flex-shrink-0 opacity-0 group-hover:opacity-100 transition-opacity"
                             title="Add to wishlist"
                           >
-                            <Heart className="h-4 w-4 sm:h-5 sm:w-5 text-[#FF69B4] fill-[#FF69B4]" />
+                            <Heart className="h-4 w-4 sm:h-5 sm:w-5 text-[var(--info-color)] fill-[var(--info-color)]" />
                           </button>
                         )}
                         <button
                           onClick={() => toggleItemOwned(item.id, item.isOwned)}
                           className={`w-5 h-5 sm:w-6 sm:h-6 rounded border-2 flex items-center justify-center transition-colors ${
                             item.isOwned
-                              ? 'bg-[#34C759] border-[#34C759] text-white'
-                              : 'border-[#353842] hover:border-[#34C759]'
+                              ? 'bg-[var(--accent-color)] border-[var(--accent-color)] text-[var(--accent-ink)]'
+                              : 'border-[var(--border-hover)] hover:border-[var(--accent-color)]'
                           }`}
                         >
                           {item.isOwned && <Check className="h-3 w-3 sm:h-4 sm:w-4" />}
@@ -2129,7 +1456,7 @@ export default function CollectionDetail({ collectionId }: { collectionId: strin
                                 })
                               }
                             }}
-                            className="text-[#FF6B9D] hover:text-[#FF6B9D] hover:bg-[#FF6B9D]/10 smooth-transition"
+                            className="text-[var(--info-color)] hover:bg-[#7C93FF]/10 smooth-transition"
                             title="Add to Wishlist"
                           >
                             <Heart className="h-4 w-4" />
@@ -2138,7 +1465,7 @@ export default function CollectionDetail({ collectionId }: { collectionId: strin
                             variant="ghost"
                             size="icon"
                             onClick={() => setEditingItem(item)}
-                            className="text-[var(--accent-color)] hover:text-[var(--accent-color-hover)] smooth-transition"
+                            className="text-[var(--accent-text)] hover:text-[var(--accent-color-hover)] smooth-transition"
                           >
                             <Edit className="h-4 w-4" />
                           </Button>
@@ -2146,7 +1473,7 @@ export default function CollectionDetail({ collectionId }: { collectionId: strin
                             variant="ghost"
                             size="icon"
                             onClick={() => deleteItem(item.id)}
-                            className="text-[#FF3B30] hover:text-[#C0392B] smooth-transition"
+                            className="text-[var(--danger-color)] hover:text-[var(--danger-color)] smooth-transition"
                           >
                             <X className="h-4 w-4" />
                           </Button>
@@ -2160,7 +1487,7 @@ export default function CollectionDetail({ collectionId }: { collectionId: strin
                               }
                               setExpandedItems(newExpanded)
                             }}
-                            className="flex items-center gap-1 text-xs text-[var(--text-secondary)] hover:text-[var(--accent-color)] smooth-transition p-1"
+                            className="flex items-center gap-1 text-xs text-[var(--text-secondary)] hover:text-[var(--accent-text)] smooth-transition p-1"
                             title={expandedItems.has(item.id) ? 'Hide Details' : 'View Details'}
                           >
                             <Info className="h-4 w-4" />
@@ -2223,7 +1550,7 @@ export default function CollectionDetail({ collectionId }: { collectionId: strin
                           }}
                           className="w-full px-4 py-3 min-h-[44px] text-left text-sm text-[var(--text-primary)] hover:bg-[var(--bg-tertiary)] smooth-transition flex items-center gap-2"
                         >
-                          <Info className="h-4 w-4 text-[var(--accent-color)]" />
+                          <Info className="h-4 w-4 text-[var(--accent-text)]" />
                           {expandedItems.has(item.id) ? 'Hide Details' : 'View Details'}
                         </button>
                         <button
@@ -2276,7 +1603,7 @@ export default function CollectionDetail({ collectionId }: { collectionId: strin
                           }}
                           className="w-full px-4 py-3 min-h-[44px] text-left text-sm text-[var(--text-primary)] hover:bg-[var(--bg-tertiary)] smooth-transition flex items-center gap-2 border-t border-[var(--border-color)]"
                         >
-                          <Heart className="h-4 w-4 text-[#FF6B9D]" />
+                          <Heart className="h-4 w-4 text-[var(--info-color)]" />
                           Add to Wishlist
                         </button>
                         <button
@@ -2288,7 +1615,7 @@ export default function CollectionDetail({ collectionId }: { collectionId: strin
                           }}
                           className="w-full px-4 py-3 min-h-[44px] text-left text-sm text-[var(--text-primary)] hover:bg-[var(--bg-tertiary)] smooth-transition flex items-center gap-2 border-t border-[var(--border-color)]"
                         >
-                          <Edit className="h-4 w-4 text-[var(--accent-color)]" />
+                          <Edit className="h-4 w-4 text-[var(--accent-text)]" />
                           Edit
                         </button>
                         <button
@@ -2298,7 +1625,7 @@ export default function CollectionDetail({ collectionId }: { collectionId: strin
                             setMenuPosition(null)
                             deleteItem(item.id)
                           }}
-                          className="w-full px-4 py-3 min-h-[44px] text-left text-sm text-[#FF3B30] hover:bg-[#FF3B30]/10 smooth-transition flex items-center gap-2 border-t border-[var(--border-color)]"
+                          className="w-full px-4 py-3 min-h-[44px] text-left text-sm text-[var(--danger-color)] hover:bg-[#E5484D]/10 smooth-transition flex items-center gap-2 border-t border-[var(--border-color)]"
                         >
                           <Trash2 className="h-4 w-4" />
                           Delete
@@ -2308,10 +1635,10 @@ export default function CollectionDetail({ collectionId }: { collectionId: strin
                     document.body
                   )}
                     {expandedItems.has(item.id) && (
-                      <div className="px-3 pb-3 pt-0 border-t border-[#2a2d35] space-y-2 text-sm">
+                      <div className="px-3 pb-3 pt-0 border-t border-[var(--border-color)] space-y-2 text-sm">
                         {item.wear && (
-                          <div className="text-[#969696]">
-                            <span className="font-medium text-[#fafafa]">Wear:</span> {item.wear}
+                          <div className="text-[var(--text-secondary)]">
+                            <span className="font-medium text-[var(--text-primary)]">Wear:</span> {item.wear}
                           </div>
                         )}
                         {item.personalRating && (
@@ -2325,8 +1652,8 @@ export default function CollectionDetail({ collectionId }: { collectionId: strin
                           </div>
                         )}
                         {item.notes && (
-                          <div className="text-[#969696]">
-                            <span className="font-medium text-[#fafafa]">Notes:</span> {item.notes}
+                          <div className="text-[var(--text-secondary)]">
+                            <span className="font-medium text-[var(--text-primary)]">Notes:</span> {item.notes}
                           </div>
                         )}
                         {/* Custom Fields */}
@@ -2362,10 +1689,116 @@ export default function CollectionDetail({ collectionId }: { collectionId: strin
                 ))}
               </div>
             )}
-          </CardContent>
-        </Card>
+            {items.length > 0 && (
+              <div ref={sentinelRef} className="pt-6 text-center text-sm text-[var(--cv-faint)]" aria-live="polite">
+                {hasMoreItems
+                  ? `Showing ${items.length.toLocaleString()} of ${(listTotal ?? totalCount).toLocaleString()}`
+                  : items.length > 60 ? `All ${items.length.toLocaleString()} shown` : null}
+              </div>
+            )}
+          </div>
+
+          {selectedItem && !isSelectionMode && (
+            <>
+              <div className="fixed inset-0 z-40 bg-black/50 lg:hidden" onClick={() => setSelectedItemId(null)} aria-hidden="true" />
+              <section
+                key={selectedItem.id}
+                aria-label="Item details"
+                className="cv-panel fixed inset-x-0 bottom-0 z-50 max-h-[85vh] overflow-y-auto rounded-t-2xl bg-[var(--cv-panel)] p-5 shadow-2xl lg:sticky lg:inset-auto lg:top-24 lg:z-auto lg:max-h-[calc(100vh-7rem)] lg:w-[360px] lg:shrink-0 lg:rounded-[14px] lg:shadow-none"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex gap-1.5">
+                    <button type="button" onClick={() => stepSelection(-1)} aria-label="Previous item" className={iconBtn}><ChevronLeft className="h-4 w-4" /></button>
+                    <button type="button" onClick={() => stepSelection(1)} aria-label="Next item" className={iconBtn}><ChevronRight className="h-4 w-4" /></button>
+                  </div>
+                  <button type="button" onClick={() => setSelectedItemId(null)} aria-label="Close details" className="inline-flex h-11 w-11 items-center justify-center rounded-full bg-[var(--cv-line)] text-[var(--cv-ink)] hover:bg-[var(--cv-line-strong)]"><X className="h-4 w-4" /></button>
+                </div>
+                <div className="mt-[18px] flex gap-4">
+                  <div className="relative w-[120px] shrink-0 overflow-hidden rounded bg-[var(--cv-raised)]" style={{ aspectRatio: coverAspect }}>
+                    {selectedItem.image ? (
+                      <Image
+                        src={selectedItem.image}
+                        alt={`Cover of ${selectedItem.name}`}
+                        fill
+                        sizes="240px"
+                        className="object-cover"
+                        style={selectedItem.isOwned ? undefined : { filter: 'grayscale(1)', opacity: 0.42 }}
+                        unoptimized={isUnoptimizedImage(selectedItem.image)}
+                      />
+                    ) : (
+                      <span className="absolute inset-0 flex items-center justify-center text-xs text-[var(--cv-faint)]">No cover</span>
+                    )}
+                  </div>
+                  <div className="min-w-0">
+                    {selectedItem.number !== null && <div className="text-[13px] text-[var(--cv-muted)]">No. {selectedItem.number}</div>}
+                    <h2 className="cv-display mb-0.5 mt-1 break-words text-[26px] font-extrabold leading-[1.05] tracking-[-0.02em]">{selectedItem.name}</h2>
+                    <div className="mt-3 flex flex-wrap gap-1.5">
+                      <span className={`inline-block rounded-full px-3 py-1 text-[13px] font-semibold ${selectedItem.isOwned ? 'bg-[var(--cv-accent)] text-[var(--cv-accent-ink)]' : 'bg-[var(--cv-line)] text-[var(--cv-ink)]'}`}>
+                        {selectedItem.isOwned ? 'On your shelf' : 'Missing'}
+                      </span>
+                      {selectedItem.isInWishlist && (
+                        <span className="inline-block rounded-full bg-[var(--cv-cobalt)] px-3 py-1 text-[13px] font-semibold text-white">On wishlist</span>
+                      )}
+                    </div>
+                  </div>
+                </div>
+                {(() => {
+                  const fields = getDetailFields(selectedItem)
+                  const altCount = getAltImages(selectedItem).length
+                  return (
+                    <dl className="mt-5">
+                      {fields.map((field) => (
+                        <div key={field.label} className="flex justify-between gap-4 border-t border-[var(--cv-line)] py-[11px]">
+                          <dt className="text-[var(--cv-muted)]">{field.label}</dt>
+                          <dd className="m-0 break-words text-right">{field.value}</dd>
+                        </div>
+                      ))}
+                      <div className="border-t border-[var(--cv-line)] py-[11px]">
+                        <dt className="text-[var(--cv-muted)]">Notes</dt>
+                        <dd className={`m-0 mt-1 whitespace-pre-wrap break-words ${selectedItem.notes ? '' : 'text-[var(--cv-faint)]'}`}>
+                          {selectedItem.notes || (selectedItem.isOwned ? 'No notes yet' : 'Add a note for the hunt')}
+                        </dd>
+                      </div>
+                      {altCount > 0 && (
+                        <div className="flex justify-between gap-4 border-t border-[var(--cv-line)] py-[11px]">
+                          <dt className="text-[var(--cv-muted)]">Other covers</dt>
+                          <dd className="m-0">
+                            <button type="button" onClick={() => setViewingAlternatives(selectedItem)} className="underline underline-offset-2 hover:text-[var(--cv-accent-text)]">
+                              View {altCount}
+                            </button>
+                          </dd>
+                        </div>
+                      )}
+                    </dl>
+                  )
+                })()}
+                <div className="mt-[18px] flex flex-wrap gap-2.5">
+                  {selectedItem.isOwned ? (
+                    <>
+                      <button type="button" onClick={() => setEditingItem(selectedItem)} className={`${primaryBtn} flex-1`}>Edit details</button>
+                      <button type="button" onClick={() => toggleItemOwned(selectedItem.id, selectedItem.isOwned)} className={`${ghostBtn} flex-1`}>Mark missing</button>
+                    </>
+                  ) : (
+                    <>
+                      <button type="button" onClick={() => toggleItemOwned(selectedItem.id, selectedItem.isOwned)} className={`${primaryBtn} flex-1`}>Mark as owned</button>
+                      <button type="button" onClick={(e) => toggleWishlist(selectedItem.id, e)} className={`${ghostBtn} flex-1`}>
+                        {selectedItem.isInWishlist ? 'Remove from wishlist' : 'Add to wishlist'}
+                      </button>
+                    </>
+                  )}
+                </div>
+                <div className="mt-4 flex justify-between gap-3 text-sm">
+                  {!selectedItem.isOwned ? (
+                    <button type="button" onClick={() => setEditingItem(selectedItem)} className="text-[var(--cv-muted)] underline-offset-2 hover:text-[var(--cv-ink)] hover:underline">Edit details</button>
+                  ) : <span />}
+                  <button type="button" onClick={() => deleteItem(selectedItem.id)} className="text-[var(--cv-muted)] underline-offset-2 hover:text-[#E5484D] hover:underline">Delete item</button>
+                </div>
+              </section>
+            </>
+          )}
+          </div>
+        </div>
       </div>
-    </div>
       <AddItemDialog
         open={showAddItemDialog}
         onOpenChange={setShowAddItemDialog}
@@ -2384,7 +1817,7 @@ export default function CollectionDetail({ collectionId }: { collectionId: strin
           // Invalidate cache - items were added
           CollectionCache.invalidateCollection(collectionId)
           // Refresh items after bulk import
-          fetchItems(1, false)
+          fetchItems()
           fetchCollection()
           // Show success toast
           if (count && count > 0) {
@@ -2455,7 +1888,7 @@ export default function CollectionDetail({ collectionId }: { collectionId: strin
                 // Invalidate cache - alternative images changed
                 CollectionCache.invalidateCollection(collectionId)
                 // Refresh items after switching cover
-                fetchItems(1, false)
+                fetchItems()
               }
             } catch (error) {
               console.error('Error switching cover:', error)

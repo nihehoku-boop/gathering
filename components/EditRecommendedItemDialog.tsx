@@ -177,7 +177,7 @@ export default function EditRecommendedItemDialog({
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 required
-                className="bg-[var(--bg-tertiary)] border-[var(--border-hover)] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[#007AFF] smooth-transition"
+                className="bg-[var(--bg-tertiary)] border-[var(--border-hover)] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--info-color)] smooth-transition"
               />
             </div>
             <div className="space-y-2">
@@ -187,7 +187,7 @@ export default function EditRecommendedItemDialog({
                 type="number"
                 value={number}
                 onChange={(e) => setNumber(e.target.value)}
-                className="bg-[var(--bg-tertiary)] border-[var(--border-hover)] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[#007AFF] smooth-transition"
+                className="bg-[var(--bg-tertiary)] border-[var(--border-hover)] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--info-color)] smooth-transition"
               />
             </div>
             <div className="space-y-2">
@@ -205,7 +205,7 @@ export default function EditRecommendedItemDialog({
                   value={image}
                   onChange={(e) => setImage(e.target.value)}
                   placeholder="https://example.com/image.jpg"
-                  className="bg-[var(--bg-tertiary)] border-[var(--border-hover)] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[#007AFF] smooth-transition mt-1"
+                  className="bg-[var(--bg-tertiary)] border-[var(--border-hover)] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--info-color)] smooth-transition mt-1"
                 />
               </div>
             </div>
@@ -216,7 +216,7 @@ export default function EditRecommendedItemDialog({
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
                 rows={3}
-                className="bg-[var(--bg-tertiary)] border-[var(--border-hover)] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[#007AFF] smooth-transition"
+                className="bg-[var(--bg-tertiary)] border-[var(--border-hover)] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--info-color)] smooth-transition"
               />
             </div>
             
@@ -228,7 +228,7 @@ export default function EditRecommendedItemDialog({
                   <div key={field.id} className="space-y-2">
                     <Label htmlFor={`custom-${field.id}`} className="text-[var(--text-primary)]">
                       {field.label}
-                      {field.required && <span className="text-[#FF3B30] ml-1">*</span>}
+                      {field.required && <span className="text-[var(--danger-color)] ml-1">*</span>}
                     </Label>
                     {field.type === 'text' && (
                       <Input
@@ -269,7 +269,7 @@ export default function EditRecommendedItemDialog({
                         value={customFields[field.id] || ''}
                         onChange={(e) => setCustomFields({ ...customFields, [field.id]: e.target.value })}
                         required={field.required}
-                        className="w-full px-3 py-2 bg-[#2a2d35] border border-[#353842] rounded-md text-[var(--text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-color)]"
+                        className="w-full px-3 py-2 bg-[var(--bg-tertiary)] border border-[var(--border-hover)] rounded-md text-[var(--text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-color)]"
                       >
                         <option value="">Select {field.label}</option>
                         {field.options.map((option: string) => (
@@ -301,7 +301,7 @@ export default function EditRecommendedItemDialog({
               variant="outline"
               onClick={() => onOpenChange(false)}
               disabled={loading}
-              className="border-[#353842] text-[var(--text-primary)] hover:bg-[#2a2d35] smooth-transition"
+              className="border-[var(--border-hover)] text-[var(--text-primary)] hover:bg-[var(--bg-tertiary)] smooth-transition"
             >
               Cancel
             </Button>

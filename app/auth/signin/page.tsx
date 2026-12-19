@@ -101,7 +101,7 @@ function SignInContent() {
         </CardHeader>
         <CardContent>
           {(fromSignup || verifyEmail) && (
-            <div className="mb-4 p-3 bg-blue-500/10 border border-blue-500/50 rounded-lg text-blue-500 text-sm">
+            <div className="mb-4 p-3 bg-blue-500/10 border border-blue-500/50 rounded-lg text-[var(--info-color)] text-sm">
               <p className="font-medium mb-1">Please verify your email</p>
               <p>We've sent a verification link to your email. Please check your inbox and click the link to activate your account.</p>
             </div>
@@ -144,7 +144,7 @@ function SignInContent() {
             </div>
           )}
           {error && !showVerificationMessage && (
-            <div className="mb-4 p-3 bg-[#FF3B30]/10 border border-[#FF3B30]/50 rounded-lg flex items-center gap-2 text-[#FF3B30] text-sm">
+            <div className="mb-4 p-3 bg-[#E5484D]/10 border border-[#E5484D]/50 rounded-lg flex items-center gap-2 text-[var(--danger-color)] text-sm">
               <AlertCircle className="h-4 w-4" />
               <span>{error}</span>
             </div>
@@ -193,7 +193,7 @@ function SignInContent() {
               Don't have an account?{' '}
               <Link 
                 href="/auth/signup" 
-                className="text-[var(--accent-color)] hover:underline font-medium"
+                className="text-[var(--accent-text)] hover:underline font-medium"
               >
                 Sign up
               </Link>
@@ -201,7 +201,7 @@ function SignInContent() {
             <p className="text-sm text-[var(--text-secondary)]">
               <Link 
                 href="/auth/forgot-password" 
-                className="text-[var(--accent-color)] hover:underline font-medium"
+                className="text-[var(--accent-text)] hover:underline font-medium"
               >
                 Forgot your password?
               </Link>
