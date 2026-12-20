@@ -152,10 +152,12 @@ model Item {
   personalRating    Int? // Personal rating (1-5 or 1-10)
   logDate           DateTime? // Date when item was bought, read, etc.
   customFields      String     @default("{}") // JSON object for template-specific fields
+  sourceItemId      String? // RecommendedItem this item was copied from; keeps ready-made syncs stable when names change
   createdAt         DateTime   @default(now())
   updatedAt         DateTime   @updatedAt
 
   @@index([collectionId])
+  @@index([sourceItemId])
   @@index([collectionId, isOwned]) // Composite index for efficient owned items queries
   @@index([name]) // Index for search functionality
   @@index([isOwned]) // Index for filtering owned items
@@ -172,6 +174,7 @@ model RecommendedCollection {
   coverImageFit          String?           @default("cover") // Image fit mode: "cover" (fill) or "contain" (crop to fit)
   tags                   String            @default("[]") // JSON array of tags
   isPublic               Boolean           @default(false) // Whether this collection is visible to non-admin users
+  sourceKey              String?           @unique // Set when an importer maintains this list, e.g. "ltb-spezial"
   items                  RecommendedItem[]
   createdAt              DateTime          @default(now())
   updatedAt              DateTime          @updatedAt
@@ -186,6 +189,7 @@ model RecommendedItem {
   notes                   String?
   image                   String? // URL or path to item image
   customFields            String                @default("{}") // JSON object for template-specific fields
+  sourceUrl               String?               @unique // Issue page the importer read this item from
   createdAt               DateTime              @default(now())
   updatedAt               DateTime              @updatedAt
 

@@ -1,3 +1,4 @@
+import { propagateRecommendedCollection } from '@/lib/recommended-sync'
 import { NextRequest, NextResponse } from 'next/server'
 import { getServerSession } from 'next-auth'
 import { authOptions } from "@/lib/auth-config"
@@ -68,6 +69,9 @@ export async function POST(
       orderBy: { createdAt: 'desc' },
       take: items.length,
     })
+
+    // New volumes reach every collection made from this list
+    await propagateRecommendedCollection(resolvedParams.id)
 
     return NextResponse.json({ items: returnedItems, count: createdItems.count }, { status: 201 })
   } catch (error) {

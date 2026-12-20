@@ -48,7 +48,8 @@ export async function POST(
         recommendedCollectionId: recommendedCollection.id,
         lastSyncedAt: new Date(),
         items: {
-          create: recommendedCollection.items.map((item: { name: string; number: number | null; notes: string | null; image: string | null; customFields: string }) => ({
+          create: recommendedCollection.items.map((item: { id: string; name: string; number: number | null; notes: string | null; image: string | null; customFields: string }) => ({
+            sourceItemId: item.id,
             name: item.name,
             number: item.number,
             notes: item.notes,
