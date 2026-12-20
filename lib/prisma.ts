@@ -41,6 +41,13 @@ Current DATABASE_URL preview: ${databaseUrl?.substring(0, 50)}...
     console.log(`[Prisma] Using database URL: ${urlPreview}... (${isAccelerate ? 'Accelerate' : 'Direct'})`)
   }
 
+  // Direct Postgres allows only a few connections in total, and every serverless
+  // instance keeps its own pool open. Keep each pool small; queries queue instead.
+  if (databaseUrl && /^postgres(ql)?:\/\//.test(databaseUrl) && !/[?&]connection_limit=/.test(databaseUrl)) {
+    const limit = process.env.DATABASE_CONNECTION_LIMIT || '3'
+    databaseUrl += `${databaseUrl.includes('?') ? '&' : '?'}connection_limit=${limit}&pool_timeout=20`
+  }
+
   // Create PrismaClient - if databaseUrl is not set, Prisma will use the schema's default (env("DATABASE_URL"))
   // This allows the build to succeed even if DATABASE_URL isn't available during build time
   const baseClient = new PrismaClient(

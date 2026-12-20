@@ -8,7 +8,7 @@ import StoryExplorer from '@/components/series/StoryExplorer'
 import ProfileChips from '@/components/series/ProfileChips'
 import InducksCredit from '@/components/series/InducksCredit'
 import { prisma } from '@/lib/prisma'
-import { artistsOf, charactersWith, profile } from '@/lib/inducks-profile'
+import { characterPageData } from '@/lib/inducks-profile'
 import { characterHref, characterName, codeToSlug, personHref } from '@/lib/inducks-shared'
 import { getLocale } from '@/lib/i18n/server'
 import { getMessages } from '@/lib/i18n/messages'
@@ -32,7 +32,7 @@ export default async function CharacterPage({ params }: Props) {
   const T = messages.stories
   const P = T.profile
 
-  const [data, others, artists] = await Promise.all([profile({ character: character.code }), charactersWith({ character: character.code }), artistsOf(character.code)])
+  const { data, others, artists } = await characterPageData(character.code)
   const { from, to } = data.years
   const name = characterName(character, locale)
 
