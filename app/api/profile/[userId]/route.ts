@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
 import { logger } from '@/lib/logger'
-import { parseAchievements } from '@/lib/achievements'
+import { currentAchievements, parseAchievements } from '@/lib/achievements'
 import { normalizeProfileTheme } from '@/lib/profile-theme'
 
 const SHOWN_COLLECTIONS = 6
@@ -118,7 +118,7 @@ export async function GET(
       bannerImage: user.bannerImage,
       profileTheme: theme,
       memberSince: user.createdAt,
-      achievementsCount: parseAchievements(user.achievements || '[]').length,
+      achievementsCount: currentAchievements(parseAchievements(user.achievements || '[]')).length,
       topCollections,
       totalCollections: withStats.length,
       completedCollections: withStats.filter((c: { totalItems: number; progress: number }) => c.totalItems > 0 && c.progress === 100).length,

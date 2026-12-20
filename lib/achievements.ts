@@ -1,87 +1,110 @@
-// Achievement definitions with badges
+// Achievements: milestones of a Disney comic collection, checked against
+// what the collector owns and the Inducks data behind it.
+
+/** The number an achievement is measured by; computed in achievement-checker */
+export type AchievementMetric =
+  | 'owned' // issues marked as owned
+  | 'complete' // collections owned in full
+  | 'started' // collections with at least one owned issue
+  | 'ltb100' // LTB 1–100 owned
+  | 'stories' // different stories on the shelf
+  | 'pages' // pages of those stories
+  | 'artists' // different artists
+  | 'barks' // stories by Carl Barks
+  | 'rosa' // stories by Don Rosa
+  | 'decades' // decades with at least one issue
+  | 'variants' // cover variants chosen
+  | 'days' // days since sign-up
+
 export interface Achievement {
   id: string
   name: string
+  nameDe: string
   description: string
-  badge: string // Badge emoji or identifier
-  category: 'collection' | 'items' | 'progress' | 'variety' | 'social' | 'special'
+  descriptionDe: string
+  badge: string
+  category: 'collection' | 'series' | 'stories' | 'people' | 'special'
   rarity: 'common' | 'uncommon' | 'rare' | 'epic' | 'legendary'
+  metric: AchievementMetric
+  goal: number
 }
+
+const a = (
+  id: string,
+  badge: string,
+  category: Achievement['category'],
+  rarity: Achievement['rarity'],
+  metric: AchievementMetric,
+  goal: number,
+  name: string,
+  nameDe: string,
+  description: string,
+  descriptionDe: string
+): Achievement => ({ id, badge, category, rarity, metric, goal, name, nameDe, description, descriptionDe })
 
 export const ACHIEVEMENTS: Achievement[] = [
-  // Collection Milestones
-  { id: 'first_collection', name: 'Getting Started', description: 'Create your first collection', badge: '🎯', category: 'collection', rarity: 'common' },
-  { id: 'five_collections', name: 'Collector', description: 'Create 5 collections', badge: '📚', category: 'collection', rarity: 'common' },
-  { id: 'ten_collections', name: 'Bibliophile', description: 'Create 10 collections', badge: '📖', category: 'collection', rarity: 'uncommon' },
-  { id: 'twenty_five_collections', name: 'Archivist', description: 'Create 25 collections', badge: '📚', category: 'collection', rarity: 'rare' },
-  { id: 'fifty_collections', name: 'Curator', description: 'Create 50 collections', badge: '🏛️', category: 'collection', rarity: 'epic' },
-  { id: 'hundred_collections', name: 'Master Collector', description: 'Create 100 collections', badge: '👑', category: 'collection', rarity: 'legendary' },
+  // Your shelf
+  a('ten_owned', '✅', 'collection', 'common', 'owned', 10, 'First Steps', 'Erste Schritte', 'Own 10 issues', 'Besitze 10 Hefte'),
+  a('fifty_owned', '📝', 'collection', 'common', 'owned', 50, 'Building Up', 'Es wird mehr', 'Own 50 issues', 'Besitze 50 Hefte'),
+  a('hundred_owned', '💎', 'collection', 'uncommon', 'owned', 100, 'Centurion', 'Hunderter', 'Own 100 issues', 'Besitze 100 Hefte'),
+  a('five_hundred_owned', '💍', 'collection', 'rare', 'owned', 500, 'Full Shelves', 'Volle Regale', 'Own 500 issues', 'Besitze 500 Hefte'),
+  a('thousand_owned', '🎖️', 'collection', 'epic', 'owned', 1000, 'Money Bin', 'Geldspeicher', 'Own 1,000 issues', 'Besitze 1.000 Hefte'),
+  a('five_thousand_owned', '⚡', 'collection', 'legendary', 'owned', 5000, 'Duckburg Library', 'Entenhausener Bibliothek', 'Own 5,000 issues', 'Besitze 5.000 Hefte'),
 
-  // Item Milestones
-  { id: 'ten_items', name: 'Small Collection', description: 'Add 10 items to your collections', badge: '📦', category: 'items', rarity: 'common' },
-  { id: 'fifty_items', name: 'Growing Collection', description: 'Add 50 items to your collections', badge: '📊', category: 'items', rarity: 'common' },
-  { id: 'hundred_items', name: 'Century Club', description: 'Add 100 items to your collections', badge: '💯', category: 'items', rarity: 'uncommon' },
-  { id: 'five_hundred_items', name: 'Half a Thousand', description: 'Add 500 items to your collections', badge: '📈', category: 'items', rarity: 'rare' },
-  { id: 'thousand_items', name: 'Millennium', description: 'Add 1,000 items to your collections', badge: '🌟', category: 'items', rarity: 'epic' },
-  { id: 'five_thousand_items', name: 'Ultimate Collector', description: 'Add 5,000 items to your collections', badge: '🏆', category: 'items', rarity: 'legendary' },
+  // Series
+  a('ten_series', '🧭', 'series', 'uncommon', 'started', 10, 'Explorer', 'Entdecker', 'Own issues from 10 collections', 'Besitze Hefte aus 10 Sammlungen'),
+  a('first_complete', '🎉', 'series', 'uncommon', 'complete', 1, 'Completionist', 'Komplett!', 'Own a collection in full', 'Besitze eine Sammlung vollständig'),
+  a('five_complete', '✨', 'series', 'epic', 'complete', 5, 'Perfectionist', 'Perfektionist', 'Own 5 collections in full', 'Besitze 5 Sammlungen vollständig'),
+  a('ltb_run_100', '📚', 'series', 'epic', 'ltb100', 100, 'The First Hundred', 'Die ersten Hundert', 'Own LTB 1 to 100, every one', 'Besitze LTB 1 bis 100 lückenlos'),
 
-  // Owned Item Milestones
-  { id: 'ten_owned', name: 'First Steps', description: 'Mark 10 items as owned', badge: '✅', category: 'items', rarity: 'common' },
-  { id: 'fifty_owned', name: 'Building Up', description: 'Mark 50 items as owned', badge: '📝', category: 'items', rarity: 'common' },
-  { id: 'hundred_owned', name: 'Centurion', description: 'Mark 100 items as owned', badge: '💎', category: 'items', rarity: 'uncommon' },
-  { id: 'five_hundred_owned', name: 'Half Grand', description: 'Mark 500 items as owned', badge: '💍', category: 'items', rarity: 'rare' },
-  { id: 'thousand_owned', name: 'Grand Master', description: 'Mark 1,000 items as owned', badge: '🎖️', category: 'items', rarity: 'epic' },
-  { id: 'five_thousand_owned', name: 'Legendary Owner', description: 'Mark 5,000 items as owned', badge: '⚡', category: 'items', rarity: 'legendary' },
+  // Stories
+  a('stories_100', '📖', 'stories', 'common', 'stories', 100, 'Bookworm', 'Leseratte', '100 different stories on your shelf', '100 verschiedene Geschichten im Regal'),
+  a('stories_1000', '🦆', 'stories', 'rare', 'stories', 1000, 'Story Hoard', 'Geschichtenhort', '1,000 different stories on your shelf', '1.000 verschiedene Geschichten im Regal'),
+  a('pages_10000', '📜', 'stories', 'rare', 'pages', 10000, 'Ten Thousand Pages', 'Zehntausend Seiten', '10,000 pages of stories', '10.000 Seiten Geschichten'),
+  a('artists_25', '🎨', 'stories', 'uncommon', 'artists', 25, 'Many Hands', 'Viele Federn', 'Stories by 25 different artists', 'Geschichten von 25 verschiedenen Zeichnern'),
 
-  // Completion Achievements
-  { id: 'first_complete', name: 'Completionist', description: 'Complete your first collection (100%)', badge: '🎉', category: 'progress', rarity: 'uncommon' },
-  { id: 'five_complete', name: 'Perfectionist', description: 'Complete 5 collections (100%)', badge: '✨', category: 'progress', rarity: 'rare' },
-  { id: 'ten_complete', name: 'Master Completer', description: 'Complete 10 collections (100%)', badge: '🏅', category: 'progress', rarity: 'epic' },
-  { id: 'twenty_complete', name: 'Ultimate Perfectionist', description: 'Complete 20 collections (100%)', badge: '💫', category: 'progress', rarity: 'legendary' },
+  // People
+  a('barks_10', '🎩', 'people', 'common', 'barks', 10, 'Barks Reader', 'Barks-Leser', '10 stories by Carl Barks', '10 Geschichten von Carl Barks'),
+  a('barks_50', '🏔️', 'people', 'rare', 'barks', 50, 'Barks Fan', 'Barks-Fan', '50 stories by Carl Barks', '50 Geschichten von Carl Barks'),
+  a('barks_100', '👑', 'people', 'legendary', 'barks', 100, 'The Good Duck Artist', 'Der gute Entenzeichner', '100 stories by Carl Barks', '100 Geschichten von Carl Barks'),
+  a('rosa_10', '🌵', 'people', 'uncommon', 'rosa', 10, 'Rosa Reader', 'Rosa-Leser', '10 stories by Don Rosa', '10 Geschichten von Don Rosa'),
+  a('rosa_25', '🪙', 'people', 'rare', 'rosa', 25, 'Rosa Fan', 'Rosa-Fan', '25 stories by Don Rosa', '25 Geschichten von Don Rosa'),
+  a('rosa_50', '🏆', 'people', 'legendary', 'rosa', 50, 'Life and Times', 'Sein Leben, seine Milliarden', '50 stories by Don Rosa', '50 Geschichten von Don Rosa'),
 
-  // Progress Milestones
-  { id: 'fifty_percent', name: 'Halfway There', description: 'Reach 50% completion in a collection', badge: '📊', category: 'progress', rarity: 'common' },
-  { id: 'seventy_five_percent', name: 'Almost There', description: 'Reach 75% completion in a collection', badge: '📈', category: 'progress', rarity: 'uncommon' },
-  { id: 'ninety_percent', name: 'So Close', description: 'Reach 90% completion in a collection', badge: '🎯', category: 'progress', rarity: 'rare' },
-  { id: 'overall_fifty', name: 'Half Master', description: 'Reach 50% overall completion across all collections', badge: '🌟', category: 'progress', rarity: 'rare' },
-  { id: 'overall_seventy_five', name: 'Three Quarters', description: 'Reach 75% overall completion across all collections', badge: '💫', category: 'progress', rarity: 'epic' },
-  { id: 'overall_ninety', name: 'Near Perfect', description: 'Reach 90% overall completion across all collections', badge: '✨', category: 'progress', rarity: 'legendary' },
-
-  // Variety Achievements
-  { id: 'three_categories', name: 'Diverse Collector', description: 'Create collections in 3 different categories', badge: '🌈', category: 'variety', rarity: 'common' },
-  { id: 'five_categories', name: 'Eclectic Tastes', description: 'Create collections in 5 different categories', badge: '🎨', category: 'variety', rarity: 'uncommon' },
-  { id: 'ten_categories', name: 'Renaissance Collector', description: 'Create collections in 10 different categories', badge: '🎭', category: 'variety', rarity: 'rare' },
-  { id: 'all_tags', name: 'Tag Master', description: 'Use all available tags across your collections', badge: '🏷️', category: 'variety', rarity: 'epic' },
-
-  // Community Collections
-  { id: 'first_recommended', name: 'Community Member', description: 'Add your first community collection', badge: '⭐', category: 'special', rarity: 'common' },
-  { id: 'five_recommended', name: 'Community Enthusiast', description: 'Add 5 community collections', badge: '🌟', category: 'special', rarity: 'uncommon' },
-  { id: 'ten_recommended', name: 'Community Champion', description: 'Add 10 community collections', badge: '💫', category: 'special', rarity: 'rare' },
-  { id: 'sync_collection', name: 'Staying Updated', description: 'Sync a recommended collection with updates', badge: '🔄', category: 'special', rarity: 'uncommon' },
-
-  // Social Achievements
-  { id: 'public_profile', name: 'Going Public', description: 'Make your profile public', badge: '🌐', category: 'social', rarity: 'common' },
-  { id: 'top_ten', name: 'Top Ten', description: 'Reach top 10 on the leaderboard', badge: '🥇', category: 'social', rarity: 'rare' },
-  { id: 'top_three', name: 'Podium Finish', description: 'Reach top 3 on the leaderboard', badge: '🏆', category: 'social', rarity: 'epic' },
-  { id: 'number_one', name: 'Champion', description: 'Reach #1 on the leaderboard', badge: '👑', category: 'social', rarity: 'legendary' },
-
-  // Special Achievements
-  { id: 'bulk_import', name: 'Efficient Collector', description: 'Use bulk import to add items', badge: '⚡', category: 'special', rarity: 'common' },
-  { id: 'hundred_bulk', name: 'Bulk Master', description: 'Import 100+ items using bulk import', badge: '📦', category: 'special', rarity: 'rare' },
-  { id: 'cover_images', name: 'Visual Collector', description: 'Add cover images to 5 collections', badge: '🖼️', category: 'special', rarity: 'uncommon' },
-  { id: 'all_covers', name: 'Picture Perfect', description: 'Add cover images to all your collections', badge: '🎨', category: 'special', rarity: 'epic' },
-  { id: 'item_images', name: 'Detail Oriented', description: 'Add images to 50 items', badge: '📸', category: 'special', rarity: 'rare' },
-  { id: 'notes_master', name: 'Note Taker', description: 'Add notes to 25 items', badge: '📝', category: 'special', rarity: 'uncommon' },
-  { id: 'rating_master', name: 'Critic', description: 'Rate 50 items', badge: '⭐', category: 'special', rarity: 'rare' },
-  { id: 'log_dates', name: 'Historian', description: 'Log dates for 25 items', badge: '📅', category: 'special', rarity: 'uncommon' },
-  { id: 'early_adopter', name: 'Early Adopter', description: 'Join within the first month', badge: '🚀', category: 'special', rarity: 'rare' },
-  { id: 'veteran', name: 'Veteran Collector', description: 'Be active for 6 months', badge: '🎖️', category: 'special', rarity: 'epic' },
-  { id: 'dedicated', name: 'Dedicated', description: 'Be active for 1 year', badge: '💎', category: 'special', rarity: 'legendary' },
+  // Special
+  a('decades_5', '⏳', 'special', 'rare', 'decades', 5, 'Time Traveller', 'Zeitreisender', 'Issues from 5 different decades', 'Hefte aus 5 verschiedenen Jahrzehnten'),
+  a('variant_hunter', '🔍', 'special', 'uncommon', 'variants', 5, 'Variant Hunter', 'Variantenjäger', 'Choose the cover variant for 5 issues', 'Wähle bei 5 Heften die Cover-Variante'),
+  a('veteran', '🎖️', 'special', 'epic', 'days', 182, 'Veteran Collector', 'Alter Hase', 'Collect on Colletro for 6 months', 'Sammle seit 6 Monaten auf Colletro'),
+  a('dedicated', '💎', 'special', 'legendary', 'days', 365, 'Dedicated', 'Treue Seele', 'Collect on Colletro for a year', 'Sammle seit einem Jahr auf Colletro'),
 ]
 
-export function getAchievementById(id: string): Achievement | undefined {
-  return ACHIEVEMENTS.find(a => a.id === id)
+/**
+ * Achievements that no longer exist. Collectors keep them, and a badge
+ * picked from one keeps showing, but they no longer count.
+ */
+const LEGACY_BADGES: Record<string, [string, string]> = {
+  first_collection: ['🎯', 'Getting Started'], five_collections: ['📚', 'Collector'], ten_collections: ['📖', 'Bibliophile'], twenty_five_collections: ['📚', 'Archivist'], fifty_collections: ['🏛️', 'Curator'], hundred_collections: ['👑', 'Master Collector'], ten_items: ['📦', 'Small Collection'], fifty_items: ['📊', 'Growing Collection'], hundred_items: ['💯', 'Century Club'], five_hundred_items: ['📈', 'Half a Thousand'], thousand_items: ['🌟', 'Millennium'], five_thousand_items: ['🏆', 'Ultimate Collector'], ten_complete: ['🏅', 'Master Completer'], twenty_complete: ['💫', 'Ultimate Perfectionist'], fifty_percent: ['📊', 'Halfway There'], seventy_five_percent: ['📈', 'Almost There'], ninety_percent: ['🎯', 'So Close'], overall_fifty: ['🌟', 'Half Master'], overall_seventy_five: ['💫', 'Three Quarters'], overall_ninety: ['✨', 'Near Perfect'], three_categories: ['🌈', 'Diverse Collector'], five_categories: ['🎨', 'Eclectic Tastes'], ten_categories: ['🎭', 'Renaissance Collector'], all_tags: ['🏷️', 'Tag Master'], first_recommended: ['⭐', 'Community Member'], five_recommended: ['🌟', 'Community Enthusiast'], ten_recommended: ['💫', 'Community Champion'], sync_collection: ['🔄', 'Staying Updated'], public_profile: ['🌐', 'Going Public'], top_ten: ['🥇', 'Top Ten'], top_three: ['🏆', 'Podium Finish'], number_one: ['👑', 'Champion'], bulk_import: ['⚡', 'Efficient Collector'], hundred_bulk: ['📦', 'Bulk Master'], cover_images: ['🖼️', 'Visual Collector'], all_covers: ['🎨', 'Picture Perfect'], item_images: ['📸', 'Detail Oriented'], notes_master: ['📝', 'Note Taker'], rating_master: ['⭐', 'Critic'], log_dates: ['📅', 'Historian'], early_adopter: ['🚀', 'Early Adopter'],
 }
+
+export function getAchievementById(id: string): Achievement | undefined {
+  return ACHIEVEMENTS.find((x) => x.id === id)
+}
+
+/** Emoji and name of an achievement badge, old achievements included */
+export function achievementBadge(id: string): { emoji: string; name: string } | null {
+  const current = getAchievementById(id)
+  if (current) return { emoji: current.badge, name: current.name }
+  const legacy = LEGACY_BADGES[id]
+  return legacy ? { emoji: legacy[0], name: legacy[1] } : null
+}
+
+/** Only the achievements that still exist */
+export function currentAchievements(ids: string[]): string[] {
+  return ids.filter((id) => ACHIEVEMENTS.some((x) => x.id === id))
+}
+
+export const localName = (x: Achievement, locale: string) => (locale === 'de' ? x.nameDe : x.name)
+export const localDescription = (x: Achievement, locale: string) => (locale === 'de' ? x.descriptionDe : x.description)
 
 export function getRarityColor(rarity: Achievement['rarity']): string {
   switch (rarity) {
@@ -106,4 +129,3 @@ export function parseAchievements(achievementsJson: string): string[] {
 export function stringifyAchievements(achievements: string[]): string {
   return JSON.stringify(achievements)
 }
-

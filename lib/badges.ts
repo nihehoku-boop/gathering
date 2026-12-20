@@ -1,4 +1,4 @@
-import { ACHIEVEMENTS } from './achievements'
+import { achievementBadge } from './achievements'
 
 // 5 Basic badges available to all users
 export const BASIC_BADGES = [
@@ -11,8 +11,7 @@ export const BASIC_BADGES = [
 
 // Get badge for an achievement (uses the achievement's badge emoji)
 export function getBadgeForAchievement(achievementId: string): string | null {
-  const achievement = ACHIEVEMENTS.find(a => a.id === achievementId)
-  return achievement ? achievement.badge : null
+  return achievementBadge(achievementId)?.emoji ?? null
 }
 
 // Get all available badges for a user based on their unlocked achievements
@@ -24,10 +23,10 @@ export function getAvailableBadges(unlockedAchievementIds: string[]): Array<{ em
 
   // Add achievement badges
   unlockedAchievementIds.forEach(achievementId => {
-    const achievement = ACHIEVEMENTS.find(a => a.id === achievementId)
+    const achievement = achievementBadge(achievementId)
     if (achievement) {
       badges.push({
-        emoji: achievement.badge,
+        emoji: achievement.emoji,
         name: achievement.name,
         id: `achievement_${achievementId}`,
         source: 'achievement',

@@ -10,7 +10,7 @@ import { PageHeader } from '@/components/ui/page-header'
 import { Segmented, SettingRow, SettingsSection, Switch, btn } from '@/components/ui/controls'
 import { ProfileHero, ShowcaseGrid, type ShowcaseCollection } from '@/components/profile/ProfileHero'
 import { useToast } from '@/components/Toaster'
-import { ACHIEVEMENTS } from '@/lib/achievements'
+import { ACHIEVEMENTS, currentAchievements } from '@/lib/achievements'
 import { BASIC_BADGES } from '@/lib/badges'
 import { BACKDROPS, MAX_SHOWCASE, normalizeProfileTheme, type ProfileTheme } from '@/lib/profile-theme'
 import { cn } from '@/lib/utils'
@@ -234,7 +234,7 @@ export default function ProfileEditorPage() {
         { label: 'Collections', value: collections.length },
         { label: 'Items owned', value: owned },
         { label: 'Completed', value: completed },
-        { label: 'Achievements', value: unlocked.length },
+        { label: 'Achievements', value: currentAchievements(unlocked).length },
       ],
       shelf,
     }
