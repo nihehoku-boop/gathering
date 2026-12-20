@@ -265,7 +265,7 @@ async function addMissingIssues(recId: string, code: string, today: string): Pro
  * when there is one, else a list made from the Inducks issues on first use.
  */
 export async function ensureSeriesList(code: string): Promise<{ id: string } | null> {
-  const linked = await prisma.recommendedCollection.findUnique({ where: { inducksCode: code }, select: { id: true } })
+  const linked = await prisma.recommendedCollection.findFirst({ where: { inducksCode: code }, orderBy: { createdAt: 'asc' }, select: { id: true } })
   if (linked) return linked
   const pub = await prisma.inducksPublication.findUnique({ where: { code } })
   if (!pub) return null
@@ -289,7 +289,7 @@ export async function ensureSeriesList(code: string): Promise<{ id: string } | n
     await addMissingIssues(list.id, code, new Date().toISOString().slice(0, 10))
     return list
   } catch {
-    // Two people adding the same series at once: the other request made it
-    return prisma.recommendedCollection.findUnique({ where: { inducksCode: code }, select: { id: true } })
+    // Two people adding the same series at once: sourceKey is unique, so the other request made it
+    return prisma.recommendedCollection.findFirst({ where: { inducksCode: code }, orderBy: { createdAt: 'asc' }, select: { id: true } })
   }
 }

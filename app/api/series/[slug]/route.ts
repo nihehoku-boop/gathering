@@ -12,8 +12,9 @@ export async function GET(_request: Request, { params }: { params: Promise<{ slu
   const pub = await prisma.inducksPublication.findUnique({ where: { code }, include: { issues: { orderBy: { position: 'asc' } } } })
   if (!pub) return NextResponse.json({ error: 'Not found' }, { status: 404 })
 
-  const list = await prisma.recommendedCollection.findUnique({
+  const list = await prisma.recommendedCollection.findFirst({
     where: { inducksCode: code },
+    orderBy: { createdAt: 'asc' },
     select: { id: true, coverImage: true, items: { select: { sourceUrl: true, number: true, image: true } } },
   })
   // Covers from our LTB lists, matched by number
