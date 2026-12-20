@@ -70,6 +70,7 @@ const en = {
     sourceTitle: 'Source',
     variants: 'Cover variants',
     regular: 'Regular',
+    coverPick: { yourCover: 'Your cover', pickHint: 'Pick the cover variant you own.', saved: 'Saved as your cover.' },
     printRun: '{n} copies',
   },
   stories: {
@@ -106,6 +107,7 @@ const en = {
     notFound: 'Not found.',
     explore: 'Explore',
     inCatalog: 'In the catalogue',
+    unknownCountry: 'Country unknown',
     profile: {
       active: 'Active {from} to {to}',
       activeOne: 'Active {year}',
@@ -292,6 +294,7 @@ const de: Messages = {
     sourceTitle: 'Quelle',
     variants: 'Cover-Varianten',
     regular: 'Normal',
+    coverPick: { yourCover: 'Dein Cover', pickHint: 'Wähle die Covervariante, die du besitzt.', saved: 'Als dein Cover gespeichert.' },
     printRun: 'Auflage {n}',
   },
   stories: {
@@ -328,6 +331,7 @@ const de: Messages = {
     notFound: 'Nicht gefunden.',
     explore: 'Entdecken',
     inCatalog: 'Im Katalog',
+    unknownCountry: 'Land unbekannt',
     profile: {
       active: 'Aktiv von {from} bis {to}',
       activeOne: 'Aktiv {year}',

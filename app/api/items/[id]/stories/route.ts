@@ -10,6 +10,15 @@ import { codeToSlug } from '@/lib/inducks-shared'
  * the item's Inducks reference, or from the ready-made list it came from and
  * its number.
  */
+function ownedVariantOf(customFields: string): string | null {
+  try {
+    const v = (JSON.parse(customFields || '{}') as { coverVariant?: unknown }).coverVariant
+    return typeof v === 'string' ? v : null
+  } catch {
+    return null
+  }
+}
+
 export async function GET(_request: Request, { params }: { params: Promise<{ id: string }> }) {
   const session = await getServerSession(authOptions)
   if (!session?.user?.id) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
@@ -30,8 +39,15 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
   if (!target) return NextResponse.json({ issue: null, contents: [] })
   const issues = (await prisma.inducksIssue.findMany({
     where: { publicationCode: target.publicationCode, baseNumber: target.base },
-    select: { code: true },
-  })) as { code: string }[]
+    select: { code: true, variant: true, comment: true, printRun: true },
+    orderBy: { position: 'asc' },
+  })) as { code: string; variant: string | null; comment: string | null; printRun: string | null }[]
   const contents = issues.length ? await issueContents(issues.map((i) => i.code)) : []
-  return NextResponse.json({ issue: { series: codeToSlug(target.publicationCode), number: target.base }, contents })
+  return NextResponse.json({
+    issue: { series: codeToSlug(target.publicationCode), number: target.base },
+    contents,
+    // Cover variants of this number, and which one the user said they own
+    variants: issues.length > 1 ? issues.map((i) => ({ code: i.code, variant: i.variant, comment: i.comment && i.comment.length <= 140 ? i.comment : null })) : [],
+    ownedVariant: ownedVariantOf(item.customFields),
+  })
 }

@@ -41,7 +41,8 @@ export default function NameDirectory({
               <Link href={hrefOf(item.code)} className="flex items-center justify-between gap-3 rounded-xl bg-[var(--bg-secondary)] px-4 py-3 hover:bg-[var(--bg-tertiary)]">
                 <span className="min-w-0">
                   <span className="block truncate font-medium text-[var(--text-primary)]">{item.name}</span>
-                  {item.sub && <span className="block truncate text-xs text-[var(--text-muted)]">{item.sub}</span>}
+                  {/* Always two lines, so every tile has the same height */}
+                  <span className="block truncate text-xs text-[var(--text-muted)]">{item.sub || '\u00a0'}</span>
                 </span>
                 <span className="shrink-0 text-sm tabular-nums text-[var(--text-secondary)]">{countLabel.replace('{n}', item.storyCount.toLocaleString(locale))}</span>
               </Link>

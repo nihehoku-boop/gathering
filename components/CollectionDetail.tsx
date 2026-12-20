@@ -1445,6 +1445,15 @@ export default function CollectionDetail({ collectionId }: { collectionId: strin
                               <span className="absolute left-2 top-2 rounded-full bg-[var(--cv-ground)] px-2 py-0.5 text-[11px] font-semibold text-[var(--cv-ink)]">Missing</span>
                             </>
                           )}
+                          {(() => {
+                            // The cover variant the user picked, e.g. "B" from "de/LTB 598B"
+                            const letter = String(getItemCustomFields(item).coverVariant ?? '').match(/\d([A-Z]{1,2})$/)?.[1]
+                            return letter ? (
+                              <span className="absolute bottom-2 right-2 rounded-full bg-[var(--cv-accent)] px-2 py-0.5 text-[11px] font-bold text-[var(--cv-accent-ink)]" title={`Cover ${letter}`}>
+                                {letter}
+                              </span>
+                            ) : null
+                          })()}
                           {item.isInWishlist && !item.isOwned && (
                             <span className="absolute bottom-2 left-2 inline-flex h-6 w-6 items-center justify-center rounded-full bg-[var(--cv-cobalt)]" title="On your wishlist">
                               <Heart className="h-3 w-3 fill-white text-white" aria-hidden="true" />
@@ -1658,7 +1667,10 @@ export default function CollectionDetail({ collectionId }: { collectionId: strin
                     </dl>
                   )
                 })()}
-                <ItemStories itemId={selectedItem.id} />
+                <ItemStories
+                  itemId={selectedItem.id}
+                  onFieldsChange={(customFields) => setItems((prev) => prev.map((i) => (i.id === selectedItem.id ? { ...i, customFields } : i)))}
+                />
                 <div className="mt-[18px] flex flex-wrap gap-2.5">
                   {selectedItem.isOwned ? (
                     <>

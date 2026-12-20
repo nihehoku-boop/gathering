@@ -132,6 +132,7 @@ export default function CollectionsList() {
   const [searchLoading, setSearchLoading] = useState(false)
   const [updateStatuses, setUpdateStatuses] = useState<Map<string, UpdateStatus>>(new Map())
   const [syncCollectionId, setSyncCollectionId] = useState<string | null>(null)
+  const [syncingAll, setSyncingAll] = useState(false)
   const [syncing, setSyncing] = useState(false)
   const [spotlightCollectionId, setSpotlightCollectionId] = useState<string | null>(null)
   const [orderVersion, setOrderVersion] = useState(0)
@@ -457,6 +458,32 @@ export default function CollectionsList() {
     }
   }
 
+  const outdated = collections.filter((c) => updateStatuses.get(c.id)?.hasUpdate)
+
+  // Bring every ready-made collection up to date. Keeps the user's own changes, like the single update does when asked to.
+  const handleSyncAll = async () => {
+    if (!outdated.length) return
+    setSyncingAll(true)
+    let failed = 0
+    for (const c of outdated) {
+      try {
+        const res = await fetch(`/api/collections/${c.id}/sync`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ preserveCustomizations: true }),
+        })
+        if (res.ok) setUpdateStatuses((prev) => new Map(prev).set(c.id, { hasUpdate: false, isCustomized: true }))
+        else failed++
+      } catch {
+        failed++
+      }
+    }
+    await fetchCollections()
+    setSyncingAll(false)
+    if (failed) showAlert('Some updates failed', `${failed} of ${outdated.length} collections could not be updated. Try again in a moment.`, 'error')
+    else showAlert('All up to date', `${outdated.length} ${outdated.length === 1 ? 'collection has' : 'collections have'} the latest volumes now. Your own changes were kept.`, 'success')
+  }
+
   const menuFor = (c: Collection): MenuEntry[] => [
     ...(updateStatuses.get(c.id)?.hasUpdate ? [{ label: 'Get the latest version', icon: RefreshCw, onClick: () => setSyncCollectionId(c.id) }] : []),
     { label: 'Edit details', icon: Edit, onClick: () => setEditingCollection(c) },
@@ -529,6 +556,12 @@ export default function CollectionsList() {
                 </Menu>
               )}
             </div>
+            {outdated.length > 0 && (
+              <button type="button" onClick={handleSyncAll} disabled={syncingAll} className={btn.ghost} title="Add new volumes and covers to every ready-made collection">
+                <RefreshCw className={cn('h-4 w-4', syncingAll && 'animate-spin')} />
+                {syncingAll ? 'Updating…' : `Update all (${outdated.length})`}
+              </button>
+            )}
             <button type="button" onClick={() => setShowCreateDialog(true)} className={btn.primary}>
               <Plus className="h-4 w-4" />
               New collection
