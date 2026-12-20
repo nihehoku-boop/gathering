@@ -16,6 +16,8 @@ export interface LtbListConfig {
   renumber?: boolean
   /** Prefix each title with its series, for lists that mix series */
   prefixSeries?: boolean
+  /** Fixed volume numbers by the end of the issue URL, e.g. { 'ltb-camping/band-2': 10 }, to follow Inducks */
+  numbers?: Record<string, number>
 }
 
 const SERIES = (key: string, name: string, slug: string, description: string): LtbListConfig => ({
@@ -78,17 +80,40 @@ export const LTB_LISTS: LtbListConfig[] = [
   SERIES('ltb-mystery', 'LTB Mystery', 'LTB-Mystery', 'Mystery volumes, 2026.'),
   SERIES('ltb-geschenk', 'LTB Geschenk', 'geschenk', 'Gift volumes.'),
   SERIES('ltb-sommerspiele', 'LTB Sommerspiele', 'sommerspiele', 'Volumes for the 2016 summer games.'),
-  SERIES('ltb-camping', 'LTB Camping', 'LTB-Camping', 'Camping volumes.'),
+  {
+    // Inducks counts these one-off themes as one series, "Sonderband: Freizeit"; the numbers follow Inducks
+    key: 'ltb-freizeit',
+    name: 'LTB Freizeit',
+    description: 'Holiday and hobby volumes, from Balkonien to Schwimmen.',
+    prefixSeries: true,
+    paths: ['LTB-Balkonien', 'LTB-Camping', 'wandern', 'LTB-Adventszeit', 'LTB-Fitness', 'ltb-klettern', 'ltb-schlager', 'ltb-fahrrad', 'LTB-Schwimmen'].map(
+      (slug) => `/ausgaben/nebenreihen/${slug}`
+    ),
+    numbers: {
+      'ltb-balkonien/band-1': 1,
+      'ltb-camping/band-1': 2,
+      'wandern/wandern-band-1': 3,
+      'ltb-adventszeit/band-1': 4,
+      'ltb-fitness/band-1': 5,
+      'ltb-klettern/band-1': 6,
+      'ltb-schlager/band-1': 7,
+      'ltb-fahrrad/band-1': 8,
+      'ltb-schwimmen/band-1': 9,
+      'ltb-camping/band-2': 10,
+    },
+  },
+  SERIES('ltb-kleine-helden', 'LTB Kleine Helden', 'LTB-Kleine-Helden', 'Stories about the small heroes of Entenhausen, since 2026.'),
+  SERIES('ltb-musical', 'LTB Musical', 'LTB-Musical', 'Musical volumes, since 2026.'),
+  SERIES('ltb-heavy-metal', 'LTB Heavy Metal', 'LTB-Heavy-Metal', 'Heavy metal volumes, since 2025.'),
   SERIES('ltb-sonderband', 'LTB Sonderband', 'sonderband', 'Anniversary volumes for Donald and Micky.'),
   {
     key: 'ltb-themenbaende',
     name: 'LTB Themenbände',
-    description: 'One-off themed volumes, from Balkonien to Wandern.',
+    description: 'One-off themed volumes, from the cookbook to the puzzle book.',
     prefixSeries: true,
     paths: [
-      'LTB-Adventszeit', 'LTB-Balkonien', 'LTB-Disney-100', 'ltb-fahrrad', 'LTB-Fitness', 'LTB-Heavy-Metal',
-      'LTB-Kleine-Helden', 'ltb-klettern', 'ltb-kochbuch', 'malbuch', 'LTB-Musical', 'ltb-raetsel',
-      'ltb-schlager', 'LTB-Schwimmen', 'wandern', 'LTB-Dagobert-Duck',
+      // Series of their own (Freizeit, Kleine Helden, Musical, Heavy Metal) have their own lists
+      'LTB-Disney-100', 'ltb-kochbuch', 'malbuch', 'ltb-raetsel', 'LTB-Dagobert-Duck',
     ].map((slug) => `/ausgaben/nebenreihen/${slug}`),
   },
 ]
@@ -96,6 +121,12 @@ export const LTB_LISTS: LtbListConfig[] = [
 for (const key of ['ltb-sondereditionen', 'ltb-sonderband']) LTB_LISTS.find((l) => l.key === key)!.renumber = true
 
 // ---------------------------------------------------------------------------
+
+function fixedNumber(config: LtbListConfig, url: string): number | null {
+  if (!config.numbers) return null
+  const tail = url.toLowerCase().split('/nebenreihen/')[1] ?? ''
+  return config.numbers[tail] ?? null
+}
 
 let cloudinaryReady: boolean | null = null
 function ensureCloudinary() {
@@ -281,9 +312,10 @@ export async function importLtbList(config: LtbListConfig, options: ImportOption
       continue
     }
     const image = issue.cover ? await storeCover(issue.cover, coverId(issue)) : null
+    const fixed = fixedNumber(config, issue.url)
     const keepNumber = !config.renumber && !config.prefixSeries && issue.number != null
-    const number = keepNumber ? issue.number! : ++nextNumber
-    if (keepNumber) nextNumber = Math.max(nextNumber, number)
+    const number = fixed ?? (keepNumber ? issue.number! : ++nextNumber)
+    if (keepNumber || fixed !== null) nextNumber = Math.max(nextNumber, number)
     const name = config.prefixSeries ? `${issue.label}: ${issue.name}` : issue.name
     await prisma.recommendedItem.create({
       data: {
