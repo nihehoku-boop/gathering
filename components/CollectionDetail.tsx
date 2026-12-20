@@ -53,6 +53,7 @@ interface Collection {
   coverImage?: string | null
   coverImageAspectRatio?: string | null
   tags?: string
+  autoWishlist?: boolean
   items: Item[]
 }
 
@@ -464,7 +465,7 @@ export default function CollectionDetail({ collectionId }: { collectionId: strin
         
         // Update with server response to ensure sync
         setItems(prev => prev.map(item => 
-          item.id === itemId ? { ...item, isOwned: data.isOwned, isInWishlist: shouldRemoveFromWishlist ? false : item.isInWishlist } : item
+          item.id === itemId ? { ...item, isOwned: data.isOwned, isInWishlist: shouldRemoveFromWishlist ? false : item.isInWishlist || (!data.isOwned && !!collection?.autoWishlist) } : item
         ))
         
         // If auto-remove is enabled and item was marked as owned, remove from wishlist
@@ -1053,6 +1054,26 @@ export default function CollectionDetail({ collectionId }: { collectionId: strin
     return fields
   }
 
+  /** Missing items go on the wishlist by themselves, or stop doing so */
+  const toggleAutoWishlist = async () => {
+    if (!collection) return
+    const enabled = !collection.autoWishlist
+    try {
+      const res = await fetch(`/api/collections/${collection.id}/auto-wishlist`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ enabled }),
+      })
+      if (!res.ok) throw new Error()
+      setCollection({ ...collection, autoWishlist: enabled })
+      setItems((prev) => prev.map((i) => (i.isOwned ? i : { ...i, isInWishlist: enabled || undefined })))
+      window.dispatchEvent(new CustomEvent('wishlist-changed'))
+      toast.success(enabled ? 'Missing items are now on your wishlist' : 'Missing items no longer go on your wishlist by themselves')
+    } catch {
+      toast.error('Could not change the wishlist setting')
+    }
+  }
+
   const toggleShare = async () => {
     try {
       const res = await fetch(`/api/collections/${collection.id}/share`, {
@@ -1237,6 +1258,9 @@ export default function CollectionDetail({ collectionId }: { collectionId: strin
                   ...(updateStatus?.hasUpdate ? [{ label: 'Get the latest version', hint: 'The ready-made list has changed', icon: RefreshCw, onClick: () => setShowSyncDialog(true) }, 'divider' as const] : []),
                   { label: 'Edit details', hint: 'Name, cover, fields', icon: Edit, onClick: () => setShowEditCollection(true) },
                   { label: 'Find missing covers', icon: ImageIcon, onClick: () => setShowMissingImagesDialog(true) },
+                  collection.autoWishlist
+                    ? { label: 'Stop adding missing items to wishlist', hint: 'Items you added by hand stay', icon: Heart, onClick: toggleAutoWishlist }
+                    : { label: 'Missing items to wishlist', hint: 'Automatically, also new volumes', icon: Heart, onClick: toggleAutoWishlist },
                   'divider',
                   { label: 'Download as CSV', hint: 'Opens in Excel or Numbers', icon: Download, onClick: () => window.open(`/api/collections/${collection.id}/export?format=csv`, '_blank') },
                   { label: 'Download as JSON', icon: Download, onClick: () => window.open(`/api/collections/${collection.id}/export?format=json`, '_blank') },

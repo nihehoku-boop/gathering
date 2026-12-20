@@ -6,6 +6,7 @@ import { randomBytes } from 'crypto'
 import { withRateLimit } from '@/lib/rate-limit-middleware'
 import { rateLimitConfigs } from '@/lib/rate-limit'
 import { logger } from '@/lib/logger'
+import { autoWishlistEntries, mergeWishlist } from '@/lib/wishlist-auto'
 
 // GET - Get user's wishlist
 async function getWishlistHandler(request: NextRequest) {
@@ -36,10 +37,11 @@ async function getWishlistHandler(request: NextRequest) {
           items: true,
         },
       })
-      return NextResponse.json(newWishlist)
+      return NextResponse.json({ ...newWishlist, items: await autoWishlistEntries(session.user.id) })
     }
 
-    return NextResponse.json(wishlist)
+    // Missing items of collections with automatic wishlist come along, read fresh
+    return NextResponse.json({ ...wishlist, items: mergeWishlist(wishlist.items, await autoWishlistEntries(session.user.id)) })
   } catch (error) {
     logger.error('Error fetching wishlist:', error)
     return NextResponse.json(

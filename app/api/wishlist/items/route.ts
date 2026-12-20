@@ -115,7 +115,12 @@ async function deleteWishlistItemsHandler(request: NextRequest) {
     }
 
     const { searchParams } = new URL(request.url)
-    const itemIds = searchParams.get('ids')?.split(',') || []
+    // Automatic entries are not stored; they leave when the item is owned or the switch is off
+    const rawIds = searchParams.get('ids')?.split(',') || []
+    const itemIds = rawIds.filter((id) => id && !id.startsWith('auto:'))
+    if (itemIds.length === 0 && rawIds.length > 0) {
+      return NextResponse.json({ success: true, count: 0 })
+    }
 
     if (itemIds.length === 0) {
       return NextResponse.json(

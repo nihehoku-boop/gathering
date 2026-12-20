@@ -22,6 +22,8 @@ interface WishlistItem {
   collectionName: string | null
   notes: string | null
   createdAt: string
+  /** Comes from a collection with the automatic wishlist; not stored */
+  auto?: boolean
 }
 
 interface Wishlist {
@@ -161,6 +163,14 @@ export default function WishlistPage() {
   }
 
   const removeOne = async (entry: WishlistItem) => {
+    if (entry.auto) {
+      showAlert({
+        title: 'On the list automatically',
+        message: `“${entry.itemName}” is here because “${entry.collectionName}” puts its missing items on the wishlist. Turn that off in the collection’s menu, or tick the item off once you have it.`,
+        type: 'info',
+      })
+      return
+    }
     const ok = await showConfirm({
       title: 'Remove from wishlist?',
       message: `“${entry.itemName}” will be taken off your wishlist. It stays in its collection.`,
@@ -172,7 +182,13 @@ export default function WishlistPage() {
   }
 
   const removeSelected = async () => {
-    const ids = Array.from(selected)
+    // Automatic entries can't be removed one by one; they leave when owned
+    const autoIds = new Set(wishlist?.items.filter((i) => i.auto).map((i) => i.id))
+    const ids = Array.from(selected).filter((id) => !autoIds.has(id))
+    if (ids.length === 0) {
+      showAlert({ title: 'On the list automatically', message: 'These items come from collections that put their missing items on the wishlist. Turn that off in the collection’s menu.', type: 'info' })
+      return
+    }
     const ok = await showConfirm({
       title: `Remove ${ids.length} ${ids.length === 1 ? 'item' : 'items'}?`,
       message: 'They will be taken off your wishlist. They stay in their collections.',
@@ -582,6 +598,11 @@ function WishTile({
           </div>
         )}
 
+        {entry.auto && !selecting && (
+          <span className="absolute left-2 top-2 rounded-full bg-black/60 px-2 py-0.5 text-[11px] font-semibold text-white" title="Missing in its collection, added automatically">
+            Auto
+          </span>
+        )}
         {selecting ? (
           <button
             type="button"

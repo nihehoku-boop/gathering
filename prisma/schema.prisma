@@ -130,6 +130,7 @@ model Collection {
   lastSyncedAt            DateTime? // When this collection was last synced with the recommended collection
   shareToken              String?              @unique // Unique token for sharing
   isPublic                Boolean              @default(false) // Can be shared via link
+  autoWishlist            Boolean              @default(false) // Missing items show on the owner's wishlist by themselves
   items                   Item[]
   createdAt               DateTime             @default(now())
   updatedAt               DateTime             @updatedAt
