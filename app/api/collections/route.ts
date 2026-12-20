@@ -49,6 +49,7 @@ async function getCollectionsHandler() {
         recommendedCollectionId: true,
         sharedToCommunityId: true,
         lastSyncedAt: true,
+        isPinned: true,
         createdAt: true,
         updatedAt: true,
         _count: {

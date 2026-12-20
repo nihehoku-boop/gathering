@@ -23,6 +23,7 @@ import {
   Upload,
   Users,
   UserX,
+  PinOff,
 } from 'lucide-react'
 import { useDebounce } from '@/hooks/useDebounce'
 import { parseTags, getTagColor } from '@/lib/tags'
@@ -34,6 +35,7 @@ import ImportCollectionDialog from './ImportCollectionDialog'
 import CollectionSyncDialog from './CollectionSyncDialog'
 import TagSelector from '@/components/TagSelector'
 import AlertDialog from './ui/alert-dialog'
+import { useToast } from './Toaster'
 import { PageHeader } from './ui/page-header'
 import { EmptyState, SearchField, Segmented, TileSkeletons, btn } from './ui/controls'
 
@@ -56,6 +58,7 @@ interface Collection {
   ownedCount?: number
   createdAt?: string
   updatedAt?: string
+  isPinned?: boolean
 }
 
 interface UpdateStatus {
@@ -136,6 +139,7 @@ export default function CollectionsList() {
   const [syncing, setSyncing] = useState(false)
   const [spotlightCollectionId, setSpotlightCollectionId] = useState<string | null>(null)
   const [orderVersion, setOrderVersion] = useState(0)
+  const toast = useToast()
   const [alertDialog, setAlertDialog] = useState<AlertState>({ open: false, title: '', message: '' })
   const sortMenuRef = useRef<HTMLDivElement>(null)
   const exportMenuRef = useRef<HTMLDivElement>(null)
@@ -367,12 +371,16 @@ export default function CollectionsList() {
         break
       }
     }
+    // The pinned main collection always comes first
+    const pinnedAt = list.findIndex((c) => c.isPinned)
+    if (pinnedAt > 0) list.unshift(...list.splice(pinnedAt, 1))
     return list
     // orderVersion re-runs the sort when the sidebar order changes
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [collections, searchQuery, selectedTags, folderFilter, statusFilter, sortBy, orderVersion])
 
-  const spotlight = spotlightCollectionId ? collections.find((c) => c.id === spotlightCollectionId) : undefined
+  // The pinned main collection is the big card on top; otherwise the one chosen in the settings
+  const spotlight = collections.find((c) => c.isPinned) ?? (spotlightCollectionId ? collections.find((c) => c.id === spotlightCollectionId) : undefined)
   const filtersActive = Boolean(searchQuery.trim() || selectedTags.length || folderFilter !== 'all' || statusFilter !== 'all')
   const gridCollections = spotlight && !filtersActive ? visible.filter((c) => c.id !== spotlight.id) : visible
 
@@ -484,8 +492,27 @@ export default function CollectionsList() {
     else showAlert('All up to date', `${outdated.length} ${outdated.length === 1 ? 'collection has' : 'collections have'} the latest volumes now. Your own changes were kept.`, 'success')
   }
 
+  const handlePin = async (c: Collection, pinned: boolean) => {
+    try {
+      const res = await fetch(`/api/collections/${c.id}/pin`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ pinned }),
+      })
+      if (!res.ok) throw new Error()
+      setCollections((prev) => prev.map((x) => ({ ...x, isPinned: x.id === c.id ? pinned : pinned ? false : x.isPinned })))
+      window.dispatchEvent(new CustomEvent('collectionsUpdated'))
+      toast.success(pinned ? `“${c.name}” is now your main collection` : 'No longer pinned')
+    } catch {
+      toast.error('Could not change the pin')
+    }
+  }
+
   const menuFor = (c: Collection): MenuEntry[] => [
     ...(updateStatuses.get(c.id)?.hasUpdate ? [{ label: 'Get the latest version', icon: RefreshCw, onClick: () => setSyncCollectionId(c.id) }] : []),
+    c.isPinned
+      ? { label: 'Unpin', icon: PinOff, onClick: () => handlePin(c, false) }
+      : { label: 'Pin as main collection', icon: Pin, onClick: () => handlePin(c, true) },
     { label: 'Edit details', icon: Edit, onClick: () => setEditingCollection(c) },
     c.sharedToCommunityId
       ? { label: 'Remove from Community', icon: UserX, onClick: () => handleShare(c) }

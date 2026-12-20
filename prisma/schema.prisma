@@ -131,6 +131,7 @@ model Collection {
   shareToken              String?              @unique // Unique token for sharing
   isPublic                Boolean              @default(false) // Can be shared via link
   autoWishlist            Boolean              @default(false) // Missing items show on the owner's wishlist by themselves
+  isPinned                Boolean              @default(false) // The owner's main collection, shown first everywhere
   items                   Item[]
   createdAt               DateTime             @default(now())
   updatedAt               DateTime             @updatedAt

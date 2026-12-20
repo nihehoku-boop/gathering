@@ -1,176 +1,62 @@
-import { Metadata } from 'next'
-import Link from 'next/link'
-import { Button } from '@/components/ui/button'
-import { HelpCircle, BookOpen, Users, Star, BarChart3, Upload, Search, Settings, Shield } from 'lucide-react'
-import Sidebar from '@/components/Sidebar'
-import Navbar from '@/components/Navbar'
+import type { Metadata } from 'next'
+import { ChevronDown } from 'lucide-react'
+import AppShell from '@/components/AppShell'
+import { PageHeader } from '@/components/ui/page-header'
+import FeedbackButton from '@/components/info/FeedbackButton'
+import { getLocale } from '@/lib/i18n/server'
+import { infoContent } from '@/lib/info-content'
 
-export const metadata: Metadata = {
-  title: 'Help & FAQ - Colletro',
-  description: 'Frequently asked questions and help for Colletro collection management platform',
+export async function generateMetadata(): Promise<Metadata> {
+  const H = infoContent(await getLocale()).help
+  return { title: H.title, description: H.lead }
 }
 
-const faqs = [
-  {
-    category: 'Getting Started',
-    icon: BookOpen,
-    questions: [
-      {
-        q: 'How do I create my first collection?',
-        a: 'Click the "Create Collection" button on the main page. Give it a name and optionally add a description and cover image. The Disney comic template is selected for you; pick Custom if you want your own fields. Quicker: add a ready-made list and every volume is already there.',
-      },
-      {
-        q: 'What are templates?',
-        a: 'Templates decide which fields a volume has. The Disney comic template has publisher, release date, printing, artist, writer and condition. With Custom you define your own fields.',
-      },
-      {
-        q: 'How do I add items to a collection?',
-        a: 'Open your collection and click "Add Item". Enter the item name and any additional information. You can also upload an image for the item.',
-      },
-    ],
-  },
-  {
-    category: 'Collections',
-    icon: Users,
-    questions: [
-      {
-        q: 'What is the difference between my collections and community collections?',
-        a: 'Your collections are private to you (unless you share them). Community collections are public collections created by other users that you can browse, add to your own collections, or vote on.',
-      },
-      {
-        q: 'How do I share my collection?',
-        a: 'In your collection, click the share button to generate a shareable link. You can also make your collection public or share it to the community.',
-      },
-      {
-        q: 'What are recommended collections?',
-        a: 'Recommended collections are curated collections created by administrators. These are great starting points for new collectors and often include complete sets or popular collections.',
-      },
-    ],
-  },
-  {
-    category: 'Features',
-    icon: Star,
-    questions: [
-      {
-        q: 'How does the progress tracking work?',
-        a: 'The progress bar shows how many items in your collection you\'ve marked as "owned". It calculates the percentage based on owned items vs total items.',
-      },
-      {
-        q: 'Can I import items from a CSV file?',
-        a: 'Yes! Use the "Import Items" button in your collection. You can upload a CSV file and map the columns to your collection fields. The system supports various delimiters and formats.',
-      },
-      {
-        q: 'How do I organize collections with folders?',
-        a: 'Create folders from the sidebar or main page. You can then move collections into folders to keep them organized. Folders help you group related collections together.',
-      },
-      {
-        q: 'What are tags?',
-        a: 'Tags help you categorize and filter your collections. You can add multiple tags to a collection and use them to quickly find collections by type, theme, or any other category.',
-      },
-    ],
-  },
-  {
-    category: 'Account & Settings',
-    icon: Settings,
-    questions: [
-      {
-        q: 'How do I change my password?',
-        a: 'If you forgot your password, use the "Forgot Password" link on the sign-in page. If you know your password, you can change it in your profile settings.',
-      },
-      {
-        q: 'Can I customize my profile?',
-        a: 'Yes! Go to your profile page to add a bio, upload a banner image, customize your theme (background, card style, font size), and choose a badge.',
-      },
-      {
-        q: 'How do I make my profile private?',
-        a: 'In your profile settings, toggle the "Privacy Settings" option. This will hide your profile from leaderboards and public profile views.',
-      },
-      {
-        q: 'What are achievements and badges?',
-        a: 'Achievements are milestones you unlock as you use Colletro (e.g., creating your first collection, adding 100 items). Badges are visual indicators you can display next to your name.',
-      },
-    ],
-  },
-  {
-    category: 'Troubleshooting',
-    icon: Shield,
-    questions: [
-      {
-        q: 'My images are not uploading. What should I do?',
-        a: 'Check that your image file is under 10MB and in a supported format (JPG, PNG, WebP). Make sure you have a stable internet connection. If problems persist, try a different image.',
-      },
-      {
-        q: 'I can\'t see my collections. Where are they?',
-        a: 'Check if you\'re on the correct page (My Collections). Also check if you have any filters applied. Try refreshing the page or clearing your browser cache.',
-      },
-      {
-        q: 'How do I delete my account?',
-        a: 'Contact us through the support channels. We\'ll help you delete your account and all associated data in accordance with GDPR requirements.',
-      },
-    ],
-  },
-]
-
-export default function HelpPage() {
+export default async function HelpPage() {
+  const H = infoContent(await getLocale()).help
+  const faqSchema = {
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: H.topics.flatMap((t) => t.questions).map(({ q, a }) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })),
+  }
   return (
-    <>
-      <Sidebar />
-      <Navbar />
-      <div className="min-h-screen bg-[var(--bg-primary)] lg:ml-64">
-        <div className="mx-auto w-full max-w-4xl px-4 pb-16 pt-7 sm:px-8 lg:px-10">
-          <div className="mb-8">
-            <div className="flex items-center gap-3 mb-3">
-              <HelpCircle className="h-8 w-8 text-[var(--accent-text)]" />
-              <h1 className="text-[34px] font-extrabold leading-[1.02] tracking-[-0.03em] text-[var(--text-primary)] sm:text-[46px]">Help & FAQ</h1>
-            </div>
-            <p className="text-[var(--text-secondary)] text-lg">
-              Find answers to common questions and learn how to use Colletro
-            </p>
-          </div>
+    <AppShell>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(faqSchema) }} />
+      <PageHeader eyebrow={H.eyebrow} title={H.title} description={H.lead} />
 
-          <div className="space-y-8">
-            {faqs.map((category, categoryIndex) => {
-              const Icon = category.icon
-              return (
-                <div key={categoryIndex} className="bg-[var(--bg-secondary)] border border-[var(--border-color)] rounded-lg p-6">
-                  <div className="flex items-center gap-3 mb-6">
-                    <Icon className="h-6 w-6 text-[var(--accent-text)]" />
-                    <h2 className="text-2xl font-semibold text-[var(--text-primary)]">{category.category}</h2>
-                  </div>
-                  <div className="space-y-6">
-                    {category.questions.map((faq, faqIndex) => (
-                      <div key={faqIndex} className="border-l-2 border-[var(--accent-color)] pl-4">
-                        <h3 className="text-lg font-semibold text-[var(--text-primary)] mb-2">{faq.q}</h3>
-                        <p className="text-[var(--text-secondary)] leading-relaxed">{faq.a}</p>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              )
-            })}
-          </div>
+      <nav className="mb-10 flex flex-wrap gap-2" aria-label={H.title}>
+        {H.topics.map((t) => (
+          <a key={t.id} href={`#${t.id}`} className="rounded-full bg-[var(--bg-secondary)] px-4 py-2 text-sm font-semibold smooth-transition hover:bg-[var(--bg-tertiary)]">
+            {t.title}
+          </a>
+        ))}
+      </nav>
 
-          <div className="mt-12 p-6 bg-[var(--bg-secondary)] border border-[var(--border-color)] rounded-lg">
-            <h2 className="text-xl font-semibold text-[var(--text-primary)] mb-3">Still need help?</h2>
-            <p className="text-[var(--text-secondary)] mb-4">
-              If you can't find the answer you're looking for, please contact us through the contact information provided in your account settings or on our website.
-            </p>
-            <div className="flex gap-4">
-              <Link href="/terms">
-                <Button variant="outline" className="border-[var(--border-hover)] text-[var(--text-primary)] hover:bg-[var(--bg-tertiary)] smooth-transition">
-                  Terms of Service
-                </Button>
-              </Link>
-              <Link href="/privacy">
-                <Button variant="outline" className="border-[var(--border-hover)] text-[var(--text-primary)] hover:bg-[var(--bg-tertiary)] smooth-transition">
-                  Privacy Policy
-                </Button>
-              </Link>
+      <div className="max-w-3xl space-y-12 pb-10">
+        {H.topics.map((t) => (
+          <section key={t.id} id={t.id} className="scroll-mt-24">
+            <h2 className="mb-3 text-2xl font-bold tracking-[-0.02em]">{t.title}</h2>
+            <div className="divide-y divide-[var(--border-color)] border-y border-[var(--border-color)]">
+              {t.questions.map((item) => (
+                <details key={item.q} className="group py-1">
+                  <summary className="flex cursor-pointer list-none items-center justify-between gap-4 py-3 font-semibold [&::-webkit-details-marker]:hidden">
+                    {item.q}
+                    <ChevronDown className="h-4 w-4 shrink-0 text-[var(--text-muted)] transition-transform group-open:rotate-180" />
+                  </summary>
+                  <p className="pb-4 pr-8 leading-relaxed text-[var(--text-secondary)]">{item.a}</p>
+                </details>
+              ))}
             </div>
-          </div>
-        </div>
+          </section>
+        ))}
       </div>
-    </>
+
+      <section className="mb-16 max-w-3xl rounded-[24px] bg-[var(--bg-secondary)] p-6 sm:p-8">
+        <h2 className="text-xl font-bold">{H.stillTitle}</h2>
+        <p className="mt-1.5 text-[var(--text-secondary)]">{H.stillBody}</p>
+        <div className="mt-4">
+          <FeedbackButton label={H.feedback} />
+        </div>
+      </section>
+    </AppShell>
   )
 }
-
