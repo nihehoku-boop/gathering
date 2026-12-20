@@ -19,7 +19,7 @@ import { ITEM_TEMPLATES, type ItemTemplate } from '@/lib/item-templates'
 import ImageUpload from './ImageUpload'
 import { useToast } from '@/components/Toaster'
 import { ChevronDown, ChevronUp, Info } from 'lucide-react'
-import { AVAILABLE_CATEGORIES, normalizeCategory } from '@/lib/categories'
+import { DEFAULT_CATEGORY } from '@/lib/categories'
 
 interface CreateCollectionDialogProps {
   open: boolean
@@ -34,10 +34,10 @@ export default function CreateCollectionDialog({
 }: CreateCollectionDialogProps) {
   const [name, setName] = useState('')
   const [description, setDescription] = useState('')
-  const [category, setCategory] = useState('')
+  const [category, setCategory] = useState<string>(DEFAULT_CATEGORY)
   const [folderId, setFolderId] = useState<string>('')
   const [folders, setFolders] = useState<Array<{ id: string; name: string }>>([])
-  const [template, setTemplate] = useState<string>('custom')
+  const [template, setTemplate] = useState<string>('comic-book')
   const [coverImage, setCoverImage] = useState('')
   const [coverImageFit, setCoverImageFit] = useState<string>('cover')
   const [selectedTags, setSelectedTags] = useState<string[]>([])
@@ -55,9 +55,9 @@ export default function CreateCollectionDialog({
     if (open) {
       setName('')
       setDescription('')
-      setCategory('')
+      setCategory(DEFAULT_CATEGORY)
       setFolderId('')
-      setTemplate('custom')
+      setTemplate('comic-book')
       setCoverImage('')
       setCoverImageFit('cover')
       setSelectedTags([])
@@ -148,31 +148,12 @@ export default function CreateCollectionDialog({
                 id="name"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                placeholder="e.g., Marvel Comics, Vintage Toys"
+                placeholder="e.g., Micky Maus Magazin, my Barks shelf"
                 required
                 className="bg-[var(--bg-tertiary)] border-[var(--border-hover)] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--info-color)] smooth-transition"
               />
             </div>
             <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <Label htmlFor="category" className="text-[var(--text-primary)]">Category</Label>
-                <select
-                  id="category"
-                  value={category}
-                  onChange={(e) => setCategory(e.target.value)}
-                  className="w-full px-3 py-2 bg-[var(--bg-tertiary)] border border-[var(--border-hover)] rounded-md text-[var(--text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-color)] smooth-transition"
-                >
-                  <option value="">Select a category</option>
-                  {AVAILABLE_CATEGORIES.map((cat) => (
-                    <option key={cat} value={cat}>
-                      {cat}
-                    </option>
-                  ))}
-                </select>
-                <p className="text-xs text-[var(--text-muted)]">
-                  Choose the main category for this collection
-                </p>
-              </div>
               <div className="space-y-2">
                 <Label htmlFor="folder" className="text-[var(--text-primary)]">Folder</Label>
                 <select

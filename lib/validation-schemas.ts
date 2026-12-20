@@ -24,7 +24,8 @@ const cuidOrUuid = z.string().refine(
 export const createCollectionSchema = z.object({
   name: z.string().min(1).max(200).trim(),
   description: z.string().max(2000).trim().nullable().optional(),
-  category: z.string().max(100).trim().nullable().optional(),
+  // Colletro only has Disney comics: every collection is in Comics
+  category: z.string().max(100).trim().nullable().optional().transform(() => 'Comics'),
   folderId: z.string().uuid().nullable().optional(),
   template: z.string().max(50).optional(),
   customFieldDefinitions: z.union([z.string(), z.array(z.any())]).optional(),
@@ -38,7 +39,7 @@ export const createCollectionSchema = z.object({
 export const updateCollectionSchema = z.object({
   name: z.string().min(1).max(200).trim().optional(),
   description: z.string().max(2000).trim().nullable().optional(),
-  category: z.string().max(100).trim().nullable().optional(),
+  category: z.string().max(100).trim().nullable().optional().transform((v) => (v === undefined ? undefined : 'Comics')),
   folderId: z.string().uuid().nullable().optional(),
   template: z.string().max(50).optional(),
   customFieldDefinitions: z.union([z.string(), z.array(z.any())]).optional(),

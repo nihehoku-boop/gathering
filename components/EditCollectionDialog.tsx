@@ -433,25 +433,6 @@ export default function EditCollectionDialog({
             </div>
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
-                <Label htmlFor="category" className="text-[var(--text-primary)]">Category</Label>
-                <select
-                  id="category"
-                  value={category}
-                  onChange={(e) => setCategory(e.target.value)}
-                  className="w-full px-3 py-2 bg-[var(--bg-tertiary)] border border-[var(--border-hover)] rounded-md text-[var(--text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-color)] smooth-transition"
-                >
-                  <option value="">Select a category</option>
-                  {AVAILABLE_CATEGORIES.map((cat) => (
-                    <option key={cat} value={cat}>
-                      {cat}
-                    </option>
-                  ))}
-                </select>
-                <p className="text-xs text-[var(--text-muted)]">
-                  Choose the main category for this collection
-                </p>
-              </div>
-              <div className="space-y-2">
                 <Label htmlFor="folder" className="text-[var(--text-primary)]">Folder</Label>
                 <select
                   id="folder"

@@ -17,11 +17,11 @@ const faqs = [
     questions: [
       {
         q: 'How do I create my first collection?',
-        a: 'Click the "Create Collection" button on the main page. Give it a name, choose a category, and optionally add a description and cover image. You can also select a template that matches your collection type (comic book, trading card, book, or custom).',
+        a: 'Click the "Create Collection" button on the main page. Give it a name and optionally add a description and cover image. The Disney comic template is selected for you; pick Custom if you want your own fields. Quicker: add a ready-made list and every volume is already there.',
       },
       {
         q: 'What are templates?',
-        a: 'Templates help you organize your collection with relevant fields. For example, the trading card template includes fields for set, card number, rarity, and player. You can also create custom templates with your own fields.',
+        a: 'Templates decide which fields a volume has. The Disney comic template has publisher, release date, printing, artist, writer and condition. With Custom you define your own fields.',
       },
       {
         q: 'How do I add items to a collection?',

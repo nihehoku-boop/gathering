@@ -16,88 +16,46 @@ export interface CollectPageConfig {
 
 export const COLLECT_PAGES: CollectPageConfig[] = [
   {
-    slug: 'books',
-    label: 'Books',
-    title: 'Book Collection Tracker | Reading Lists & Library Manager – Colletro',
+    slug: 'lustiges-taschenbuch',
+    label: 'Lustiges Taschenbuch',
+    title: 'Lustiges Taschenbuch Sammlung verwalten | Alle LTB-Bände – Colletro',
     description:
-      'Track your book collection, reading lists, first editions, and signed copies. Free book collection manager with progress tracking and recommendations.',
-    heading: 'Track Your Book Collection',
-    subheading: 'Reading lists, first editions, signed copies — all in one place',
+      'Every Lustiges Taschenbuch from No. 1 to the newest, with covers. Tick off what you own, see what is missing and get told when a new volume comes out.',
+    heading: 'Your Lustiges Taschenbuch collection',
+    subheading: 'Every volume of the main series, with covers, ready to tick off',
     body: [
-      'Whether you collect first editions, keep a reading list, or track every book on your shelf, Colletro helps you organize your library. Create collections by genre, award winners, or your own categories.',
-      'Mark what you’ve read, add notes and ratings, and see your progress at a glance. Discover curated recommended collections like Pulitzer or Nobel winners and add them to your trove with one click.',
+      'Add the main series with one click and you have every Lustiges Taschenbuch on your shelf, from the first volume to the newest. Tick off what you own and your progress shows at a glance.',
+      'New volumes are added automatically when they come out, and the bell tells you. Notes, condition and printing help you keep track of every copy.',
     ],
-    keywords: 'book collection tracker, reading list app, library manager, first edition tracker, book collection app',
+    keywords: 'Lustiges Taschenbuch Sammlung, LTB Liste, LTB Checkliste, Lustiges Taschenbuch alle Bände, LTB sammeln',
   },
   {
-    slug: 'trading-cards',
-    label: 'Trading Cards',
-    title: 'Trading Card Collection Tracker | Pokémon, Magic, Sports – Colletro',
+    slug: 'ltb-sonderreihen',
+    label: 'LTB special series',
+    title: 'LTB Sonderreihen: Enten-Edition, Spezial, Premium und mehr – Colletro',
     description:
-      'Track Pokémon, Magic: The Gathering, sports cards, and more. Checklist and collection tracker with progress, images, and community collections.',
-    heading: 'Trading Card Collection Tracker',
-    subheading: 'Pokémon, Magic, sports cards — checklists and progress in one place',
+      'Enten-Edition, Spezial, Premium, Ultimate Phantomias and over 40 other LTB series as ready-made checklists with covers.',
+    heading: 'Every LTB series in one place',
+    subheading: 'Enten-Edition, Spezial, Premium, Ultimate Phantomias and many more',
     body: [
-      'Manage your trading card collections with checklists, progress bars, and optional images. Colletro supports Pokémon TCG, Magic: The Gathering, Yu-Gi-Oh!, sports cards, and any other set you collect.',
-      'Browse community collections for full set checklists, mark what you own, and keep track of condition and notes. Sync with curated recommended sets when admins add new cards.',
+      'Beyond the main series there are dozens of LTB series and one-off specials. Colletro has them as ready-made lists with every volume and its cover.',
+      'Pick the series you collect and your shelf fills up. When the publisher announces a new volume, it lands in your list by itself.',
     ],
-    keywords: 'pokemon card tracker, magic the gathering collection, trading card checklist, sports cards collection app',
+    keywords: 'LTB Enten-Edition Liste, LTB Spezial, LTB Premium, Ultimate Phantomias, LTB Sonderreihen',
   },
   {
-    slug: 'comics',
-    label: 'Comics',
-    title: 'Comic Book Collection Manager | Track & Organize Your Comics – Colletro',
+    slug: 'disney-comics',
+    label: 'Disney comics',
+    title: 'Disney comics collection tracker | Donald Duck & Mickey Mouse – Colletro',
     description:
-      'Organize and track your comic book collection. Series checklists, progress tracking, and bulk import for single issues and graphic novels.',
-    heading: 'Comic Book Collection Manager',
-    subheading: 'Series checklists, single issues, and graphic novels in one trove',
+      'Catalog your Disney comics: Lustiges Taschenbuch, magazines and specials. Covers, progress, wishlist and new releases in one place.',
+    heading: 'A home for your Disney comics',
+    subheading: 'Donald Duck, Mickey Mouse and the whole of Duckburg, on one shelf',
     body: [
-      'Built by a collector, for collectors: track runs, complete sets, and graphic novels with custom fields and progress tracking. Bulk import makes it easy to add long series.',
-      'Use recommended collections for popular runs or browse community collections for checklists. Mark owned issues, add notes and condition, and see your collection grow.',
+      'Colletro is made for collectors of Disney comics. Start from a ready-made list or build your own, see every cover and tick off what you own.',
+      'Keep a wishlist for the volumes you are hunting, share your shelf with a link and see your collection grow in your statistics.',
     ],
-    keywords: 'comic book collection app, comic tracker, graphic novel collection, comic checklist',
-  },
-  {
-    slug: 'movies',
-    label: 'Movies',
-    title: 'Movie & Film Collection Tracker | Blu-ray, DVD, Watchlist – Colletro',
-    description:
-      'Track your movie and film collection: Blu-rays, DVDs, and watchlists. Collection manager with progress tracking and curated lists.',
-    heading: 'Movie & Film Collection Tracker',
-    subheading: 'Blu-rays, DVDs, and watchlists — all in one place',
-    body: [
-      'Catalog your physical media and watchlists in one place. Track what you own, what you’ve watched, and what you want to see. Add custom notes and ratings.',
-      'Discover curated collections like Oscar Best Picture winners or Studio Ghibli and add them to your account. Progress bars show how much of each list you’ve completed.',
-    ],
-    keywords: 'movie collection tracker, film collection app, blu ray collection, dvd collection manager',
-  },
-  {
-    slug: 'video-games',
-    label: 'Video Games',
-    title: 'Video Game Collection Tracker | Backlog & Game Library – Colletro',
-    description:
-      'Track your video game collection and backlog. Organize by platform, completion status, and wishlist. Free game collection manager.',
-    heading: 'Video Game Collection Tracker',
-    subheading: 'Backlogs, libraries, and wishlists — one place for your games',
-    body: [
-      'Keep track of every game you own, your backlog, and your wishlist. Organize by platform, mark completion, and add personal ratings and notes.',
-      'Create collections for franchises, genres, or platforms. Progress tracking helps you see how much you’ve played and what’s still waiting.',
-    ],
-    keywords: 'video game collection tracker, game backlog app, game library manager',
-  },
-  {
-    slug: 'vinyl-records',
-    label: 'Vinyl Records',
-    title: 'Vinyl Record Collection Tracker | Catalog Your Records – Colletro',
-    description:
-      'Catalog and track your vinyl record collection. Organize by artist, genre, or custom collections. Free vinyl collection manager.',
-    heading: 'Vinyl Record Collection Tracker',
-    subheading: 'Catalog your records by artist, genre, or collection',
-    body: [
-      'Build a searchable catalog of your vinyl collection. Add details, condition, and notes. Organize by artist, genre, or your own collections.',
-      'Track what you have and what you’re looking for. Progress and tags make it easy to browse and manage a growing collection.',
-    ],
-    keywords: 'vinyl collection tracker, record collection app, vinyl catalog',
+    keywords: 'Disney Comics sammeln, Donald Duck Comics Sammlung, Micky Maus Comics, Disney comics collection tracker',
   },
 ]
 

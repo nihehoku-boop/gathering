@@ -8,6 +8,7 @@ import SentryInit from '@/components/SentryInit'
 import CookieConsentBanner from '@/components/CookieConsentBanner'
 import GatedAnalytics from '@/components/GatedAnalytics'
 import StructuredData from '@/components/StructuredData'
+import { getLocale } from '@/lib/i18n/server'
 
 
 // Helper to safely create URL
@@ -22,37 +23,51 @@ const getMetadataBase = (): URL => {
   }
 }
 
-export const metadata: Metadata = {
+const SITE_TEXT = {
+  de: {
+    title: 'Colletro – Deine Disney-Comic-Sammlung',
+    description: 'Lustiges Taschenbuch und alle anderen Disney-Comics sammeln: jede Reihe mit Covern, Fortschritt, Wunschliste und Benachrichtigung bei neuen Bänden.',
+  },
+  en: {
+    title: 'Colletro – Your Disney comics collection',
+    description: 'Collect Lustiges Taschenbuch and other Disney comics: every series with covers, progress, a wishlist and alerts for new volumes.',
+  },
+}
+
+export async function generateMetadata(): Promise<Metadata> {
+  const locale = await getLocale()
+  const text = SITE_TEXT[locale]
+  return {
   title: {
-    default: 'Colletro - Your Collection Trove',
+    default: text.title,
     template: '%s | Colletro',
   },
-  description: 'Build your trove. Catalog books, comics, movies, and cards — with tags, editions, and wishlists.',
+  description: text.description,
   metadataBase: getMetadataBase(),
-  keywords: ['collection', 'collector', 'collections', 'tracking', 'organize', 'comics', 'cards', 'books', 'collectibles', 'trove'],
+  keywords: ['Lustiges Taschenbuch', 'LTB', 'Disney Comics', 'Donald Duck', 'Micky Maus', 'Comic Sammlung', 'LTB Liste', 'Enten-Edition', 'collection tracker'],
   authors: [{ name: 'Colletro' }],
   creator: 'Colletro',
   publisher: 'Colletro',
   openGraph: {
     type: 'website',
-    locale: 'en_US',
+    locale: locale === 'de' ? 'de_DE' : 'en_US',
     url: '/',
     siteName: 'Colletro',
-    title: 'Colletro - Your Collection Trove',
-    description: 'Build your trove. Catalog books, comics, movies, and cards — with tags, editions, and wishlists.',
+    title: text.title,
+    description: text.description,
     images: [
       {
         url: '/og-image.png', // You'll need to create this
         width: 1200,
         height: 630,
-        alt: 'Colletro - Collection Trove',
+        alt: text.title,
       },
     ],
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Colletro - Your Collection Trove',
-    description: 'Track and manage your collections with ease',
+    title: text.title,
+    description: text.description,
     images: ['/og-image.png'],
   },
   robots: {
@@ -66,6 +81,7 @@ export const metadata: Metadata = {
       'max-snippet': -1,
     },
   },
+  }
 }
 
 const adjustBrightness = (color: string, percent: number) => {
@@ -86,9 +102,10 @@ export default async function RootLayout({
   // This avoids hydration mismatches and ensures we always get the latest value
   const defaultAccentColor = DEFAULT_ACCENT
   const defaultAccentColorHover = adjustBrightness(defaultAccentColor, -20)
+  const locale = await getLocale()
 
   return (
-    <html lang="en" suppressHydrationWarning>
+    <html lang={locale} suppressHydrationWarning>
       <head>
         {/* Resource hints for faster external resource loading */}
         <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -161,7 +178,7 @@ export default async function RootLayout({
           }}
         />
         <SentryInit />
-        <Providers>{children}</Providers>
+        <Providers locale={locale}>{children}</Providers>
         <ServiceWorkerRegistration />
         <CookieConsentBanner />
         <GatedAnalytics />

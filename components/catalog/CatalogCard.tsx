@@ -181,7 +181,7 @@ export function CategoryChips({
   value: string
   onChange: (value: string) => void
 }) {
-  if (categories.length === 0) return null
+  if (categories.length <= 1) return null
   const chip = (active: boolean) =>
     cn(
       'h-9 shrink-0 whitespace-nowrap rounded-full border px-3.5 text-sm font-medium transition-colors',

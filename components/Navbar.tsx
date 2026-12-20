@@ -1,5 +1,7 @@
 'use client'
 
+import { useI18n } from '@/lib/i18n/client'
+import LanguageSwitch from './LanguageSwitch'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
@@ -24,6 +26,7 @@ interface SearchResult {
 
 /** Search your collections and items from anywhere. ⌘K or Ctrl+K focuses it. */
 function QuickSearch({ className }: { className?: string }) {
+  const { t } = useI18n()
   const router = useRouter()
   const [query, setQuery] = useState('')
   const [results, setResults] = useState<SearchResult[]>([])
@@ -131,7 +134,7 @@ function QuickSearch({ className }: { className?: string }) {
     <div ref={boxRef} className={cn('relative', className)}>
       <label className="flex h-10 items-center gap-2 rounded-full bg-[var(--bg-secondary)] px-4 text-sm focus-within:ring-2 focus-within:ring-[var(--border-hover)]">
         <Search className="h-4 w-4 shrink-0 text-[var(--text-muted)]" aria-hidden="true" />
-        <span className="sr-only">Search your collections and items</span>
+        <span className="sr-only">{t('nav.search')}</span>
         <input
           ref={inputRef}
           value={query}
@@ -141,7 +144,7 @@ function QuickSearch({ className }: { className?: string }) {
           }}
           onFocus={() => setOpen(true)}
           onKeyDown={onKeyDown}
-          placeholder="Search your collections and items"
+          placeholder={t('nav.search')}
           role="combobox"
           aria-expanded={showPanel}
           aria-controls="quick-search-results"
@@ -149,7 +152,7 @@ function QuickSearch({ className }: { className?: string }) {
           className="min-w-0 flex-1 bg-transparent text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none"
         />
         {query ? (
-          <button type="button" onClick={() => setQuery('')} aria-label="Clear search" className="text-[var(--text-muted)] hover:text-[var(--text-primary)]">
+          <button type="button" onClick={() => setQuery('')} aria-label={t('nav.clearSearch')} className="text-[var(--text-muted)] hover:text-[var(--text-primary)]">
             <X className="h-4 w-4" />
           </button>
         ) : (
@@ -208,6 +211,7 @@ function QuickSearch({ className }: { className?: string }) {
 
 /** Avatar button with the account menu. */
 function AccountMenu({ isAdmin }: { isAdmin: boolean }) {
+  const { t } = useI18n()
   const { data: session } = useSession()
   const pathname = usePathname()
   const [open, setOpen] = useState(false)
@@ -235,11 +239,11 @@ function AccountMenu({ isAdmin }: { isAdmin: boolean }) {
   const name = user.name || 'Collector'
   const badge = getBadgeEmoji(user.badge)
   const items = [
-    { href: `/profile/${user.id}`, label: 'View my profile', icon: UserRound },
-    { href: '/profile', label: 'Edit profile', icon: Pencil },
-    { href: '/settings', label: 'Settings', icon: Settings },
-    { href: '/help', label: 'Help', icon: HelpCircle },
-    { href: '/about', label: 'About Colletro', icon: Library },
+    { href: `/profile/${user.id}`, label: t('nav.viewProfile'), icon: UserRound },
+    { href: '/profile', label: t('nav.editProfile'), icon: Pencil },
+    { href: '/settings', label: t('nav.settings'), icon: Settings },
+    { href: '/help', label: t('nav.help'), icon: HelpCircle },
+    { href: '/about', label: t('nav.about'), icon: Library },
     ...(isAdmin ? [{ href: '/admin', label: 'Admin', icon: Shield }] : []),
   ]
 
@@ -266,7 +270,7 @@ function AccountMenu({ isAdmin }: { isAdmin: boolean }) {
           {user.isVerified && <BadgeCheck className="h-4 w-4 shrink-0 text-[var(--info-color)]" aria-label="Verified" />}
         </span>
         <ChevronDown className={cn('hidden h-4 w-4 text-[var(--text-muted)] transition-transform sm:block', open && 'rotate-180')} aria-hidden="true" />
-        <span className="sr-only">Account menu</span>
+        <span className="sr-only">{t('nav.accountMenu')}</span>
       </button>
 
       {open && (
@@ -291,6 +295,10 @@ function AccountMenu({ isAdmin }: { isAdmin: boolean }) {
             </Link>
           ))}
           <div className="my-1 h-px bg-[var(--border-color)]" />
+          <div className="flex items-center justify-between gap-3 px-3 py-1.5 sm:hidden">
+            <span className="text-sm text-[var(--text-primary)]">{t('language.label')}</span>
+            <LanguageSwitch />
+          </div>
           <button
             type="button"
             role="menuitem"
@@ -298,7 +306,7 @@ function AccountMenu({ isAdmin }: { isAdmin: boolean }) {
             className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-sm text-[var(--text-primary)] hover:bg-[var(--bg-tertiary)]"
           >
             <LogOut className="h-4 w-4 text-[var(--text-secondary)]" aria-hidden="true" />
-            Sign out
+            {t('nav.signOut')}
           </button>
         </div>
       )}
@@ -308,6 +316,7 @@ function AccountMenu({ isAdmin }: { isAdmin: boolean }) {
 
 export default function Navbar() {
   const { toggleSidebar } = useMobileMenu()
+  const { t } = useI18n()
   const { data: session, status } = useSession()
   const [isAdmin, setIsAdmin] = useState(false)
   const [mobileSearch, setMobileSearch] = useState(false)
@@ -366,17 +375,19 @@ export default function Navbar() {
               >
                 {mobileSearch ? <X className="h-5 w-5" /> : <Search className="h-5 w-5" />}
               </button>
+              <LanguageSwitch className="hidden sm:inline-flex" />
               <NotificationBell />
               <AccountMenu isAdmin={isAdmin} />
             </div>
           ) : (
             status !== 'loading' && (
               <div className="flex items-center gap-2">
+                <LanguageSwitch className="hidden sm:inline-flex" />
                 <Link href="/auth/signin" className={cn(btn.ghost, 'border-transparent')}>
-                  Sign in
+                  {t('nav.signIn')}
                 </Link>
                 <Link href="/auth/signup" className={btn.primary}>
-                  Start collecting
+                  {t('nav.getStarted')}
                 </Link>
               </div>
             )

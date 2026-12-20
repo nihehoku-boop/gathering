@@ -110,7 +110,7 @@ export async function sendPasswordResetEmail(email: string, resetLink: string, u
                       <td style="background: linear-gradient(135deg, #0f1114 0%, #1a1d24 100%); padding: 40px 30px; text-align: center; border-bottom: 1px solid #2a2d35;">
                         <img src="${logoUrl}" alt="Colletro" style="height: 48px; width: auto; margin-bottom: 12px;" />
                         <h1 style="color: #fafafa; margin: 0; font-size: 28px; font-weight: 700; letter-spacing: -0.5px;">Colletro</h1>
-                        <p style="color: #969696; margin: 8px 0 0 0; font-size: 14px;">Your Collection Trove</p>
+                        <p style="color: #969696; margin: 8px 0 0 0; font-size: 14px;">Your Disney comics collection</p>
                       </td>
                     </tr>
                     
@@ -229,7 +229,7 @@ export async function sendWelcomeEmail(email: string, userName?: string) {
                       <td style="background: linear-gradient(135deg, #0f1114 0%, #1a1d24 100%); padding: 40px 30px; text-align: center; border-bottom: 1px solid #2a2d35;">
                         <img src="${logoUrl}" alt="Colletro" style="height: 48px; width: auto; margin-bottom: 12px;" />
                         <h1 style="color: #fafafa; margin: 0; font-size: 28px; font-weight: 700; letter-spacing: -0.5px;">Colletro</h1>
-                        <p style="color: #969696; margin: 8px 0 0 0; font-size: 14px;">Your Collection Trove</p>
+                        <p style="color: #969696; margin: 8px 0 0 0; font-size: 14px;">Your Disney comics collection</p>
                       </td>
                     </tr>
                     
@@ -356,7 +356,7 @@ export async function sendVerificationEmail(email: string, verificationLink: str
                       <td style="background: linear-gradient(135deg, #0f1114 0%, #1a1d24 100%); padding: 40px 30px; text-align: center; border-bottom: 1px solid #2a2d35;">
                         <img src="${logoUrl}" alt="Colletro" style="height: 48px; width: auto; margin-bottom: 12px;" />
                         <h1 style="color: #fafafa; margin: 0; font-size: 28px; font-weight: 700; letter-spacing: -0.5px;">Colletro</h1>
-                        <p style="color: #969696; margin: 8px 0 0 0; font-size: 14px;">Your Collection Trove</p>
+                        <p style="color: #969696; margin: 8px 0 0 0; font-size: 14px;">Your Disney comics collection</p>
                       </td>
                     </tr>
                     
