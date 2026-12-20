@@ -4,6 +4,7 @@ import { authOptions } from '@/lib/auth-config'
 import { prisma } from '@/lib/prisma'
 import { issueContents, issueForItem } from '@/lib/inducks-queries'
 import { codeToSlug } from '@/lib/inducks-shared'
+import { variantCover } from '@/lib/variant-covers'
 
 /**
  * The stories inside the comic an item stands for. The issue is found from
@@ -47,7 +48,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
     issue: { series: codeToSlug(target.publicationCode), number: target.base },
     contents,
     // Cover variants of this number, and which one the user said they own
-    variants: issues.length > 1 ? issues.map((i) => ({ code: i.code, variant: i.variant, comment: i.comment && i.comment.length <= 140 ? i.comment : null })) : [],
+    variants: issues.length > 1 ? issues.map((i) => ({ code: i.code, variant: i.variant, image: variantCover(i.code), comment: i.comment && i.comment.length <= 140 ? i.comment : null })) : [],
     ownedVariant: ownedVariantOf(item.customFields),
   })
 }

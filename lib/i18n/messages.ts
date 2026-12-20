@@ -70,7 +70,7 @@ const en = {
     sourceTitle: 'Source',
     variants: 'Cover variants',
     regular: 'Regular',
-    coverPick: { yourCover: 'Your cover', pickHint: 'Pick the cover variant you own.', saved: 'Saved as your cover.' },
+    coverPick: { yourCover: 'Your cover', pickHint: 'Pick the cover variant you own.', saved: 'Saved as your cover.', noPicture: 'No picture yet' },
     printRun: '{n} copies',
   },
   stories: {
@@ -294,7 +294,7 @@ const de: Messages = {
     sourceTitle: 'Quelle',
     variants: 'Cover-Varianten',
     regular: 'Normal',
-    coverPick: { yourCover: 'Dein Cover', pickHint: 'Wähle die Covervariante, die du besitzt.', saved: 'Als dein Cover gespeichert.' },
+    coverPick: { yourCover: 'Dein Cover', pickHint: 'Wähle die Covervariante, die du besitzt.', saved: 'Als dein Cover gespeichert.', noPicture: 'Noch kein Bild' },
     printRun: 'Auflage {n}',
   },
   stories: {
