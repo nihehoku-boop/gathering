@@ -115,11 +115,11 @@ export default async function RootLayout({
         <link rel="dns-prefetch" href="https://assets.tcgdex.net" />
         <link rel="dns-prefetch" href="https://images.unsplash.com" />
         
-        {/* Favicons: the SVG mark first, the PNG for browsers without SVG icons */}
-        <link rel="icon" type="image/svg+xml" href="/logo-mark.svg" />
-        <link rel="icon" type="image/png" href="/favicon.png" />
-        <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
-        <link rel="manifest" href="/manifest.json" />
+        {/* Favicons: the SVG mark first, the PNG for browsers without SVG icons. Raise ?v= when the logo changes, browsers cache icons for a long time */}
+        <link rel="icon" type="image/svg+xml" href="/logo-mark.svg?v=2" />
+        <link rel="icon" type="image/png" href="/favicon.png?v=2" />
+        <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=2" />
+        <link rel="manifest" href="/manifest.json?v=2" />
         
         {/* Structured Data for SEO */}
         <StructuredData />
