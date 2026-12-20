@@ -5,14 +5,13 @@ import { useEffect, useState, useMemo, useCallback, useRef } from 'react'
 import { useRouter, usePathname } from 'next/navigation'
 import Link from 'next/link'
 import { useSession } from 'next-auth/react'
-import { Palette, Smile, Sparkles, Award, BarChart3, Trophy, Star, Users, Library, BookOpen, ChevronRight, ChevronDown, X, Heart, Folder, FolderPlus, Trash2, Edit, GripVertical, Plus, Bug, Coffee } from 'lucide-react'
+import { Palette, Smile, Sparkles, Award, BarChart3, Trophy, Star, Users, Library, BookOpen, ChevronRight, ChevronDown, X, Heart, Folder, FolderPlus, Trash2, Edit, GripVertical, Plus } from 'lucide-react'
 import LogoIcon from './LogoIcon'
 import { cn } from '@/lib/utils'
 import { Progress } from '@/components/ui/progress'
 import { useAlert } from '@/hooks/useAlert'
 import AlertDialog from './ui/alert-dialog'
 import CreateCollectionDialog from './CreateCollectionDialog'
-import BugReportDialog from './BugReportDialog'
 import { useMobileMenu } from '@/contexts/MobileMenuContext'
 import {
   DndContext,
@@ -84,7 +83,6 @@ export default function Sidebar() {
   })
   const [isMounted, setIsMounted] = useState(false)
   const [showCreateDialog, setShowCreateDialog] = useState(false)
-  const [showBugReportDialog, setShowBugReportDialog] = useState(false)
   const [enableGoldenAccents, setEnableGoldenAccents] = useState(true)
   const { alertDialog, showAlert, closeAlert } = useAlert()
 
@@ -666,6 +664,24 @@ export default function Sidebar() {
                     <ChevronRight className="h-4 w-4" />
                   )}
                 </button>
+                {session?.user?.id && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (pathname !== '/') {
+                        router.push('/')
+                        setTimeout(() => setShowCreateDialog(true), 100)
+                      } else {
+                        setShowCreateDialog(true)
+                      }
+                    }}
+                    className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-[var(--text-muted)] smooth-transition hover:bg-[var(--bg-primary)] hover:text-[var(--accent-text)]"
+                    title={t('nav.newCollection')}
+                    aria-label={t('nav.newCollection')}
+                  >
+                    <Plus className="h-4 w-4" />
+                  </button>
+                )}
               </div>
 
               {/* Collections List */}
@@ -1029,50 +1045,6 @@ export default function Sidebar() {
             )}
           </nav>
 
-          {/* Bottom Action Buttons */}
-          {session?.user?.id && (
-            <div className="px-4 py-3 border-t border-[var(--border-color)]">
-              <div className="flex items-center justify-center gap-2">
-                <button
-                  onClick={() => {
-                    if (pathname !== '/') {
-                      router.push('/')
-                      // Small delay to ensure navigation happens first
-                      setTimeout(() => setShowCreateDialog(true), 100)
-                    } else {
-                      setShowCreateDialog(true)
-                    }
-                  }}
-                  className="p-2 text-[var(--text-muted)] hover:text-[var(--accent-text)] hover:bg-[var(--bg-primary)] rounded-full smooth-transition"
-                  title="Create new collection"
-                >
-                  <Plus className="h-5 w-5" />
-                </button>
-                <button
-                  onClick={() => setShowNewFolderInput(true)}
-                  className="p-2 text-[var(--text-muted)] hover:text-[var(--accent-text)] hover:bg-[var(--bg-primary)] rounded-full smooth-transition"
-                  title="Create new folder"
-                >
-                  <FolderPlus className="h-5 w-5" />
-                </button>
-                <button
-                  onClick={() => setShowBugReportDialog(true)}
-                  className="p-2 text-[var(--text-muted)] hover:text-[var(--accent-text)] hover:bg-[var(--bg-primary)] rounded-full smooth-transition"
-                  title="Report Bug / Propose Feature"
-                >
-                  <Bug className="h-5 w-5" />
-                </button>
-                <button
-                  onClick={() => window.open('https://buymeacoffee.com/henske', '_blank')}
-                  className="p-2 text-[var(--text-muted)] hover:text-[var(--accent-text)] hover:bg-[var(--bg-primary)] rounded-full smooth-transition"
-                  title="Support / Tip"
-                >
-                  <Coffee className="h-5 w-5" />
-                </button>
-              </div>
-            </div>
-          )}
-
           {/* Overall Progress */}
           {session?.user?.id && collections.length > 0 && showProgress && (
             <div className="px-4 py-3 border-t border-[var(--border-color)]">
@@ -1116,10 +1088,7 @@ export default function Sidebar() {
           setShowCreateDialog(false)
         }}
       />
-      <BugReportDialog
-        open={showBugReportDialog}
-        onOpenChange={setShowBugReportDialog}
-      />
+
     </>
   )
 }

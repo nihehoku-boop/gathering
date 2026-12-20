@@ -6,10 +6,11 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
 import { signOut, useSession } from 'next-auth/react'
-import { BadgeCheck, ChevronDown, HelpCircle, Library, LogOut, PanelLeft, Pencil, Search, Settings, Shield, UserRound, X } from 'lucide-react'
+import { BadgeCheck, Bug, ChevronDown, Coffee, HelpCircle, Library, LogOut, PanelLeft, Pencil, Search, Settings, Shield, UserRound, X } from 'lucide-react'
 import LogoIcon from './LogoIcon'
 import EmailVerificationBanner from './EmailVerificationBanner'
 import NotificationBell from './NotificationBell'
+import BugReportDialog from './BugReportDialog'
 import { useMobileMenu } from '@/contexts/MobileMenuContext'
 import { getBadgeEmoji } from '@/lib/badges'
 import { btn } from '@/components/ui/controls'
@@ -215,6 +216,7 @@ function AccountMenu({ isAdmin }: { isAdmin: boolean }) {
   const { data: session } = useSession()
   const pathname = usePathname()
   const [open, setOpen] = useState(false)
+  const [feedbackOpen, setFeedbackOpen] = useState(false)
   const ref = useRef<HTMLDivElement>(null)
 
   useEffect(() => setOpen(false), [pathname])
@@ -249,6 +251,7 @@ function AccountMenu({ isAdmin }: { isAdmin: boolean }) {
 
   return (
     <div ref={ref} className="relative">
+      <BugReportDialog open={feedbackOpen} onOpenChange={setFeedbackOpen} />
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
@@ -294,6 +297,30 @@ function AccountMenu({ isAdmin }: { isAdmin: boolean }) {
               {item.label}
             </Link>
           ))}
+          <div className="my-1 h-px bg-[var(--border-color)]" />
+          <button
+            type="button"
+            role="menuitem"
+            onClick={() => {
+              setOpen(false)
+              setFeedbackOpen(true)
+            }}
+            className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-sm text-[var(--text-primary)] hover:bg-[var(--bg-tertiary)]"
+          >
+            <Bug className="h-4 w-4 text-[var(--text-secondary)]" aria-hidden="true" />
+            {t('nav.feedback')}
+          </button>
+          <a
+            href="https://buymeacoffee.com/henske"
+            target="_blank"
+            rel="noopener noreferrer"
+            role="menuitem"
+            onClick={() => setOpen(false)}
+            className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-sm text-[var(--text-primary)] hover:bg-[var(--bg-tertiary)]"
+          >
+            <Coffee className="h-4 w-4 text-[var(--text-secondary)]" aria-hidden="true" />
+            {t('nav.tip')}
+          </a>
           <div className="my-1 h-px bg-[var(--border-color)]" />
           <div className="flex items-center justify-between gap-3 px-3 py-1.5 sm:hidden">
             <span className="text-sm text-[var(--text-primary)]">{t('language.label')}</span>
