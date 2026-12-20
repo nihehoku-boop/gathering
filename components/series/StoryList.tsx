@@ -13,7 +13,7 @@ export default function StoryList({ stories, messages }: { stories: StoryRow[]; 
     <ul className="divide-y divide-[var(--border-color)] overflow-hidden rounded-2xl bg-[var(--bg-secondary)]">
       {stories.map((s) => (
         <li key={s.code} className="flex gap-4 px-4 py-3 hover:bg-[var(--bg-tertiary)]">
-          <span className="w-12 shrink-0 pt-0.5 font-display text-sm font-bold tabular-nums text-[var(--text-muted)]">{s.firstDate?.slice(0, 4) ?? ''}</span>
+          <span className="w-12 shrink-0 pt-0.5 font-display text-sm font-bold tabular-nums text-[var(--text-muted)]">{s.firstDate && /^\d{4}/.test(s.firstDate) ? s.firstDate.slice(0, 4) : ''}</span>
           <span className="min-w-0 flex-1">
             <Link href={storyHref(s.code)} className="font-medium text-[var(--text-primary)] hover:underline">
               {s.title || s.originalTitle || (s.kind === 'c' ? T.coverDrawing : s.code)}

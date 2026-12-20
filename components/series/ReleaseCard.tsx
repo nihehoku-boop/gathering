@@ -135,7 +135,7 @@ function StoryItems({ stories, coverLabel }: { stories: NewStory[]; coverLabel: 
           <Link href={storyHref(s.code)} className="font-medium text-[var(--text-primary)] hover:underline">
             {s.title || s.originalTitle || (s.kind === 'c' ? coverLabel : s.code)}
           </Link>
-          {s.firstDate && <span className="ml-2 text-xs text-[var(--text-muted)]">{s.firstDate.slice(0, 4)}</span>}
+          {s.firstDate && /^\d{4}/.test(s.firstDate) && <span className="ml-2 text-xs text-[var(--text-muted)]">{s.firstDate.slice(0, 4)}</span>}
           <CreditLine credits={s.credits} />
         </li>
       ))}
