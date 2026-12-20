@@ -15,10 +15,9 @@ import { characterName } from '@/lib/inducks-shared'
 import LogoIcon from './LogoIcon'
 import Link from 'next/link'
 import Image from 'next/image'
-import { COLLECT_PAGES } from '@/lib/collect-pages'
+import SiteFooter from './landing/SiteFooter'
 import { useI18n } from '@/lib/i18n/client'
 import LanguageSwitch from './LanguageSwitch'
-import InducksCredit from './series/InducksCredit'
 
 export default function LandingPage({ data }: { data: LandingData }) {
   const router = useRouter()
@@ -92,6 +91,10 @@ export default function LandingPage({ data }: { data: LandingData }) {
             <div className="absolute inset-x-0 bottom-0 h-32 bg-gradient-to-b from-transparent to-[var(--bg-primary)]" />
           </div>
           <div className="container mx-auto flex min-h-[78vh] max-w-4xl flex-col items-center justify-center px-4 py-20 text-center sm:px-6 lg:py-28">
+            <span className="mb-6 inline-flex items-center gap-2 rounded-full border border-[var(--border-hover)] bg-[color-mix(in_srgb,var(--bg-primary)_65%,transparent)] px-3.5 py-1.5 text-xs font-semibold text-[var(--text-secondary)] backdrop-blur-sm sm:text-sm">
+              <Heart className="h-3.5 w-3.5 text-[#FF8FB8]" fill="#FF8FB8" />
+              {L.heroBadge}
+            </span>
             <h1 className="mb-6 text-[42px] font-extrabold leading-[1.02] tracking-[-0.035em] text-[var(--text-primary)] sm:text-6xl lg:text-7xl">
               {L.heroLead}
               {L.heroHighlight && (
@@ -356,90 +359,7 @@ export default function LandingPage({ data }: { data: LandingData }) {
         </div>
       </div>
 
-      {/* Who is behind it, and who owns the rights */}
-      <div className="container mx-auto max-w-3xl px-4 pb-12 text-center sm:px-6">
-        <p className="text-sm text-[var(--text-secondary)]">{L.privateNote}</p>
-        <p className="mt-1 text-sm text-[var(--text-muted)]">{L.rightsNote}</p>
-      </div>
-
-      {/* What do you collect? */}
-      <div className="relative py-10 sm:py-14 border-t border-[var(--border-color)]">
-        <div className="container mx-auto px-4 sm:px-6 lg:px-20">
-          <p className="text-center text-[var(--text-secondary)] text-sm sm:text-base mb-4 sm:mb-6">
-            {L.more}
-          </p>
-          <div className="flex flex-wrap justify-center gap-2 sm:gap-3">
-            {COLLECT_PAGES.map((page) => (
-              <Link
-                key={page.slug}
-                href={`/collect/${page.slug}`}
-                className="px-4 py-2 rounded-full text-sm font-medium bg-[var(--bg-secondary)] border border-[var(--border-color)] text-[var(--text-primary)] hover:border-[var(--accent-color)] hover:text-[var(--accent-text)] smooth-transition"
-              >
-                {page.label}
-              </Link>
-            ))}
-          </div>
-        </div>
-      </div>
-
-      {/* Footer */}
-      <footer className="relative border-t border-[var(--border-color)] bg-[var(--bg-sidebar)] py-8 sm:py-12">
-        <div className="container mx-auto px-4 sm:px-6 lg:px-20">
-          <div className="flex flex-col md:flex-row justify-between items-center gap-4 sm:gap-6">
-            <div className="flex items-center gap-2">
-              <LogoIcon width={24} height={24} className="h-5 w-5 sm:h-6 sm:w-6" />
-              <span className="text-lg sm:text-xl font-bold text-[var(--text-primary)] tracking-tighter">Colletro</span>
-            </div>
-            <div className="flex items-center gap-4 sm:gap-6 text-[var(--text-secondary)] text-xs sm:text-sm flex-wrap justify-center">
-              <Link href="/blog" className="hover:text-[var(--text-primary)] smooth-transition">
-                {L.footer.blog}
-              </Link>
-              <Link href="/about" className="hover:text-[var(--text-primary)] smooth-transition">
-                {L.footer.about}
-              </Link>
-              <Link href="/series" className="hover:text-[var(--text-primary)] smooth-transition">
-                {messages.series.nav}
-              </Link>
-              <Link href="/help" className="hover:text-[var(--text-primary)] smooth-transition">
-                {L.footer.help}
-              </Link>
-              <Link href="/impressum" className="hover:text-[var(--text-primary)] smooth-transition">
-                {L.footer.imprint}
-              </Link>
-              <Link href="/terms" className="hover:text-[var(--text-primary)] smooth-transition">
-                {L.footer.terms}
-              </Link>
-              <Link href="/privacy" className="hover:text-[var(--text-primary)] smooth-transition">
-                {L.footer.privacy}
-              </Link>
-              <Link href="/cookies" className="hover:text-[var(--text-primary)] smooth-transition">
-                {L.footer.cookies}
-              </Link>
-              <Link href="/cookies#settings" className="hover:text-[var(--text-primary)] smooth-transition">
-                {L.footer.cookieSettings}
-              </Link>
-              {session && (
-                <>
-                  <Link href="/community" className="hover:text-[var(--text-primary)] smooth-transition">
-                    {L.footer.community}
-                  </Link>
-                  <Link href="/recommended" className="hover:text-[var(--text-primary)] smooth-transition">
-                    {L.footer.readyMade}
-                  </Link>
-                </>
-              )}
-            </div>
-          </div>
-          <InducksCredit className="mt-6 text-center md:text-left" />
-          <p className="mt-2 text-center text-sm text-[var(--text-muted)] md:text-left">
-            {L.coverNote.split('Comic Vine')[0]}
-            <a href="https://comicvine.gamespot.com" target="_blank" rel="noopener noreferrer" className="underline underline-offset-2 hover:text-[var(--text-primary)]">
-              Comic Vine
-            </a>
-            {L.coverNote.split('Comic Vine')[1]}
-          </p>
-        </div>
-      </footer>
+      <SiteFooter covers={data.covers.slice(0, 16).map((c) => c.image)} L={L} seriesNav={messages.series.nav} releasesNav={messages.releases.nav} peopleNav={messages.stories.peopleNav} charactersNav={messages.stories.charactersNav} />
     </div>
   )
 }
