@@ -276,14 +276,19 @@ async function fetchPageViews(articleUrl: string): Promise<number | null> {
  * it here, and its size and lifetime. Logarithms keep one signal from
  * drowning the others.
  */
-export function popularityScore(p: { wikiViews: number | null; collectors: number; issueCount: number; firstDate: string | null; lastDate: string | null; active: boolean; kind: string }) {
+export function popularityScore(p: { code: string; wikiViews: number | null; collectors: number; issueCount: number; firstDate: string | null; lastDate: string | null; active: boolean; kind: string }) {
   const years = p.firstDate ? Math.max(1, Number((p.lastDate ?? p.firstDate).slice(0, 4)) - Number(p.firstDate.slice(0, 4)) + 1) : 1
+  const isLtb = /^[a-z]+\/LTB/.test(p.code)
+  const startedRecently = !!p.firstDate && Number(p.firstDate.slice(0, 4)) >= 2020
   return (
     3 * Math.log10(1 + (p.wikiViews ?? 0)) +
     4 * Math.log10(1 + p.collectors) +
     2 * Math.log10(1 + p.issueCount) +
     1.5 * Math.log10(1 + years) +
-    (p.active ? 1 : 0) +
+    (p.active ? 3 : 0) +
+    // What collectors buy today: the running Lustiges Taschenbuch lines and new series
+    (p.active && isLtb ? 6 : 0) +
+    (startedRecently ? 3 : 0) +
     (p.kind === 'pocket' || p.kind === 'magazine' ? 0.5 : 0)
   )
 }

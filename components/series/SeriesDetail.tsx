@@ -136,7 +136,7 @@ export default function SeriesDetail({ slug }: { slug: string }) {
             <div className="mb-2 text-sm text-[var(--text-secondary)]">{S.kindLabel[series.kind]}</div>
             <h1 className="break-words text-[32px] font-extrabold leading-[1.04] tracking-[-0.03em] text-[var(--text-primary)] sm:text-[44px]">{series.title}</h1>
             <p className="mt-2 text-[var(--text-secondary)]">
-              {[S.issues.replace('{n}', series.issueCount.toLocaleString()), span, series.publisher ? S.published.replace('{publisher}', series.publisher) : null]
+              {[(series.issueCount === 1 ? S.issuesOne : S.issues.replace('{n}', series.issueCount.toLocaleString())), span, series.publisher ? S.published.replace('{publisher}', series.publisher) : null]
                 .filter(Boolean)
                 .join(', ')}
             </p>

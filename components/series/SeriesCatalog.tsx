@@ -11,7 +11,7 @@ import InducksCredit from './InducksCredit'
 import type { SeriesSummary } from '@/app/api/series/route'
 
 type Kind = 'all' | 'pocket' | 'magazine' | 'album' | 'oneshot' | 'other'
-type Sort = 'popular' | 'title' | 'issues' | 'newest'
+type Sort = 'popular' | 'started' | 'startedOld' | 'title' | 'issues' | 'newest'
 
 const normalize = (s: string) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
 
@@ -50,6 +50,9 @@ export default function SeriesCatalog() {
     )
     return list.sort((a, b) => {
       if (sort === 'popular') return b.popularity - a.popularity || b.issueCount - a.issueCount
+      // Series without a date go last either way
+      if (sort === 'started') return (b.firstDate ?? '').localeCompare(a.firstDate ?? '')
+      if (sort === 'startedOld') return (a.firstDate ?? '9999').localeCompare(b.firstDate ?? '9999')
       if (sort === 'issues') return b.issueCount - a.issueCount
       if (sort === 'newest') return (b.lastYear ?? '').localeCompare(a.lastYear ?? '') || b.issueCount - a.issueCount
       return a.title.localeCompare(b.title, 'de')
@@ -75,7 +78,7 @@ export default function SeriesCatalog() {
           {S.runningOnly}
         </label>
         <div className="ml-auto">
-          <SortSelect<Sort> value={sort} onChange={setSort} options={(['popular', 'issues', 'newest', 'title'] as Sort[]).map((v) => ({ value: v, label: S.sort[v] }))} />
+          <SortSelect<Sort> value={sort} onChange={setSort} options={(['popular', 'started', 'startedOld', 'newest', 'issues', 'title'] as Sort[]).map((v) => ({ value: v, label: S.sort[v] }))} />
         </div>
       </div>
 
@@ -114,7 +117,7 @@ export default function SeriesCatalog() {
                     <span className="line-clamp-2 font-semibold leading-snug text-[var(--text-primary)]">{s.title}</span>
                     <span className="mt-1 block truncate text-sm text-[var(--text-secondary)]">
                       {[
-                        S.issues.replace('{n}', s.issueCount.toLocaleString()),
+                        (s.issueCount === 1 ? S.issuesOne : S.issues.replace('{n}', s.issueCount.toLocaleString())),
                         s.firstYear ? (s.active ? `${s.firstYear}–` : s.lastYear && s.lastYear !== s.firstYear ? `${s.firstYear}–${s.lastYear}` : s.firstYear) : null,
                       ]
                         .filter(Boolean)
