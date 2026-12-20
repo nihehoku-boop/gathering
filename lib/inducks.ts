@@ -193,6 +193,14 @@ export async function loadInducksData(country: string, log: (m: string) => void)
 export async function importInducks({ country = 'de', log = console.log }: { country?: string; log?: (m: string) => void } = {}): Promise<InducksImportReport> {
   const { pubData, issueData, pubCodes, today } = await loadInducksData(country, log)
   log(`Storing ${pubData.length} publications and ${issueData.length} issues`)
+  // Keep when we first saw each issue, for the weekly release notes
+  const seen = new Map<string, Date>(
+    ((await prisma.inducksIssue.findMany({ where: { publication: { country } }, select: { code: true, firstSeen: true } })) as { code: string; firstSeen: Date }[]).map(
+      (i) => [i.code, i.firstSeen]
+    )
+  )
+  const now = new Date()
+  const issueRows = issueData.map((i) => ({ ...i, firstSeen: seen.get(i.code) ?? now }))
   await prisma.$transaction(
     async (tx: Prisma.TransactionClient) => {
       await tx.inducksIssue.deleteMany({ where: { publication: { country } } })
@@ -200,8 +208,8 @@ export async function importInducks({ country = 'de', log = console.log }: { cou
       for (const p of pubData) {
         await tx.inducksPublication.upsert({ where: { code: p.code }, create: p, update: p })
       }
-      for (let i = 0; i < issueData.length; i += 2000) {
-        await tx.inducksIssue.createMany({ data: issueData.slice(i, i + 2000), skipDuplicates: true })
+      for (let i = 0; i < issueRows.length; i += 2000) {
+        await tx.inducksIssue.createMany({ data: issueRows.slice(i, i + 2000), skipDuplicates: true })
       }
     },
     { timeout: 240000, maxWait: 20000 }
