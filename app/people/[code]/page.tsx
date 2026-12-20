@@ -4,15 +4,17 @@ import { notFound } from 'next/navigation'
 import { ArrowLeft } from 'lucide-react'
 import AppShell from '@/components/AppShell'
 import StoryList from '@/components/series/StoryList'
+import StoryExplorer from '@/components/series/StoryExplorer'
+import ProfileChips from '@/components/series/ProfileChips'
 import InducksCredit from '@/components/series/InducksCredit'
 import { prisma } from '@/lib/prisma'
-import { countryName, storiesWithCredits } from '@/lib/inducks-queries'
-import { ROLE_ORDER } from '@/lib/inducks-shared'
+import { countryName } from '@/lib/inducks-queries'
+import { charactersWith, partnersOf, profile } from '@/lib/inducks-profile'
+import { ROLE_ORDER, characterHref, characterName, codeToSlug, personHref } from '@/lib/inducks-shared'
 import { getLocale } from '@/lib/i18n/server'
 import { getMessages } from '@/lib/i18n/messages'
 
 type Props = { params: Promise<{ code: string }> }
-const LIMIT = 200
 
 const load = async (raw: string) => prisma.inducksPerson.findUnique({ where: { code: decodeURIComponent(raw) } })
 
@@ -28,10 +30,15 @@ export default async function PersonPage({ params }: Props) {
   const locale = await getLocale()
   const messages = getMessages(locale)
   const T = messages.stories
+  const P = T.profile
 
-  const credits = (await prisma.inducksCredit.findMany({ where: { personCode: person.code }, select: { storyCode: true, role: true } })) as { storyCode: string; role: string }[]
-  const roleCount = ROLE_ORDER.map((role) => ({ role, n: credits.filter((c) => c.role === role).length })).filter((r) => r.n)
-  const stories = await storiesWithCredits([...new Set(credits.map((c) => c.storyCode))], LIMIT)
+  const roleRows = await prisma.inducksCredit.groupBy({ by: ['role'], where: { personCode: person.code }, _count: { _all: true } })
+  const [data, partners, characters] = await Promise.all([profile({ person: person.code }), partnersOf(person.code), charactersWith({ person: person.code })])
+  const roles = ROLE_ORDER.map((role) => ({
+    code: role,
+    n: (roleRows as { role: string; _count: { _all: number } }[]).find((r) => r.role === role)?._count._all ?? 0,
+  })).filter((r) => r.n)
+  const { from, to } = data.years
 
   return (
     <AppShell>
@@ -43,11 +50,44 @@ export default async function PersonPage({ params }: Props) {
         {person.country && <div className="mb-2 text-sm text-[var(--text-secondary)]">{countryName(person.country, locale)}</div>}
         <h1 className="break-words text-[32px] font-extrabold leading-[1.04] tracking-[-0.03em] text-[var(--text-primary)] sm:text-[44px]">{person.name}</h1>
         <p className="mt-2 text-[var(--text-secondary)]">
-          {[T.storyCount.replace('{n}', person.storyCount.toLocaleString(locale)), ...roleCount.map((r) => `${T.roles[r.role]} ${r.n.toLocaleString(locale)}`)].join(', ')}
+          {[
+            T.storyCount.replace('{n}', person.storyCount.toLocaleString(locale)),
+            from ? (from === to ? P.activeOne.replace('{year}', from) : P.active.replace('{from}', from).replace('{to}', to ?? from)) : null,
+          ]
+            .filter(Boolean)
+            .join(', ')}
         </p>
+        <div className="mt-3 flex flex-wrap gap-2">
+          {roles.map((r) => (
+            <span key={r.code} className="rounded-full bg-[var(--bg-secondary)] px-3 py-1 text-sm text-[var(--text-primary)]">
+              {T.roles[r.code]} <span className="tabular-nums text-[var(--text-muted)]">{r.n.toLocaleString(locale)}</span>
+            </span>
+          ))}
+        </div>
       </header>
-      <h2 className="mb-3 text-lg font-bold text-[var(--text-primary)]">{T.topStories}</h2>
-      <StoryList stories={stories} messages={messages} />
+
+      <div className="mb-10 grid grid-cols-1 gap-3 md:grid-cols-3">
+        <ProfileChips
+          title={P.inSeries}
+          locale={locale}
+          items={data.series.slice(0, 6).map((s) => ({ key: s.code, href: `/series/${codeToSlug(s.code)}`, label: s.title, n: s.n }))}
+        />
+        <ProfileChips title={P.partners} locale={locale} items={partners.slice(0, 6).map((p) => ({ key: p.code, href: personHref(p.code), label: p.name, n: p.n }))} />
+        <ProfileChips
+          title={P.drawnCharacters}
+          locale={locale}
+          items={characters.slice(0, 6).map((c) => ({ key: c.code, href: characterHref(c.code), label: characterName(c, locale), n: c.n }))}
+        />
+      </div>
+
+      {data.top.length > 0 && (
+        <section className="mb-10">
+          <h2 className="mb-3 text-lg font-bold text-[var(--text-primary)]">{P.mostPrinted}</h2>
+          <StoryList stories={data.top} messages={messages} />
+        </section>
+      )}
+
+      <StoryExplorer scope={{ person: person.code }} decades={data.decades} series={data.series} roles={roles} />
       <InducksCredit className="mt-8" />
     </AppShell>
   )
