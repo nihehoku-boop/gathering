@@ -243,6 +243,7 @@ export default function AboutPage() {
                     <a href="https://www.coverbrowser.com/covers/micky-maus" target="_blank" rel="noopener noreferrer" className="underline underline-offset-2 hover:text-[var(--text-primary)]">coverbrowser.com</a>{' '}
                     and the{' '}
                     <a href="https://www.egmont-shop.de/magazine/micky-maus/" target="_blank" rel="noopener noreferrer" className="underline underline-offset-2 hover:text-[var(--text-primary)]">Egmont Shop</a>.
+                    Covers of Donald Duck &amp; Co, Die tollsten Geschichten von Donald Duck, the Entenhausen-Edition and several smaller series are also shown from Comic Vine.
                     All covers are © Egmont Ehapa Media.
                   </p>
                   <p className="mt-3">
