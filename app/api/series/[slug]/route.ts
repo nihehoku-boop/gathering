@@ -1,0 +1,51 @@
+import { NextResponse } from 'next/server'
+import { getServerSession } from 'next-auth'
+import { authOptions } from '@/lib/auth-config'
+import { prisma } from '@/lib/prisma'
+import { slugToCode } from '@/lib/inducks'
+
+export const dynamic = 'force-dynamic'
+
+/** One series with all its issues, and whether the visitor already collects it */
+export async function GET(_request: Request, { params }: { params: Promise<{ slug: string }> }) {
+  const code = slugToCode((await params).slug)
+  const pub = await prisma.inducksPublication.findUnique({ where: { code }, include: { issues: { orderBy: { position: 'asc' } } } })
+  if (!pub) return NextResponse.json({ error: 'Not found' }, { status: 404 })
+
+  const list = await prisma.recommendedCollection.findUnique({
+    where: { inducksCode: code },
+    select: { id: true, coverImage: true, items: { select: { sourceUrl: true, number: true, image: true } } },
+  })
+  // Covers from our LTB lists, matched by number
+  const coverByNumber = new Map<number, string>()
+  for (const item of list?.items ?? []) if (item.number !== null && item.image) coverByNumber.set(item.number, item.image)
+
+  const session = await getServerSession(authOptions)
+  const mine = session?.user?.id && list
+    ? await prisma.collection.findFirst({ where: { userId: session.user.id, recommendedCollectionId: list.id }, select: { id: true } })
+    : null
+
+  return NextResponse.json({
+    code: pub.code,
+    title: pub.title,
+    kind: pub.kind,
+    category: pub.category,
+    publisher: pub.publisher,
+    issueCount: pub.issueCount,
+    firstDate: pub.firstDate,
+    lastDate: pub.lastDate,
+    active: pub.active,
+    listId: list?.id ?? null,
+    coverImage: list?.coverImage ?? null,
+    myCollectionId: mine?.id ?? null,
+    issues: pub.issues.map((i: { code: string; number: string; sortNumber: number | null; title: string | null; date: string | null; pages: number | null; price: string | null }) => ({
+      code: i.code,
+      number: i.number,
+      title: i.title,
+      date: i.date,
+      pages: i.pages,
+      price: i.price,
+      cover: /^\d+$/.test(i.number) && i.sortNumber !== null ? coverByNumber.get(i.sortNumber) ?? null : null,
+    })),
+  })
+}

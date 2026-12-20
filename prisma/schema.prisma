@@ -178,6 +178,7 @@ model RecommendedCollection {
   tags                   String            @default("[]") // JSON array of tags
   isPublic               Boolean           @default(false) // Whether this collection is visible to non-admin users
   sourceKey              String?           @unique // Set when an importer maintains this list, e.g. "ltb-spezial"
+  inducksCode            String?           @unique // The Inducks publication this list covers, e.g. "de/LTBSP"
   items                  RecommendedItem[]
   createdAt              DateTime          @default(now())
   updatedAt              DateTime          @updatedAt
@@ -350,4 +351,40 @@ model Notification {
 
   @@index([userId, readAt])
   @@index([userId, createdAt])
+}
+
+/// A publication (series) from the Inducks database, refreshed by the Inducks import.
+/// The data is based on information from the freely available Inducks database (inducks.org).
+model InducksPublication {
+  code       String         @id // e.g. "de/LTB"
+  country    String // e.g. "de"
+  title      String
+  category   String? // e.g. "Taschenbuch / pocket book"
+  kind       String // pocket | magazine | album | oneshot | other
+  publisher  String?
+  issueCount Int            @default(0)
+  firstDate  String? // "1967-10-01", "1968-01" or "1968"
+  lastDate   String?
+  active     Boolean        @default(false) // an issue in the last 18 months or announced
+  issues     InducksIssue[]
+  updatedAt  DateTime       @updatedAt
+
+  @@index([country, kind])
+  @@index([title])
+}
+
+model InducksIssue {
+  code            String             @id // e.g. "de/LTB 598A"
+  publicationCode String
+  publication     InducksPublication @relation(fields: [publicationCode], references: [code], onDelete: Cascade)
+  number          String // as printed: "598A", "2023-01"
+  sortNumber      Int? // leading number, for sorting and matching
+  position        Int // order within the publication
+  title           String?
+  date            String?
+  pages           Int?
+  price           String?
+
+  @@index([publicationCode, position])
+  @@index([title])
 }

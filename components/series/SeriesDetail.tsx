@@ -1,0 +1,205 @@
+'use client'
+
+import { useEffect, useMemo, useState } from 'react'
+import Link from 'next/link'
+import Image from 'next/image'
+import { useRouter } from 'next/navigation'
+import { useSession } from 'next-auth/react'
+import { ArrowLeft, Check, Plus } from 'lucide-react'
+import { useI18n } from '@/lib/i18n/client'
+import { useToast } from '@/components/Toaster'
+import { SearchField, EmptyState, btn } from '@/components/ui/controls'
+import { skipOptimization } from '@/components/catalog/CatalogCard'
+import InducksCredit from './InducksCredit'
+
+type Issue = { code: string; number: string; title: string | null; date: string | null; pages: number | null; price: string | null; cover: string | null }
+type Series = {
+  code: string
+  title: string
+  kind: 'pocket' | 'magazine' | 'album' | 'oneshot' | 'other'
+  category: string | null
+  publisher: string | null
+  issueCount: number
+  firstDate: string | null
+  lastDate: string | null
+  active: boolean
+  listId: string | null
+  coverImage: string | null
+  myCollectionId: string | null
+  issues: Issue[]
+}
+
+const normalize = (s: string) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+
+export default function SeriesDetail({ slug }: { slug: string }) {
+  const { messages, locale } = useI18n()
+  const S = messages.series
+  const router = useRouter()
+  const toast = useToast()
+  const { status } = useSession()
+  const [series, setSeries] = useState<Series | null>(null)
+  const [state, setState] = useState<'loading' | 'ready' | 'missing' | 'failed'>('loading')
+  const [adding, setAdding] = useState(false)
+  const [query, setQuery] = useState('')
+
+  useEffect(() => {
+    fetch(`/api/series/${slug}`)
+      .then(async (r) => {
+        if (r.status === 404) return setState('missing')
+        if (!r.ok) throw new Error()
+        setSeries(await r.json())
+        setState('ready')
+      })
+      .catch(() => setState('failed'))
+  }, [slug])
+
+  const today = new Date().toISOString().slice(0, 10)
+  const formatDate = (d: string | null) => {
+    if (!d) return ''
+    if (/^\d{4}-\d{2}-\d{2}$/.test(d)) return new Date(d + 'T12:00:00').toLocaleDateString(locale === 'de' ? 'de-DE' : 'en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
+    if (/^\d{4}-\d{2}$/.test(d)) return new Date(d + '-15T12:00:00').toLocaleDateString(locale === 'de' ? 'de-DE' : 'en-GB', { month: 'short', year: 'numeric' })
+    return d
+  }
+
+  const visible = useMemo(() => {
+    if (!series) return []
+    const q = normalize(query.trim())
+    return q ? series.issues.filter((i) => normalize(`${i.number} ${i.title ?? ''}`).includes(q)) : series.issues
+  }, [series, query])
+
+  const add = async () => {
+    if (!series) return
+    if (status !== 'authenticated') return router.push(`/auth/signin?callbackUrl=/series/${slug}`)
+    setAdding(true)
+    try {
+      let listId = series.listId
+      if (!listId) {
+        const res = await fetch(`/api/series/${slug}/list`, { method: 'POST' })
+        if (!res.ok) throw new Error()
+        listId = (await res.json()).listId as string
+      }
+      const res = await fetch(`/api/recommended-collections/${listId}/add-to-account`, { method: 'POST' })
+      const data = await res.json().catch(() => ({}))
+      if (!res.ok) throw new Error(data.error)
+      setSeries({ ...series, listId, myCollectionId: data.id })
+      window.dispatchEvent(new CustomEvent('collectionsUpdated'))
+      toast.success(S.addedBody.replace('{name}', data.name ?? series.title))
+    } catch (error) {
+      toast.error((error as Error)?.message || S.addFailed)
+    } finally {
+      setAdding(false)
+    }
+  }
+
+  if (state === 'loading') {
+    return (
+      <div aria-busy="true" className="animate-pulse">
+        <div className="mb-3 h-4 w-24 rounded bg-[var(--bg-secondary)]" />
+        <div className="mb-8 h-12 w-2/3 rounded bg-[var(--bg-secondary)]" />
+        {Array.from({ length: 8 }).map((_, i) => (
+          <div key={i} className="mb-2 h-12 rounded-xl bg-[var(--bg-secondary)]" />
+        ))}
+      </div>
+    )
+  }
+  if (state !== 'ready' || !series) {
+    return (
+      <EmptyState title={state === 'missing' ? S.notFound : S.loadError} actions={<Link href="/series" className={btn.ghost}>{S.back}</Link>} />
+    )
+  }
+
+  const startYear = series.firstDate?.slice(0, 4)
+  const endYear = series.lastDate?.slice(0, 4)
+  const span = startYear ? (series.active ? S.since.replace('{year}', startYear) : endYear && endYear !== startYear ? `${startYear}–${endYear}` : startYear) : null
+  const hasCovers = series.issues.some((i) => i.cover)
+
+  return (
+    <div>
+      <Link href="/series" className="mb-4 inline-flex items-center gap-1.5 text-sm text-[var(--text-secondary)] hover:text-[var(--text-primary)]">
+        <ArrowLeft className="h-4 w-4" />
+        {S.back}
+      </Link>
+
+      <header className="mb-8 flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
+        <div className="flex min-w-0 items-center gap-5">
+          {series.coverImage && (
+            <span className="relative hidden h-24 w-28 shrink-0 sm:block">
+              <Image src={series.coverImage} alt="" fill sizes="112px" className="object-contain" unoptimized={skipOptimization(series.coverImage)} />
+            </span>
+          )}
+          <div className="min-w-0">
+            <div className="mb-2 text-sm text-[var(--text-secondary)]">{S.kindLabel[series.kind]}</div>
+            <h1 className="break-words text-[32px] font-extrabold leading-[1.04] tracking-[-0.03em] text-[var(--text-primary)] sm:text-[44px]">{series.title}</h1>
+            <p className="mt-2 text-[var(--text-secondary)]">
+              {[S.issues.replace('{n}', series.issueCount.toLocaleString()), span, series.publisher ? S.published.replace('{publisher}', series.publisher) : null]
+                .filter(Boolean)
+                .join(', ')}
+            </p>
+          </div>
+        </div>
+        <div className="flex shrink-0 gap-2">
+          {series.myCollectionId ? (
+            <Link href={`/collections/${series.myCollectionId}`} className={btn.primary}>
+              <Check className="h-4 w-4" />
+              {S.open}
+            </Link>
+          ) : (
+            <button type="button" onClick={add} disabled={adding || status === 'loading'} className={btn.primary}>
+              <Plus className="h-4 w-4" />
+              {status === 'unauthenticated' ? S.signIn : adding ? S.adding : S.add}
+            </button>
+          )}
+        </div>
+      </header>
+
+      {!hasCovers && <p className="mb-5 max-w-2xl text-sm text-[var(--text-muted)]">{S.noCoversNote}</p>}
+
+      {series.issues.length > 12 && (
+        <SearchField value={query} onChange={setQuery} placeholder={`${S.columns.number}, ${S.columns.title}`} label={S.search} className="mb-4 w-full sm:w-[320px]" />
+      )}
+
+      <div className="overflow-hidden rounded-2xl bg-[var(--bg-secondary)]">
+        <table className="w-full text-left text-sm">
+          <thead className="text-[var(--text-muted)]">
+            <tr className="border-b border-[var(--border-color)]">
+              <th scope="col" className="w-[1%] whitespace-nowrap px-4 py-3 font-medium">{S.columns.number}</th>
+              <th scope="col" className="px-2 py-3 font-medium">{S.columns.title}</th>
+              <th scope="col" className="hidden whitespace-nowrap px-4 py-3 font-medium sm:table-cell">{S.columns.date}</th>
+              <th scope="col" className="hidden whitespace-nowrap px-4 py-3 text-right font-medium md:table-cell">{S.columns.pages}</th>
+              <th scope="col" className="hidden whitespace-nowrap px-4 py-3 text-right font-medium lg:table-cell">{S.columns.price}</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-[var(--border-color)]">
+            {visible.map((issue) => {
+              const upcoming = !!issue.date && issue.date.slice(0, 10) > today
+              return (
+                <tr key={issue.code} className="hover:bg-[var(--bg-tertiary)]">
+                  <td className="whitespace-nowrap px-4 py-2.5 font-display font-bold tabular-nums text-[var(--text-primary)]">{issue.number}</td>
+                  <td className="px-2 py-2.5">
+                    <span className="flex items-center gap-3">
+                      {hasCovers && (
+                        <span className="relative h-11 w-[30px] shrink-0 overflow-hidden rounded-[3px] bg-[var(--bg-tertiary)]">
+                          {issue.cover && <Image src={issue.cover} alt="" fill sizes="60px" className="object-cover" loading="lazy" unoptimized={skipOptimization(issue.cover)} />}
+                        </span>
+                      )}
+                      <span className="min-w-0">
+                        <span className={issue.title ? 'text-[var(--text-primary)]' : 'text-[var(--text-muted)]'}>{issue.title || S.untitled}</span>
+                        <span className="block text-xs text-[var(--text-muted)] sm:hidden">{formatDate(issue.date)}</span>
+                      </span>
+                      {upcoming && <span className="shrink-0 rounded-full bg-[var(--info-color)] px-2 py-0.5 text-[11px] font-bold text-white">{S.announced}</span>}
+                    </span>
+                  </td>
+                  <td className="hidden whitespace-nowrap px-4 py-2.5 text-[var(--text-secondary)] sm:table-cell">{formatDate(issue.date)}</td>
+                  <td className="hidden whitespace-nowrap px-4 py-2.5 text-right tabular-nums text-[var(--text-secondary)] md:table-cell">{issue.pages ?? ''}</td>
+                  <td className="hidden whitespace-nowrap px-4 py-2.5 text-right text-[var(--text-secondary)] lg:table-cell">{issue.price ?? ''}</td>
+                </tr>
+              )
+            })}
+          </tbody>
+        </table>
+      </div>
+
+      <InducksCredit className="mt-8" />
+    </div>
+  )
+}

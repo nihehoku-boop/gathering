@@ -10,6 +10,7 @@ import Image from 'next/image'
 import { COLLECT_PAGES } from '@/lib/collect-pages'
 import { useI18n } from '@/lib/i18n/client'
 import LanguageSwitch from './LanguageSwitch'
+import InducksCredit from './series/InducksCredit'
 
 export default function LandingPage() {
   const router = useRouter()
@@ -321,6 +322,9 @@ export default function LandingPage() {
               <Link href="/about" className="hover:text-[var(--text-primary)] smooth-transition">
                 {L.footer.about}
               </Link>
+              <Link href="/series" className="hover:text-[var(--text-primary)] smooth-transition">
+                {messages.series.nav}
+              </Link>
               <Link href="/help" className="hover:text-[var(--text-primary)] smooth-transition">
                 {L.footer.help}
               </Link>
@@ -351,6 +355,7 @@ export default function LandingPage() {
               )}
             </div>
           </div>
+          <InducksCredit className="mt-6 text-center md:text-left" />
         </div>
       </footer>
     </div>
