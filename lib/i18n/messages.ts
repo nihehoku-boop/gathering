@@ -242,7 +242,7 @@ const en = {
     ctaFree: 'Start for free',
     privateNote: 'Colletro is a free private fan project, not affiliated with Disney or Egmont Ehapa Media.',
     rightsNote: 'Disney characters and stories © Disney. Covers and German editions © Egmont Ehapa Media.',
-    heroBadge: 'Free fan project · no ads',
+    heroBadge: 'A free fan project',
     footer: {
       tagline: 'A free home for Disney comic collectors. Made by a collector, for collectors.',
       tip: 'Buy me a coffee',
@@ -509,7 +509,7 @@ const de: Messages = {
     ctaFree: 'Kostenlos starten',
     privateNote: 'Colletro ist ein kostenloses privates Fanprojekt und nicht mit Disney oder Egmont Ehapa Media verbunden.',
     rightsNote: 'Disney-Figuren und -Geschichten © Disney. Cover und deutsche Ausgaben © Egmont Ehapa Media.',
-    heroBadge: 'Kostenloses Fanprojekt · ohne Werbung',
+    heroBadge: 'Ein kostenloses Fanprojekt',
     footer: {
       tagline: 'Ein kostenloses Zuhause für Disney-Comic-Sammler. Von einem Sammler, für Sammler.',
       tip: 'Spendier mir einen Kaffee',

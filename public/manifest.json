@@ -1,11 +1,11 @@
 {
   "name": "Colletro - Your Disney comics collection",
   "short_name": "Colletro",
-  "description": "Build your trove. Catalog books, comics, movies, and cards — with tags, editions, and wishlists.",
+  "description": "Every German Disney comic in one place: tick off what you own and see what is missing.",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#1a1a1a",
-  "theme_color": "#34C759",
+  "background_color": "#1C1D22",
+  "theme_color": "#1C1D22",
   "icons": [
     {
       "src": "/favicon.png",
@@ -21,7 +21,11 @@
       "src": "/android-chrome-512x512.png",
       "sizes": "512x512",
       "type": "image/png"
+    },
+    {
+      "src": "/logo-mark.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
     }
   ]
 }
-
