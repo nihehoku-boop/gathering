@@ -10,7 +10,8 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Button } from '@/components/ui/button'
 import { Progress } from '@/components/ui/progress'
 import { Input } from '@/components/ui/input'
-import { Plus, Check, X, Upload, Grid3x3, List, Edit, ChevronDown, Image as ImageIcon, Download, Share2, Trash2, Heart, CheckSquare2, Copy, Link as LinkIcon, ArrowUpDown, MoreHorizontal, Package, ChevronLeft, ChevronRight, Search, RefreshCw } from 'lucide-react'
+import { Plus, Check, X, Upload, Grid3x3, List, Edit, ChevronDown, Image as ImageIcon, Download, Share2, Trash2, Heart, CheckSquare2, Copy, Link as LinkIcon, ArrowUpDown, MoreHorizontal, Package, ChevronLeft, ChevronRight, Search, RefreshCw, Layers } from 'lucide-react'
+import { variantCover } from '@/lib/variant-covers'
 import ItemStories from '@/components/series/ItemStories'
 import ActionMenu from './ActionMenu'
 import CollectionSyncDialog from './CollectionSyncDialog'
@@ -95,6 +96,9 @@ const itemsQuery = (key: string): string => {
 }
 
 // Helper function to get custom fields from item
+/** The cover to show: the variant the user owns when we have its picture, else the item's own */
+const shownCover = (item: Item): string | null => variantCover(getItemCustomFields(item).coverVariant) ?? item.image
+
 const getItemCustomFields = (item: Item): Record<string, any> => {
   if (!item.customFields) return {}
   try {
@@ -231,6 +235,19 @@ export default function CollectionDetail({ collectionId }: { collectionId: strin
       cancelled = true
     }
   }, [collectionId, recommendedId])
+
+  // Which items exist with several covers (from Inducks), for the small badge on the tiles
+  const [variantCounts, setVariantCounts] = useState<Record<string, number>>({})
+  useEffect(() => {
+    let cancelled = false
+    fetch(`/api/collections/${collectionId}/variants`)
+      .then((res) => (res.ok ? res.json() : {}))
+      .then((data) => !cancelled && setVariantCounts(data ?? {}))
+      .catch(() => {})
+    return () => {
+      cancelled = true
+    }
+  }, [collectionId])
 
   // Reload the list whenever the collection or sort/filter/search changes
   useEffect(() => {
@@ -1422,16 +1439,16 @@ export default function CollectionDetail({ collectionId }: { collectionId: strin
                           }`}
                           style={{ aspectRatio: coverAspect }}
                         >
-                          {item.image ? (
+                          {shownCover(item) ? (
                             <Image
-                              src={item.image}
+                              src={shownCover(item)!}
                               alt=""
                               fill
                               sizes="(max-width: 640px) 45vw, (max-width: 1200px) 22vw, 180px"
                               className="object-cover transition-[filter,opacity] duration-200"
                               style={item.isOwned ? undefined : { filter: 'grayscale(1)', opacity: 0.42 }}
                               loading="lazy"
-                              unoptimized={isUnoptimizedImage(item.image)}
+                              unoptimized={isUnoptimizedImage(shownCover(item)!)}
                             />
                           ) : (
                             <span className="absolute inset-0 flex flex-col items-center justify-center gap-1 p-3 text-center" style={item.isOwned ? undefined : { opacity: 0.55 }}>
@@ -1448,9 +1465,19 @@ export default function CollectionDetail({ collectionId }: { collectionId: strin
                           {(() => {
                             // The cover variant the user picked, e.g. "B" from "de/LTB 598B"
                             const letter = String(getItemCustomFields(item).coverVariant ?? '').match(/\d([A-Z]{1,2})$/)?.[1]
-                            return letter ? (
-                              <span className="absolute bottom-2 right-2 rounded-full bg-[var(--cv-accent)] px-2 py-0.5 text-[11px] font-bold text-[var(--cv-accent-ink)]" title={`Cover ${letter}`}>
-                                {letter}
+                            const count = variantCounts[item.id]
+                            if (letter)
+                              return (
+                                <span className="absolute bottom-2 right-2 inline-flex items-center gap-1 rounded-full bg-[var(--cv-accent)] px-2 py-0.5 text-[11px] font-bold text-[var(--cv-accent-ink)]" title={`Your cover: ${letter}`}>
+                                  <Layers className="h-3 w-3" aria-hidden="true" />
+                                  {letter}
+                                </span>
+                              )
+                            return count ? (
+                              <span className="absolute bottom-2 right-2 inline-flex items-center gap-1 rounded-full bg-[color-mix(in_srgb,var(--cv-ground)_85%,transparent)] px-2 py-0.5 text-[11px] font-semibold text-[var(--cv-ink)]" title={`${count} covers`}>
+                                <Layers className="h-3 w-3" aria-hidden="true" />
+                                {count}
+                                <span className="sr-only"> covers</span>
                               </span>
                             ) : null
                           })()}
@@ -1524,16 +1551,16 @@ export default function CollectionDetail({ collectionId }: { collectionId: strin
                         </button>
                       )}
                       <span className="relative block w-8 shrink-0 overflow-hidden rounded-[3px] bg-[var(--cv-raised)]" style={{ aspectRatio: coverAspect }}>
-                        {item.image && (
+                        {shownCover(item) && (
                           <Image
-                            src={item.image}
+                            src={shownCover(item)!}
                             alt=""
                             fill
                             sizes="64px"
                             className="object-cover"
                             style={item.isOwned ? undefined : { filter: 'grayscale(1)', opacity: 0.5 }}
                             loading="lazy"
-                            unoptimized={isUnoptimizedImage(item.image)}
+                            unoptimized={isUnoptimizedImage(shownCover(item)!)}
                           />
                         )}
                       </span>
@@ -1610,15 +1637,15 @@ export default function CollectionDetail({ collectionId }: { collectionId: strin
                 </div>
                 <div className="mt-[18px] flex gap-4">
                   <div className="relative w-[120px] shrink-0 overflow-hidden rounded bg-[var(--cv-raised)]" style={{ aspectRatio: coverAspect }}>
-                    {selectedItem.image ? (
+                    {shownCover(selectedItem) ? (
                       <Image
-                        src={selectedItem.image}
+                        src={shownCover(selectedItem)!}
                         alt={`Cover of ${selectedItem.name}`}
                         fill
                         sizes="240px"
                         className="object-cover"
                         style={selectedItem.isOwned ? undefined : { filter: 'grayscale(1)', opacity: 0.42 }}
-                        unoptimized={isUnoptimizedImage(selectedItem.image)}
+                        unoptimized={isUnoptimizedImage(shownCover(selectedItem)!)}
                       />
                     ) : (
                       <span className="absolute inset-0 flex items-center justify-center text-xs text-[var(--cv-faint)]">No cover</span>
