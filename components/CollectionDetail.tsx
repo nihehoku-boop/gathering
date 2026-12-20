@@ -10,7 +10,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Button } from '@/components/ui/button'
 import { Progress } from '@/components/ui/progress'
 import { Input } from '@/components/ui/input'
-import { Plus, Check, X, Upload, Grid3x3, List, Edit, ChevronDown, Image as ImageIcon, Download, Share2, Trash2, Heart, CheckSquare2, Copy, Link as LinkIcon, ArrowUpDown, MoreHorizontal, Package, ChevronLeft, ChevronRight, Search, RefreshCw, Layers } from 'lucide-react'
+import { Plus, Check, X, Upload, Grid3x3, List, Edit, ChevronDown, Image as ImageIcon, Download, Share2, Trash2, Heart, CheckSquare2, Copy, Link as LinkIcon, ArrowUpDown, MoreHorizontal, Package, ChevronLeft, ChevronRight, Search, RefreshCw, Layers, Pin, PinOff } from 'lucide-react'
 import { variantCover } from '@/lib/variant-covers'
 import ItemStories from '@/components/series/ItemStories'
 import ActionMenu from './ActionMenu'
@@ -54,6 +54,7 @@ interface Collection {
   coverImageAspectRatio?: string | null
   tags?: string
   autoWishlist?: boolean
+  isPinned?: boolean
   items: Item[]
 }
 
@@ -1074,6 +1075,25 @@ export default function CollectionDetail({ collectionId }: { collectionId: strin
     }
   }
 
+  /** Make this the main collection, shown first in the sidebar and the overview */
+  const togglePinned = async () => {
+    if (!collection) return
+    const pinned = !collection.isPinned
+    try {
+      const res = await fetch(`/api/collections/${collection.id}/pin`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ pinned }),
+      })
+      if (!res.ok) throw new Error()
+      setCollection({ ...collection, isPinned: pinned })
+      window.dispatchEvent(new CustomEvent('collectionsUpdated'))
+      toast.success(pinned ? 'Pinned as your main collection' : 'No longer pinned')
+    } catch {
+      toast.error('Could not change the pin')
+    }
+  }
+
   const toggleShare = async () => {
     try {
       const res = await fetch(`/api/collections/${collection.id}/share`, {
@@ -1256,6 +1276,9 @@ export default function CollectionDetail({ collectionId }: { collectionId: strin
                 triggerClassName={iconBtn}
                 entries={[
                   ...(updateStatus?.hasUpdate ? [{ label: 'Get the latest version', hint: 'The ready-made list has changed', icon: RefreshCw, onClick: () => setShowSyncDialog(true) }, 'divider' as const] : []),
+                  collection.isPinned
+                    ? { label: 'Unpin', hint: 'No longer your main collection', icon: PinOff, onClick: togglePinned }
+                    : { label: 'Pin as main collection', hint: 'Always first in the sidebar and overview', icon: Pin, onClick: togglePinned },
                   { label: 'Edit details', hint: 'Name, cover, fields', icon: Edit, onClick: () => setShowEditCollection(true) },
                   { label: 'Find missing covers', icon: ImageIcon, onClick: () => setShowMissingImagesDialog(true) },
                   collection.autoWishlist

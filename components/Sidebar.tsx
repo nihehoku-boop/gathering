@@ -5,7 +5,7 @@ import { useEffect, useState, useMemo, useCallback, useRef } from 'react'
 import { useRouter, usePathname } from 'next/navigation'
 import Link from 'next/link'
 import { useSession } from 'next-auth/react'
-import { Palette, Smile, Sparkles, Award, BarChart3, Trophy, Star, Users, Library, BookOpen, ChevronRight, ChevronDown, X, Heart, Folder, FolderPlus, Trash2, Edit, GripVertical, Plus } from 'lucide-react'
+import { Palette, Smile, Sparkles, Award, BarChart3, Trophy, Star, Users, Library, BookOpen, ChevronRight, ChevronDown, X, Heart, Folder, FolderPlus, Pin, Trash2, Edit, GripVertical, Plus } from 'lucide-react'
 import LogoIcon from './LogoIcon'
 import { cn } from '@/lib/utils'
 import { Progress } from '@/components/ui/progress'
@@ -36,6 +36,7 @@ interface Collection {
   name: string
   folderId?: string | null
   ownedCount?: number
+  isPinned?: boolean
   _count?: {
     items: number
   }
@@ -421,6 +422,14 @@ export default function Sidebar() {
       noFolder.sort((a, b) => a.name.localeCompare(b.name))
     }
 
+    // The pinned main collection always comes first
+    const pinFirst = (list: Collection[]) => {
+      const at = list.findIndex((c) => c.isPinned)
+      if (at > 0) list.unshift(...list.splice(at, 1))
+    }
+    pinFirst(noFolder)
+    for (const folderId in grouped) pinFirst(grouped[folderId])
+
     return { grouped, noFolder }
   }, [collections])
 
@@ -506,7 +515,10 @@ export default function Sidebar() {
           }}
           className="flex min-w-0 flex-1 items-center justify-between gap-2 text-left"
         >
-          <span className="truncate">{collection.name}</span>
+          <span className="flex min-w-0 items-center gap-1.5">
+            {collection.isPinned && <Pin className="h-3 w-3 shrink-0 text-[var(--accent-text)]" aria-label="Pinned" />}
+            <span className="truncate">{collection.name}</span>
+          </span>
           {pct !== null && (
             <span className={cn("shrink-0 text-xs tabular-nums", isCollectionActive(collection.id) ? "font-semibold text-[var(--accent-text)]" : "text-[var(--text-muted)]")}>
               {pct}%

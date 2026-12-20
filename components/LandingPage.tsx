@@ -1,5 +1,7 @@
 'use client'
 
+import { useEffect, useState } from 'react'
+
 import { useRouter } from 'next/navigation'
 import { useSession } from 'next-auth/react'
 import { Button } from '@/components/ui/button'
@@ -33,6 +35,15 @@ export default function LandingPage({ data }: { data: LandingData }) {
     }
   }
 
+  // The menu bar floats over the cover wall and gets a background once you scroll
+  const [scrolled, setScrolled] = useState(false)
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 24)
+    onScroll()
+    window.addEventListener('scroll', onScroll, { passive: true })
+    return () => window.removeEventListener('scroll', onScroll)
+  }, [])
+
   const fmt = (n: number) => n.toLocaleString(locale === 'de' ? 'de-DE' : 'en-US')
 
   return (
@@ -41,7 +52,13 @@ export default function LandingPage({ data }: { data: LandingData }) {
       {/* Hero Section - Discord Style */}
       <div className="relative z-10">
         {/* Navigation */}
-        <nav className="sticky top-0 z-50 w-full bg-[var(--bg-primary)]/95 backdrop-blur-sm border-b border-[var(--border-color)]">
+        <nav
+          className={`fixed inset-x-0 top-0 z-50 w-full border-b smooth-transition ${
+            scrolled
+              ? 'border-[var(--border-color)] bg-[color-mix(in_srgb,var(--bg-primary)_92%,transparent)] backdrop-blur-md'
+              : 'border-transparent bg-transparent'
+          }`}
+        >
           <div className="container mx-auto px-4 sm:px-6 py-3 sm:py-4 lg:px-20 lg:py-6 flex items-center justify-between gap-3">
             <Link href="/" className="flex items-center gap-1.5 sm:gap-2 flex-shrink-0 hover:opacity-80 smooth-transition">
               <LogoIcon width={24} height={24} className="h-5 w-5 sm:h-6 sm:w-6 lg:h-8 lg:w-8" />
@@ -90,7 +107,7 @@ export default function LandingPage({ data }: { data: LandingData }) {
             <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,color-mix(in_srgb,var(--bg-primary)_70%,transparent)_0%,color-mix(in_srgb,var(--bg-primary)_35%,transparent)_45%,var(--bg-primary)_95%)]" />
             <div className="absolute inset-x-0 bottom-0 h-32 bg-gradient-to-b from-transparent to-[var(--bg-primary)]" />
           </div>
-          <div className="container mx-auto flex min-h-[78vh] max-w-4xl flex-col items-center justify-center px-4 py-20 text-center sm:px-6 lg:py-28">
+          <div className="container mx-auto flex min-h-[100svh] max-w-4xl flex-col items-center justify-center px-4 pb-20 pt-28 text-center sm:px-6">
             <span className="mb-6 inline-flex items-center gap-2 rounded-full border border-[var(--border-hover)] bg-[color-mix(in_srgb,var(--bg-primary)_65%,transparent)] px-3.5 py-1.5 text-xs font-semibold text-[var(--text-secondary)] backdrop-blur-sm sm:text-sm">
               <Heart className="h-3.5 w-3.5 text-[#FF8FB8]" fill="#FF8FB8" />
               {L.heroBadge}
