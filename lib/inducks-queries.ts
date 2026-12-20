@@ -76,3 +76,36 @@ export function countryName(code: string | null, locale: string) {
     return code
   }
 }
+
+type ItemRef = {
+  number: number | null
+  customFields: string
+  sourceItemId: string | null
+  collection: { recommendedCollectionId: string | null }
+}
+
+/** Which Inducks issue a collection item stands for */
+export async function issueForItem(item: ItemRef): Promise<{ publicationCode: string; base: string } | null> {
+  // 1. Lists made from Inducks write "de/LTB 598" into the item
+  try {
+    const fields = JSON.parse(item.customFields || '{}') as { inducks?: string }
+    const m = fields.inducks?.match(/^([a-z]+\/[A-Za-z0-9]+) (.+)$/)
+    if (m) return { publicationCode: m[1], base: m[2] }
+  } catch {
+    // not JSON: fall through
+  }
+  // 2. Our ready-made lists know their Inducks series; the volume number is the issue number
+  let listId = item.collection.recommendedCollectionId
+  let number = item.number
+  if (item.sourceItemId) {
+    const source = await prisma.recommendedItem.findUnique({ where: { id: item.sourceItemId }, select: { recommendedCollectionId: true, number: true } })
+    if (source) {
+      listId = source.recommendedCollectionId
+      number = source.number ?? number
+    }
+  }
+  if (!listId || number === null) return null
+  const list = await prisma.recommendedCollection.findUnique({ where: { id: listId }, select: { inducksCode: true } })
+  if (!list?.inducksCode) return null
+  return { publicationCode: list.inducksCode, base: String(number) }
+}

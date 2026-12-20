@@ -14,6 +14,7 @@ export type SeriesSummary = {
   publisher: string | null
   issueCount: number
   firstYear: string | null
+  firstDate: string | null
   lastYear: string | null
   active: boolean
   popularity: number
@@ -45,6 +46,7 @@ export async function GET() {
       publisher: p.publisher,
       issueCount: p.issueCount,
       firstYear: p.firstDate?.slice(0, 4) ?? null,
+      firstDate: p.firstDate,
       lastYear: p.lastDate?.slice(0, 4) ?? null,
       active: p.active,
       popularity: p.popularity,

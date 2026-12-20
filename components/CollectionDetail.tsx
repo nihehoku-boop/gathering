@@ -11,6 +11,7 @@ import { Button } from '@/components/ui/button'
 import { Progress } from '@/components/ui/progress'
 import { Input } from '@/components/ui/input'
 import { Plus, Check, X, Upload, Grid3x3, List, Edit, ChevronDown, Image as ImageIcon, Download, Share2, Trash2, Heart, CheckSquare2, Copy, Link as LinkIcon, ArrowUpDown, MoreHorizontal, Package, ChevronLeft, ChevronRight, Search, RefreshCw } from 'lucide-react'
+import ItemStories from '@/components/series/ItemStories'
 import ActionMenu from './ActionMenu'
 import CollectionSyncDialog from './CollectionSyncDialog'
 import Navbar from './Navbar'
@@ -1657,6 +1658,7 @@ export default function CollectionDetail({ collectionId }: { collectionId: strin
                     </dl>
                   )
                 })()}
+                <ItemStories itemId={selectedItem.id} />
                 <div className="mt-[18px] flex flex-wrap gap-2.5">
                   {selectedItem.isOwned ? (
                     <>
