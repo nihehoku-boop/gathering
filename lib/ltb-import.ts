@@ -1,6 +1,6 @@
 import { v2 as cloudinary } from 'cloudinary'
 import { prisma } from '@/lib/prisma'
-import { fetchLtbIssues, fetchLtbReleaseDate, LTB_ORIGIN, type LtbIssue } from '@/lib/ltb-source'
+import { fetchLtbIssues, fetchLtbReleaseDate, fetchLtbSeriesLogo, LTB_ORIGIN, type LtbIssue } from '@/lib/ltb-source'
 import { propagateRecommendedCollection } from '@/lib/recommended-sync'
 
 /**
@@ -249,8 +249,12 @@ export async function importLtbList(config: LtbListConfig, options: ImportOption
   }
 
   if (!collection) {
+    // The series logo when the publisher has one, else the newest cover
+    const logo = config.paths.length === 1 ? await fetchLtbSeriesLogo(config.paths[0]) : null
     const teaser = gathered[gathered.length - 1]
-    const cover = teaser.cover ? await storeCover(teaser.cover, `${config.key}__list`) : null
+    const cover =
+      (logo && (await storeCover(logo, `${config.key}__logo`))) ||
+      (teaser.cover ? await storeCover(teaser.cover, `${config.key}__list`) : null)
     collection = await prisma.recommendedCollection.create({
       data: {
         name: config.name,

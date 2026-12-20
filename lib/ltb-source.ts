@@ -160,3 +160,16 @@ export async function fetchLtbReleaseDate(issueUrl: string): Promise<string | nu
     return null
   }
 }
+
+/** The series logo shown on its listing page ("Logo des LTB Spezial"), if any */
+export async function fetchLtbSeriesLogo(seriesPath: string): Promise<string | null> {
+  try {
+    const html = await fetchHtml(`${LTB_ORIGIN}${seriesPath}`)
+    for (const m of html.matchAll(/<img[^>]*src="([^"]+)"[^>]*alt="([^"]*)"/g)) {
+      if (/\blogo\b/i.test(m[2]) && !/newsletter|NL_/i.test(m[1])) return absolute(m[1])
+    }
+    return null
+  } catch {
+    return null
+  }
+}
