@@ -142,12 +142,12 @@ function ensureCloudinary() {
  * id is derived from the source, so running the import twice reuses the
  * first upload.
  */
-export async function storeCover(sourceUrl: string, publicId: string): Promise<string | null> {
+export async function storeCover(sourceUrl: string, publicId: string, folder = 'gathering/ltb'): Promise<string | null> {
   if (!ensureCloudinary()) return null
   try {
     const result = await cloudinary.uploader.upload(sourceUrl, {
       public_id: publicId,
-      folder: 'gathering/ltb',
+      folder,
       overwrite: false,
       resource_type: 'image',
       transformation: [{ width: 480, crop: 'limit' }],

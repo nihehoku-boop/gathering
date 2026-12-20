@@ -11,6 +11,7 @@ import { useToast } from '@/components/Toaster'
 import { SearchField, EmptyState, btn } from '@/components/ui/controls'
 import { skipOptimization } from '@/components/catalog/CatalogCard'
 import InducksCredit from './InducksCredit'
+import { RIGHTS_HOLDER, type CoverCredit } from '@/lib/cover-credits'
 import IssueContents from './IssueContents'
 
 type Variant = { code: string; number: string; variant: string | null; title: string | null; date: string | null; pages: number | null; price: string | null; comment: string | null; printRun: string | null }
@@ -27,6 +28,7 @@ type Series = {
   active: boolean
   listId: string | null
   coverImage: string | null
+  coverCredit: CoverCredit | null
   myCollectionId: string | null
   issues: Issue[]
 }
@@ -257,7 +259,21 @@ export default function SeriesDetail({ slug }: { slug: string }) {
         </table>
       </div>
 
-      <InducksCredit className="mt-8" />
+      {series.coverCredit && (
+        <p className="mt-8 text-sm text-[var(--text-muted)]">
+          {S.coversFrom}{' '}
+          {series.coverCredit.sources.map((src, i) => (
+            <span key={src.url}>
+              {i > 0 && ` ${S.and} `}
+              <a href={src.url} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2 hover:text-[var(--text-primary)]">
+                {src.name}
+              </a>
+            </span>
+          ))}
+          . © {RIGHTS_HOLDER}.
+        </p>
+      )}
+      <InducksCredit className={series.coverCredit ? 'mt-2' : 'mt-8'} />
     </div>
   )
 }

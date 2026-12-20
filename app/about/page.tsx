@@ -237,6 +237,13 @@ export default function AboutPage() {
                     by Egmont Ehapa Media. Colletro is a fan project and is not affiliated with Egmont or Disney.
                   </p>
                   <p className="mt-3">
+                    <strong className="text-[var(--text-primary)]">Micky Maus</strong> - Covers of the Micky Maus magazine come from{' '}
+                    <a href="https://www.coverbrowser.com/covers/micky-maus" target="_blank" rel="noopener noreferrer" className="underline underline-offset-2 hover:text-[var(--text-primary)]">coverbrowser.com</a>{' '}
+                    and the{' '}
+                    <a href="https://www.egmont-shop.de/magazine/micky-maus/" target="_blank" rel="noopener noreferrer" className="underline underline-offset-2 hover:text-[var(--text-primary)]">Egmont Shop</a>.
+                    All covers are © Egmont Ehapa Media.
+                  </p>
+                  <p className="mt-3">
                     <strong className="text-[var(--text-primary)]">Inducks</strong> - Series, issues and release dates of all German Disney comics come from{' '}
                     <a href="https://inducks.org" target="_blank" rel="noopener noreferrer" className="underline underline-offset-2 hover:text-[var(--text-primary)]">inducks.org</a>.
                     The data presented here is based on information from the freely available Inducks database. Data we derive from it may be reused under the{' '}
