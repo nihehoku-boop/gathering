@@ -9,6 +9,7 @@
 import { createReadStream } from 'fs'
 import { Readable } from 'stream'
 import { createInterface } from 'readline'
+import type { Prisma } from '@prisma/client'
 import { prisma } from '@/lib/prisma'
 import { splitVariant } from '@/lib/inducks-shared'
 
@@ -189,23 +190,29 @@ export async function importInducksStories({
   }
   if (dryRun) return report
   log('Writing')
-  await prisma.inducksAppearance.deleteMany({})
-  await prisma.inducksCredit.deleteMany({})
-  await prisma.inducksEntry.deleteMany({})
-  await prisma.inducksStory.deleteMany({})
-  await prisma.inducksPerson.deleteMany({})
-  await prisma.inducksCharacter.deleteMany({})
-  await insertInBatches('Stories', stories, (b) => prisma.inducksStory.createMany({ data: b, skipDuplicates: true }), log)
-  await insertInBatches(
-    'Entries',
-    keptEntries.map((e) => ({ code: e.code, issueCode: e.issueCode, storyCode: versionInfo.get(e.version)!.story, position: e.position, title: e.title })),
-    (b) => prisma.inducksEntry.createMany({ data: b, skipDuplicates: true }),
-    log
+  // One transaction: a run that stops halfway leaves last week's data in place
+  await prisma.$transaction(
+    async (tx: Prisma.TransactionClient) => {
+      await tx.inducksAppearance.deleteMany({})
+      await tx.inducksCredit.deleteMany({})
+      await tx.inducksEntry.deleteMany({})
+      await tx.inducksStory.deleteMany({})
+      await tx.inducksPerson.deleteMany({})
+      await tx.inducksCharacter.deleteMany({})
+      await insertInBatches('Stories', stories, (b) => tx.inducksStory.createMany({ data: b, skipDuplicates: true }), log)
+      await insertInBatches(
+        'Entries',
+        keptEntries.map((e) => ({ code: e.code, issueCode: e.issueCode, storyCode: versionInfo.get(e.version)!.story, position: e.position, title: e.title })),
+        (b) => tx.inducksEntry.createMany({ data: b, skipDuplicates: true }),
+        log
+      )
+      await insertInBatches('People', people, (b) => tx.inducksPerson.createMany({ data: b, skipDuplicates: true }), log)
+      await insertInBatches('Characters', characters, (b) => tx.inducksCharacter.createMany({ data: b, skipDuplicates: true }), log)
+      await insertInBatches('Credits', creditRows, (b) => tx.inducksCredit.createMany({ data: b, skipDuplicates: true }), log)
+      await insertInBatches('Appearances', appearanceRows, (b) => tx.inducksAppearance.createMany({ data: b, skipDuplicates: true }), log)
+    },
+    { timeout: 200000, maxWait: 20000 }
   )
-  await insertInBatches('People', people, (b) => prisma.inducksPerson.createMany({ data: b, skipDuplicates: true }), log)
-  await insertInBatches('Characters', characters, (b) => prisma.inducksCharacter.createMany({ data: b, skipDuplicates: true }), log)
-  await insertInBatches('Credits', creditRows, (b) => prisma.inducksCredit.createMany({ data: b, skipDuplicates: true }), log)
-  await insertInBatches('Appearances', appearanceRows, (b) => prisma.inducksAppearance.createMany({ data: b, skipDuplicates: true }), log)
 
   return report
 }
