@@ -12,6 +12,7 @@ import { createInterface } from 'readline'
 import type { Prisma } from '@prisma/client'
 import { prisma } from '@/lib/prisma'
 import { splitVariant } from '@/lib/inducks-shared'
+import { creditsFor } from '@/lib/inducks-queries'
 
 const ISV = 'https://inducks.org/inducks/isv/'
 const USER_AGENT = 'colletro-data-import (+https://www.colletro.com)'
@@ -189,6 +190,22 @@ export async function importInducksStories({
     characters: characters.length,
   }
   if (dryRun) return report
+
+  // Keep first-seen dates across runs
+  const [seenStories, seenPeople, seenCharacters] = await Promise.all([
+    prisma.inducksStory.findMany({ select: { code: true, firstSeen: true } }),
+    prisma.inducksPerson.findMany({ select: { code: true, firstSeen: true } }),
+    prisma.inducksCharacter.findMany({ select: { code: true, firstSeen: true } }),
+  ])
+  const seenMap = (list: { code: string; firstSeen: Date }[]) => new Map(list.map((x) => [x.code, x.firstSeen]))
+  const storySeen = seenMap(seenStories as { code: string; firstSeen: Date }[])
+  const personSeen = seenMap(seenPeople as { code: string; firstSeen: Date }[])
+  const characterSeen = seenMap(seenCharacters as { code: string; firstSeen: Date }[])
+  const now = new Date()
+  const storyRows = stories.map((x) => ({ ...x, firstSeen: storySeen.get(x.code) ?? now }))
+  const personRows = people.map((x) => ({ ...x, firstSeen: personSeen.get(x.code) ?? now }))
+  const characterRows = characters.map((x) => ({ ...x, firstSeen: characterSeen.get(x.code) ?? now }))
+
   log('Writing')
   // One transaction: a run that stops halfway leaves last week's data in place
   await prisma.$transaction(
@@ -199,20 +216,84 @@ export async function importInducksStories({
       await tx.inducksStory.deleteMany({})
       await tx.inducksPerson.deleteMany({})
       await tx.inducksCharacter.deleteMany({})
-      await insertInBatches('Stories', stories, (b) => tx.inducksStory.createMany({ data: b, skipDuplicates: true }), log)
+      await insertInBatches('Stories', storyRows, (b) => tx.inducksStory.createMany({ data: b, skipDuplicates: true }), log)
       await insertInBatches(
         'Entries',
         keptEntries.map((e) => ({ code: e.code, issueCode: e.issueCode, storyCode: versionInfo.get(e.version)!.story, position: e.position, title: e.title })),
         (b) => tx.inducksEntry.createMany({ data: b, skipDuplicates: true }),
         log
       )
-      await insertInBatches('People', people, (b) => tx.inducksPerson.createMany({ data: b, skipDuplicates: true }), log)
-      await insertInBatches('Characters', characters, (b) => tx.inducksCharacter.createMany({ data: b, skipDuplicates: true }), log)
+      await insertInBatches('People', personRows, (b) => tx.inducksPerson.createMany({ data: b, skipDuplicates: true }), log)
+      await insertInBatches('Characters', characterRows, (b) => tx.inducksCharacter.createMany({ data: b, skipDuplicates: true }), log)
       await insertInBatches('Credits', creditRows, (b) => tx.inducksCredit.createMany({ data: b, skipDuplicates: true }), log)
       await insertInBatches('Appearances', appearanceRows, (b) => tx.inducksAppearance.createMany({ data: b, skipDuplicates: true }), log)
     },
     { timeout: 200000, maxWait: 20000 }
   )
 
+  await recordRelease(log)
   return report
+}
+
+const LIST_CAP = 300
+
+/**
+ * Writes the week's release notes: everything first seen since the last
+ * release. The very first run only records the totals.
+ */
+export async function recordRelease(log: (m: string) => void = console.log) {
+  const prev = (await prisma.inducksRelease.findFirst({ orderBy: { createdAt: 'desc' }, select: { createdAt: true } })) as { createdAt: Date } | null
+  const [issueCount, storyCount, peopleCount, characterCount] = await Promise.all([
+    prisma.inducksIssue.count(),
+    prisma.inducksStory.count(),
+    prisma.inducksPerson.count(),
+    prisma.inducksCharacter.count(),
+  ])
+  const totals = { issueCount, storyCount, peopleCount, characterCount }
+
+  if (!prev) {
+    await prisma.inducksRelease.create({ data: { ...totals, baseline: true, newIssues: [], newStories: [], newPeople: [], newCharacters: [] } })
+    log('Release: baseline recorded')
+    return
+  }
+
+  const since = { firstSeen: { gt: prev.createdAt } }
+  const [newIssueTotal, newStoryTotal] = await Promise.all([prisma.inducksIssue.count({ where: since }), prisma.inducksStory.count({ where: since })])
+  const issues = (await prisma.inducksIssue.findMany({
+    where: since,
+    orderBy: [{ publicationCode: 'asc' }, { position: 'asc' }],
+    take: LIST_CAP,
+    select: { code: true, publicationCode: true, number: true, title: true, date: true, publication: { select: { title: true } } },
+  })) as { code: string; publicationCode: string; number: string; title: string | null; date: string | null; publication: { title: string } }[]
+  const stories = (await prisma.inducksStory.findMany({
+    where: since,
+    orderBy: [{ germanCount: 'desc' }, { firstDate: 'desc' }],
+    take: LIST_CAP,
+    select: { code: true, kind: true, title: true, originalTitle: true, firstDate: true },
+  })) as { code: string; kind: string; title: string | null; originalTitle: string | null; firstDate: string | null }[]
+  const credits = await creditsFor(stories.map((x) => x.code))
+  const people = await prisma.inducksPerson.findMany({ where: since, orderBy: { storyCount: 'desc' }, take: LIST_CAP, select: { code: true, name: true, country: true, storyCount: true } })
+  const characters = await prisma.inducksCharacter.findMany({
+    where: since,
+    orderBy: { storyCount: 'desc' },
+    take: LIST_CAP,
+    select: { code: true, name: true, nameDe: true, storyCount: true },
+  })
+
+  if (!newIssueTotal && !newStoryTotal && !people.length && !characters.length) {
+    log('Release: nothing new this week')
+    return
+  }
+  await prisma.inducksRelease.create({
+    data: {
+      ...totals,
+      newIssueTotal,
+      newStoryTotal,
+      newIssues: issues.map((i) => ({ code: i.code, publicationCode: i.publicationCode, publicationTitle: i.publication.title, number: i.number, title: i.title, date: i.date })),
+      newStories: stories.map((x) => ({ ...x, credits: credits.get(x.code) ?? [] })),
+      newPeople: people,
+      newCharacters: characters,
+    },
+  })
+  log(`Release: ${newIssueTotal} issues, ${newStoryTotal} stories, ${people.length} people, ${characters.length} characters`)
 }

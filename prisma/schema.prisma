@@ -388,6 +388,7 @@ model InducksIssue {
   variant         String? // variant letter: "A"
   comment         String? // Inducks note, e.g. "gold-coloured, limited to 1000 copies"
   printRun        String?
+  firstSeen       DateTime           @default(now()) // when our import first saw it
   sortNumber      Int? // leading number, for sorting and matching
   position        Int // order within the publication
   title           String?
@@ -402,13 +403,14 @@ model InducksIssue {
 /// Stories, cover drawings and the people and characters behind them, for
 /// everything printed in the German issues we import. From Inducks.
 model InducksStory {
-  code          String  @id // storycode, e.g. "I TL 1000-A"
+  code          String   @id // storycode, e.g. "I TL 1000-A"
   kind          String // n = story, c = cover
   title         String? // German title as printed most often
   originalTitle String?
   firstDate     String? // first publication anywhere
   pages         Int?
-  germanCount   Int     @default(0) // how often it was printed in German issues
+  germanCount   Int      @default(0) // how often it was printed in German issues
+  firstSeen     DateTime @default(now())
 
   @@index([germanCount])
   @@index([title])
@@ -426,20 +428,22 @@ model InducksEntry {
 }
 
 model InducksPerson {
-  code       String  @id // e.g. "CB" (Carl Barks)
+  code       String   @id // e.g. "CB" (Carl Barks)
   name       String
   country    String?
-  storyCount Int     @default(0) // stories in German issues
+  storyCount Int      @default(0) // stories in German issues
+  firstSeen  DateTime @default(now())
 
   @@index([storyCount])
   @@index([name])
 }
 
 model InducksCharacter {
-  code       String  @id // e.g. "DD"
+  code       String   @id // e.g. "DD"
   name       String
   nameDe     String? // "Onkel Dagobert" for US
-  storyCount Int     @default(0)
+  storyCount Int      @default(0)
+  firstSeen  DateTime @default(now())
 
   @@index([storyCount])
   @@index([name])
@@ -461,4 +465,23 @@ model InducksAppearance {
 
   @@id([storyCode, characterCode])
   @@index([characterCode])
+}
+
+/// One weekly update of the Inducks data: what was new that week
+model InducksRelease {
+  id             String   @id @default(cuid())
+  createdAt      DateTime @default(now())
+  baseline       Boolean  @default(false) // the first run: totals only, no lists
+  issueCount     Int // totals after this run
+  storyCount     Int
+  peopleCount    Int
+  characterCount Int
+  newIssues      Json // [{ code, publicationCode, publicationTitle, number, title, date }]
+  newStories     Json // [{ code, kind, title, originalTitle, credits }]
+  newPeople      Json // [{ code, name, country, storyCount }]
+  newCharacters  Json // [{ code, name, nameDe, storyCount }]
+  newIssueTotal  Int      @default(0) // the lists are capped; these are the full numbers
+  newStoryTotal  Int      @default(0)
+
+  @@index([createdAt])
 }
