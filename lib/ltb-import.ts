@@ -164,6 +164,7 @@ export interface ListReport {
   found: number
   added: number
   linkedExisting: number
+  coversFilled?: number
   propagated?: { collections: number; added: number }
 }
 
@@ -199,11 +200,11 @@ export async function importLtbList(config: LtbListConfig, options: ImportOption
     }
   }
 
-  type Existing = { id: string; number: number | null; sourceUrl: string | null }
+  type Existing = { id: string; number: number | null; sourceUrl: string | null; image: string | null }
   const existing: Existing[] = collection
     ? await prisma.recommendedItem.findMany({
         where: { recommendedCollectionId: collection.id },
-        select: { id: true, number: true, sourceUrl: true },
+        select: { id: true, number: true, sourceUrl: true, image: true },
       })
     : []
   const byUrl = new Set(existing.map((i) => i.sourceUrl).filter(Boolean))
@@ -224,8 +225,25 @@ export async function importLtbList(config: LtbListConfig, options: ImportOption
     fresh.push(issue)
   }
 
+  // Volumes we already have but without a cover: take the publisher's
+  let coversFilled = 0
+  if (!options.dryRun && collection) {
+    const coverByUrl = new Map(gathered.map((i) => [i.url, i]))
+    const twinUrl = new Map(gathered.filter((i) => i.number != null).map((i) => [i.number!, i.url]))
+    for (const item of existing.filter((i) => !i.image)) {
+      const issue = coverByUrl.get(item.sourceUrl ?? (item.number != null ? twinUrl.get(item.number) ?? '' : ''))
+      if (!issue?.cover) continue
+      const image = await storeCover(issue.cover, coverId(issue))
+      if (!image) continue
+      await prisma.recommendedItem.update({ where: { id: item.id }, data: { image } })
+      coversFilled++
+    }
+    if (coversFilled) log(`  ${config.name}: ${coversFilled} missing covers filled`)
+  }
+  report.coversFilled = coversFilled
+
   const todo = options.limit ? fresh.slice(0, options.limit) : fresh
-  if (options.dryRun || todo.length === 0) {
+  if (options.dryRun || (todo.length === 0 && !coversFilled)) {
     report.added = options.dryRun ? todo.length : 0
     return report
   }
@@ -276,7 +294,7 @@ export async function importLtbList(config: LtbListConfig, options: ImportOption
     report.added++
     log(`  + ${config.name} ${number} ${name}${image ? '' : ' (no cover)'}`)
   }
-  if (report.added === 0) return report
+  if (report.added === 0 && !coversFilled) return report
 
   await prisma.recommendedCollection.update({ where: { id: collection.id }, data: { updatedAt: new Date() } })
   const pushed = await propagateRecommendedCollection(collection.id)

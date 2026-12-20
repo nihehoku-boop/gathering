@@ -26,6 +26,7 @@ async function main() {
       String(r.found).padStart(5),
       String(r.added).padStart(5),
       String(r.linkedExisting).padStart(6),
+      r.coversFilled ? `${r.coversFilled} covers filled` : '',
       r.propagated ? `${r.propagated.added} items to ${r.propagated.collections} collections` : '',
     )
   }
