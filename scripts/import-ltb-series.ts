@@ -36,4 +36,7 @@ main()
     console.error(e)
     process.exitCode = 1
   })
-  .finally(() => prisma.$disconnect())
+  .finally(async () => {
+    await prisma.$disconnect()
+    process.exit(process.exitCode ?? 0)
+  })

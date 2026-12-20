@@ -43,7 +43,14 @@ export const LTB_LISTS: LtbListConfig[] = [
   SERIES('ltb-young-comics', 'LTB Young Comics', 'ltb-young-comics', 'Stories for younger readers, since 2022.'),
   SERIES('ltb-abenteuer', 'LTB Abenteuer', 'LTB-Abenteuer', 'Adventure volumes, since 2023.'),
   SERIES('ltb-classic-edition', 'LTB Classic Edition', 'ltb-classic-edition', 'Classic stories in their original look, 2019 to 2022.'),
-  SERIES('ltb-sondereditionen', 'LTB Sondereditionen', 'sondereditionen', 'Anniversary and special editions, usually four volumes a year.'),
+  {
+    key: 'ltb-sondereditionen',
+    name: 'LTB Sondereditionen',
+    description: 'Anniversary and special editions, usually four volumes a year.',
+    // The 2020 literature edition has its own page on the publisher's site
+    paths: ['/ausgaben/nebenreihen/sondereditionen', '/ausgaben/nebenreihen/ltb-literatur'],
+  },
+  SERIES('ltb-entenhausen-stars', 'LTB Entenhausen Stars', 'LTB-Entenhausen-Stars', 'One Entenhausen character per volume, 2023 to 2026.'),
   SERIES('ltb-weihnachten', 'LTB Weihnachten', 'weihnachten', 'The yearly Christmas volume.'),
   SERIES('ltb-ostern', 'LTB Ostern', 'ostern', 'The yearly Easter volume.'),
   SERIES('ltb-sommer', 'LTB Sommer', 'sommer', 'The yearly summer volume.'),
@@ -81,7 +88,7 @@ export const LTB_LISTS: LtbListConfig[] = [
     paths: [
       'LTB-Adventszeit', 'LTB-Balkonien', 'LTB-Disney-100', 'ltb-fahrrad', 'LTB-Fitness', 'LTB-Heavy-Metal',
       'LTB-Kleine-Helden', 'ltb-klettern', 'ltb-kochbuch', 'malbuch', 'LTB-Musical', 'ltb-raetsel',
-      'ltb-schlager', 'LTB-Schwimmen', 'wandern', 'LTB-Dagobert-Duck', 'LTB-Entenhausen-Stars', 'ltb-literatur',
+      'ltb-schlager', 'LTB-Schwimmen', 'wandern', 'LTB-Dagobert-Duck',
     ].map((slug) => `/ausgaben/nebenreihen/${slug}`),
   },
 ]
@@ -174,6 +181,11 @@ export async function importLtbList(config: LtbListConfig, options: ImportOption
   for (const path of config.paths) {
     const issues = await fetchLtbIssues({ path }, options.full ? 60 : 1)
     for (const issue of issues.reverse()) gathered.push({ ...issue, label: seriesLabel(path) })
+  }
+  if (config.renumber) {
+    // Editions without running numbers: order by the year in slug or title
+    const year = (i: LtbIssue) => Number(`${i.slug} ${i.name}`.match(/\b(19|20)\d{2}\b/)?.[0] ?? 0)
+    gathered.sort((a, b) => year(a) - year(b))
   }
   report.found = gathered.length
   if (gathered.length === 0) return report

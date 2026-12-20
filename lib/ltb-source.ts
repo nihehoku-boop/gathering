@@ -92,6 +92,7 @@ export async function fetchLtbSeries(): Promise<LtbSeries[]> {
 /** Parses one listing page into issues. */
 export function parseIssueListing(html: string, seriesPath: string): LtbIssue[] {
   const issues: LtbIssue[] = []
+  const siblings: LtbIssue[] = []
   const entry = /<a href="([^"]+)" class="cemetery-tombstone[^"]*">([\s\S]*?)<\/a>/g
   for (const m of html.matchAll(entry)) {
     const href = m[1]
@@ -101,6 +102,7 @@ export function parseIssueListing(html: string, seriesPath: string): LtbIssue[] 
     // A few series pages list volumes stored under another slug ("sonderband" shows "ltb-sonderband/…")
     const sibling = seriesPath.startsWith('/ausgaben/nebenreihen/') && /^\/ausgaben\/nebenreihen\/[^/]+$/.test(parent)
     if (!own && !sibling) continue
+    const target = own ? issues : siblings
     const rest = href.slice(href.lastIndexOf('/') + 1)
     const body = m[2]
     const slug = rest
@@ -113,9 +115,13 @@ export function parseIssueListing(html: string, seriesPath: string): LtbIssue[] 
     const slugNumber = slug.match(/\d+/)
     const number = !yearEdition && slugNumber ? Number(slugNumber[0]) : null
     const name = title ? decodeHtml(title[1].replace(/<[^>]+>/g, '')) : alt.replace(/^.*?\d+\s*[-–]\s*/, '')
-    issues.push({ number, slug, name: name || alt || slug, cover: absolute(img?.[1]), url: LTB_ORIGIN + href })
+    target.push({ number, slug, name: name || alt || slug, cover: absolute(img?.[1]), url: LTB_ORIGIN + href })
   }
-  return issues
+  // Volumes of other series show up as teasers on some pages; only fall back
+  // to them when the page has no volumes under its own slug
+  if (issues.length) return issues
+  const parents = new Set(siblings.map((i) => i.url.slice(0, i.url.lastIndexOf('/'))))
+  return parents.size === 1 ? siblings : []
 }
 
 /**
