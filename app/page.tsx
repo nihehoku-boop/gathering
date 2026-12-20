@@ -6,6 +6,7 @@ import LandingPage from '@/components/LandingPage'
 import LandingFAQSchema from '@/components/LandingFAQSchema'
 import OnboardingTour from '@/components/OnboardingTour'
 import { getBadgeEmoji } from '@/lib/badges'
+import { landingData } from '@/lib/landing-data'
 
 export default async function Home() {
   const session = await getServerSession(authOptions)
@@ -15,7 +16,7 @@ export default async function Home() {
     return (
       <>
         <LandingFAQSchema />
-        <LandingPage />
+        <LandingPage data={await landingData()} />
       </>
     )
   }
