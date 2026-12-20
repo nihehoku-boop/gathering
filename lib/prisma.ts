@@ -41,10 +41,12 @@ Current DATABASE_URL preview: ${databaseUrl?.substring(0, 50)}...
     console.log(`[Prisma] Using database URL: ${urlPreview}... (${isAccelerate ? 'Accelerate' : 'Direct'})`)
   }
 
-  // Direct Postgres allows only a few connections in total, and every serverless
-  // instance keeps its own pool open. Keep each pool small; queries queue instead.
+  // Direct Postgres allows 45 connections in total, and every serverless
+  // instance keeps its own pool open while it is warm, idle or not. One
+  // connection per instance: queries queue for a moment instead of
+  // exhausting the database (which shows up as React error #441).
   if (databaseUrl && /^postgres(ql)?:\/\//.test(databaseUrl) && !/[?&]connection_limit=/.test(databaseUrl)) {
-    const limit = process.env.DATABASE_CONNECTION_LIMIT || '3'
+    const limit = process.env.DATABASE_CONNECTION_LIMIT || '1'
     databaseUrl += `${databaseUrl.includes('?') ? '&' : '?'}connection_limit=${limit}&pool_timeout=20`
   }
 
