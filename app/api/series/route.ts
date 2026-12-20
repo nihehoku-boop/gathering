@@ -28,7 +28,7 @@ export async function GET() {
 
   const [pubs, lists] = await Promise.all([
     prisma.inducksPublication.findMany({ where: { country: 'de', issueCount: { gt: 0 } }, orderBy: { title: 'asc' } }),
-    prisma.recommendedCollection.findMany({ where: { inducksCode: { not: null } }, select: { id: true, inducksCode: true, coverImage: true } }),
+    prisma.recommendedCollection.findMany({ where: { inducksCode: { not: null } }, orderBy: { createdAt: 'desc' }, select: { id: true, inducksCode: true, coverImage: true } }),
   ])
   type ListRef = { id: string; inducksCode: string | null; coverImage: string | null }
   const listBy = new Map<string | null, ListRef>(lists.map((l: ListRef) => [l.inducksCode, l]))

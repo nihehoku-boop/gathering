@@ -178,10 +178,12 @@ model RecommendedCollection {
   tags                   String            @default("[]") // JSON array of tags
   isPublic               Boolean           @default(false) // Whether this collection is visible to non-admin users
   sourceKey              String?           @unique // Set when an importer maintains this list, e.g. "ltb-spezial"
-  inducksCode            String?           @unique // The Inducks publication this list covers, e.g. "de/LTBSP"
+  inducksCode            String? // The Inducks publication this list covers, e.g. "de/LTBSP"
   items                  RecommendedItem[]
   createdAt              DateTime          @default(now())
   updatedAt              DateTime          @updatedAt
+
+  @@index([inducksCode])
 }
 
 model RecommendedItem {
