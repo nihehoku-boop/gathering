@@ -12,17 +12,23 @@ import { ACHIEVEMENTS, getRarityColor, parseAchievements, type Achievement } fro
 
 export default function AchievementsPage() {
   const router = useRouter()
-  const { data: session } = useSession()
+  const { data: session, status } = useSession()
   const [unlockedAchievements, setUnlockedAchievements] = useState<string[]>([])
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
-    if (session?.user?.id) {
-      fetchAchievements()
-    } else {
+    // Wait until we know whether someone is signed in
+    if (status === 'loading') return
+    if (!session?.user?.id) {
       setLoading(false)
+      return
     }
-  }, [session])
+    // Unlock what was earned since the last visit, then show the list
+    fetch('/api/user/check-achievements', { method: 'POST' })
+      .catch(() => {})
+      .finally(() => fetchAchievements())
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [status, session?.user?.id])
 
   const fetchAchievements = async () => {
     try {

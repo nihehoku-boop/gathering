@@ -49,8 +49,8 @@ export default function LandingPage({ data }: { data: LandingData }) {
   return (
     <div className="min-h-screen text-[var(--text-primary)] overflow-hidden relative bg-[var(--bg-primary)]">
       {/* Halftone dot overlay – comic / trading card vibe */}
-      {/* Hero Section - Discord Style */}
-      <div className="relative z-10">
+      {/* Menu bar and hero: above every later section so the floating menu bar is never covered */}
+      <div className="relative z-40">
         {/* Navigation */}
         <nav
           className={`fixed inset-x-0 top-0 z-50 w-full border-b smooth-transition ${

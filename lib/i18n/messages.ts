@@ -32,8 +32,16 @@ const en = {
     getStarted: 'Get started',
     myCollections: 'My collections',
     newCollection: 'New collection',
+    back: 'Back',
     feedback: 'Report a bug or idea',
     tip: 'Buy me a coffee',
+  },
+  newCollection: {
+    button: 'New collection',
+    series: 'Add a series',
+    seriesHint: 'Ready with every volume and cover, new volumes arrive by themselves',
+    empty: 'Empty collection',
+    emptyHint: 'Start from scratch and add your own items',
   },
   feedback: {
     title: 'Report a bug or share an idea',
@@ -97,6 +105,7 @@ const en = {
     printRun: '{n} copies',
   },
   stories: {
+    moreOnInducks: 'More on Inducks',
     contents: 'Contents',
     showContents: 'Show contents',
     hideContents: 'Hide contents',
@@ -299,8 +308,16 @@ const de: Messages = {
     getStarted: 'Loslegen',
     myCollections: 'Meine Sammlungen',
     newCollection: 'Neue Sammlung',
+    back: 'Zurück',
     feedback: 'Fehler oder Idee melden',
     tip: 'Spendier mir einen Kaffee',
+  },
+  newCollection: {
+    button: 'Neue Sammlung',
+    series: 'Reihe hinzufügen',
+    seriesHint: 'Fertig mit allen Bänden und Covern, neue Bände kommen von selbst',
+    empty: 'Leere Sammlung',
+    emptyHint: 'Von vorn anfangen und eigene Einträge anlegen',
   },
   feedback: {
     title: 'Fehler melden oder Idee teilen',
@@ -364,6 +381,7 @@ const de: Messages = {
     printRun: 'Auflage {n}',
   },
   stories: {
+    moreOnInducks: 'Mehr bei Inducks',
     contents: 'Inhalt',
     showContents: 'Inhalt zeigen',
     hideContents: 'Inhalt ausblenden',

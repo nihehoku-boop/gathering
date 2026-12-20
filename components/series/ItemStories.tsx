@@ -3,7 +3,8 @@
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { useI18n } from '@/lib/i18n/client'
-import { storyHref } from '@/lib/inducks-shared'
+import { ExternalLink } from 'lucide-react'
+import { inducksStoryUrl, storyHref } from '@/lib/inducks-shared'
 import type { IssueContent } from '@/lib/inducks-queries'
 import CreditLine from './CreditLine'
 
@@ -153,6 +154,16 @@ export default function ItemStories({ itemId, onFieldsChange }: { itemId: string
                 {item.title || item.story.title || item.story.originalTitle || item.story.code}
               </Link>
               {item.story.pages ? <span className="ml-1.5 text-xs text-[var(--cv-muted)]">{T.pages.replace('{n}', String(item.story.pages))}</span> : null}
+              <a
+                href={inducksStoryUrl(item.story.code)}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="ml-1.5 inline-flex align-middle text-[var(--cv-muted)] hover:text-[var(--cv-ink)]"
+                title={T.moreOnInducks}
+                aria-label={`${T.moreOnInducks}: ${item.title || item.story.title || item.story.code}`}
+              >
+                <ExternalLink className="h-3 w-3" />
+              </a>
               <CreditLine credits={item.credits.filter((c) => c.role === 'w' || c.role === 'a')} />
             </li>
           ))}

@@ -5,6 +5,7 @@ import { authOptions } from '@/lib/auth-config'
 import RecommendedCollectionsList from '@/components/RecommendedCollectionsList'
 import AppShell from '@/components/AppShell'
 import { PageHeader } from '@/components/ui/page-header'
+import BackLink from '@/components/ui/BackLink'
 
 export const metadata: Metadata = {
   title: 'Ready-made lists',
@@ -17,6 +18,7 @@ export default async function RecommendedPage() {
 
   return (
     <AppShell>
+      <BackLink />
       <PageHeader
         eyebrow="Explore"
         title="Ready-made lists"

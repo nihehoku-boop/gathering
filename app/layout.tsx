@@ -9,6 +9,7 @@ import CookieConsentBanner from '@/components/CookieConsentBanner'
 import GatedAnalytics from '@/components/GatedAnalytics'
 import StructuredData from '@/components/StructuredData'
 import { getLocale } from '@/lib/i18n/server'
+import { NavTracker } from '@/components/ui/BackLink'
 
 
 // Helper to safely create URL
@@ -178,7 +179,10 @@ export default async function RootLayout({
           }}
         />
         <SentryInit />
-        <Providers locale={locale}>{children}</Providers>
+        <Providers locale={locale}>
+          <NavTracker />
+          {children}
+        </Providers>
         <ServiceWorkerRegistration />
         <CookieConsentBanner />
         <GatedAnalytics />

@@ -4,9 +4,10 @@ import { Coffee, ExternalLink } from 'lucide-react'
 import AppShell from '@/components/AppShell'
 import { PageHeader } from '@/components/ui/page-header'
 import FeedbackButton from '@/components/info/FeedbackButton'
-import { btn } from '@/components/ui/controls'
+import { btn } from '@/components/ui/button-styles'
 import { getLocale } from '@/lib/i18n/server'
 import { infoContent } from '@/lib/info-content'
+import BackLink from '@/components/ui/BackLink'
 
 export async function generateMetadata(): Promise<Metadata> {
   const A = infoContent(await getLocale()).about
@@ -17,6 +18,7 @@ export default async function AboutPage() {
   const A = infoContent(await getLocale()).about
   return (
     <AppShell>
+      <BackLink />
       <PageHeader eyebrow={A.eyebrow} title={A.title} description={A.lead} />
 
       <div className="max-w-3xl space-y-14 pb-16">

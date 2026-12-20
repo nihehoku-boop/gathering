@@ -3,6 +3,7 @@ import Link from 'next/link'
 import { Button } from '@/components/ui/button'
 import Sidebar from '@/components/Sidebar'
 import Navbar from '@/components/Navbar'
+import BackLink from '@/components/ui/BackLink'
 
 export const metadata: Metadata = {
   title: 'Terms of Service - Colletro',
@@ -16,6 +17,7 @@ export default function TermsPage() {
       <Navbar />
       <div className="min-h-screen bg-[var(--bg-primary)] lg:ml-64">
         <div className="mx-auto w-full max-w-3xl px-4 pb-16 pt-7 sm:px-8 lg:px-10">
+          <BackLink />
           <div className="mb-8">
             <h1 className="text-[34px] font-extrabold leading-[1.02] tracking-[-0.03em] text-[var(--text-primary)] sm:text-[46px] mb-2">Terms of Service</h1>
             <p className="text-[var(--text-secondary)]">Last updated: {new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })}</p>

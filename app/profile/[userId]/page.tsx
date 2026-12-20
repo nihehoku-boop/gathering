@@ -9,6 +9,7 @@ import AppShell from '@/components/AppShell'
 import { ProfileHero, ShowcaseGrid, type ShowcaseCollection } from '@/components/profile/ProfileHero'
 import { EmptyState, btn } from '@/components/ui/controls'
 import type { ProfileTheme } from '@/lib/profile-theme'
+import BackLink from '@/components/ui/BackLink'
 
 interface PublicProfile {
   id: string
@@ -81,6 +82,7 @@ export default function PublicProfilePage() {
   return (
     <AppShell>
       <div className="mx-auto max-w-5xl">
+        <BackLink />
         {state.kind === 'loading' && (
           <div className="animate-pulse overflow-hidden rounded-[26px] bg-[var(--bg-secondary)]">
             <div className="h-36 bg-[var(--bg-tertiary)] sm:h-52" />

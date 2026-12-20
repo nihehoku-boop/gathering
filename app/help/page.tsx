@@ -5,6 +5,7 @@ import { PageHeader } from '@/components/ui/page-header'
 import FeedbackButton from '@/components/info/FeedbackButton'
 import { getLocale } from '@/lib/i18n/server'
 import { infoContent } from '@/lib/info-content'
+import BackLink from '@/components/ui/BackLink'
 
 export async function generateMetadata(): Promise<Metadata> {
   const H = infoContent(await getLocale()).help
@@ -21,6 +22,7 @@ export default async function HelpPage() {
   return (
     <AppShell>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(faqSchema) }} />
+      <BackLink />
       <PageHeader eyebrow={H.eyebrow} title={H.title} description={H.lead} />
 
       <nav className="mb-10 flex flex-wrap gap-2" aria-label={H.title}>

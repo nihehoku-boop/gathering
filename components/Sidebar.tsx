@@ -5,7 +5,7 @@ import { useEffect, useState, useMemo, useCallback, useRef } from 'react'
 import { useRouter, usePathname } from 'next/navigation'
 import Link from 'next/link'
 import { useSession } from 'next-auth/react'
-import { Palette, Smile, Sparkles, Award, BarChart3, Trophy, Star, Users, Library, BookOpen, ChevronRight, ChevronDown, X, Heart, Folder, FolderPlus, Pin, Trash2, Edit, GripVertical, Plus } from 'lucide-react'
+import { Palette, Smile, Sparkles, Award, BarChart3, Trophy, Star, Users, Library, BookOpen, ChevronRight, ChevronDown, X, Heart, Folder, FolderPlus, Pin, Trash2, Edit, GripVertical } from 'lucide-react'
 import LogoIcon from './LogoIcon'
 import { cn } from '@/lib/utils'
 import { Progress } from '@/components/ui/progress'
@@ -676,24 +676,6 @@ export default function Sidebar() {
                     <ChevronRight className="h-4 w-4" />
                   )}
                 </button>
-                {session?.user?.id && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      if (pathname !== '/') {
-                        router.push('/')
-                        setTimeout(() => setShowCreateDialog(true), 100)
-                      } else {
-                        setShowCreateDialog(true)
-                      }
-                    }}
-                    className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-[var(--text-muted)] smooth-transition hover:bg-[var(--bg-primary)] hover:text-[var(--accent-text)]"
-                    title={t('nav.newCollection')}
-                    aria-label={t('nav.newCollection')}
-                  >
-                    <Plus className="h-4 w-4" />
-                  </button>
-                )}
               </div>
 
               {/* Collections List */}

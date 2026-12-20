@@ -1,13 +1,14 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
-import { ArrowLeft } from 'lucide-react'
+import { ExternalLink } from 'lucide-react'
 import AppShell from '@/components/AppShell'
+import BackLink from '@/components/ui/BackLink'
 import CreditLine from '@/components/series/CreditLine'
 import InducksCredit from '@/components/series/InducksCredit'
 import { prisma } from '@/lib/prisma'
 import { creditsFor } from '@/lib/inducks-queries'
-import { characterHref, characterName, codeToSlug, splitVariant } from '@/lib/inducks-shared'
+import { characterHref, characterName, codeToSlug, inducksStoryUrl, splitVariant } from '@/lib/inducks-shared'
 import { getLocale } from '@/lib/i18n/server'
 import { getMessages } from '@/lib/i18n/messages'
 
@@ -51,10 +52,7 @@ export default async function StoryPage({ params }: Props) {
   const heading = story.title || story.originalTitle || story.code
   return (
     <AppShell>
-      <Link href="/series" className="mb-4 inline-flex items-center gap-1.5 text-sm text-[var(--text-secondary)] hover:text-[var(--text-primary)]">
-        <ArrowLeft className="h-4 w-4" />
-        {messages.series.back}
-      </Link>
+      <BackLink fallback="/series" />
       <header className="mb-8">
         <div className="mb-2 text-sm text-[var(--text-secondary)]">{story.kind === 'c' ? T.coverDrawing : T.story}</div>
         <h1 className="break-words text-[32px] font-extrabold leading-[1.04] tracking-[-0.03em] text-[var(--text-primary)] sm:text-[44px]">{heading}</h1>
@@ -68,6 +66,10 @@ export default async function StoryPage({ params }: Props) {
             .join(', ')}
         </p>
         <CreditLine credits={credits.get(story.code) ?? []} className="!mt-3 !text-sm" />
+        <a href={inducksStoryUrl(story.code)} target="_blank" rel="noopener noreferrer" className="mt-3 inline-flex items-center gap-1.5 text-sm text-[var(--text-secondary)] underline-offset-2 hover:text-[var(--text-primary)] hover:underline">
+          {T.moreOnInducks}
+          <ExternalLink className="h-3.5 w-3.5" />
+        </a>
       </header>
 
       {characters.length > 0 && (
