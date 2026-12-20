@@ -1,16 +1,17 @@
 'use client'
 
-import { useEffect, useMemo, useState } from 'react'
+import { Fragment, useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
 import Image from 'next/image'
 import { useRouter } from 'next/navigation'
 import { useSession } from 'next-auth/react'
-import { ArrowLeft, Check, Plus } from 'lucide-react'
+import { ArrowLeft, Check, ChevronDown, Plus } from 'lucide-react'
 import { useI18n } from '@/lib/i18n/client'
 import { useToast } from '@/components/Toaster'
 import { SearchField, EmptyState, btn } from '@/components/ui/controls'
 import { skipOptimization } from '@/components/catalog/CatalogCard'
 import InducksCredit from './InducksCredit'
+import IssueContents from './IssueContents'
 
 type Variant = { code: string; number: string; variant: string | null; title: string | null; date: string | null; pages: number | null; price: string | null; comment: string | null; printRun: string | null }
 type Issue = { base: string; cover: string | null; variants: Variant[] }
@@ -35,6 +36,7 @@ const normalize = (s: string) => s.toLowerCase().normalize('NFD').replace(/[\u03
 export default function SeriesDetail({ slug }: { slug: string }) {
   const { messages, locale } = useI18n()
   const S = messages.series
+  const T = messages.stories
   const router = useRouter()
   const toast = useToast()
   const { status } = useSession()
@@ -43,6 +45,7 @@ export default function SeriesDetail({ slug }: { slug: string }) {
   const [adding, setAdding] = useState(false)
   const [query, setQuery] = useState('')
   const [picked, setPicked] = useState<Record<string, number>>({})
+  const [expanded, setExpanded] = useState<Record<string, boolean>>({})
 
   useEffect(() => {
     fetch(`/api/series/${slug}`)
@@ -175,10 +178,24 @@ export default function SeriesDetail({ slug }: { slug: string }) {
             {visible.map((issue) => {
               const shown = issue.variants[picked[issue.base] ?? 0] ?? issue.variants[0]
               const upcoming = !!shown.date && shown.date.slice(0, 10) > today
-              const details = [shown.comment, shown.printRun ? S.printRun.replace('{n}', shown.printRun) : null].filter(Boolean).join(', ')
+              // Inducks notes can be long editorial remarks; only the short ones on variants say what sets a cover apart
+              const note = issue.variants.length > 1 && shown.comment && shown.comment.length <= 140 ? shown.comment : null
+              const details = [note, shown.printRun && shown.printRun.length <= 40 ? S.printRun.replace('{n}', shown.printRun) : null].filter(Boolean).join(', ')
               return (
-                <tr key={issue.base} className="align-top hover:bg-[var(--bg-tertiary)]">
-                  <td className="whitespace-nowrap px-4 py-2.5 font-display font-bold tabular-nums text-[var(--text-primary)]">{issue.base}</td>
+                <Fragment key={issue.base}>
+                <tr className="align-top hover:bg-[var(--bg-tertiary)]">
+                  <td className="whitespace-nowrap px-4 py-2.5 font-display font-bold tabular-nums text-[var(--text-primary)]">
+                    <button
+                      type="button"
+                      onClick={() => setExpanded((prev) => ({ ...prev, [issue.base]: !prev[issue.base] }))}
+                      aria-expanded={!!expanded[issue.base]}
+                      aria-label={`${expanded[issue.base] ? T.hideContents : T.showContents}: ${issue.base}`}
+                      className="-ml-1 inline-flex items-center gap-1 rounded-md px-1 hover:bg-[var(--bg-primary)]"
+                    >
+                      <ChevronDown className={`h-3.5 w-3.5 text-[var(--text-muted)] transition-transform ${expanded[issue.base] ? 'rotate-180' : ''}`} />
+                      {issue.base}
+                    </button>
+                  </td>
                   <td className="px-2 py-2.5">
                     <span className="flex items-start gap-3">
                       {hasCovers && (
@@ -226,6 +243,14 @@ export default function SeriesDetail({ slug }: { slug: string }) {
                   <td className="hidden whitespace-nowrap px-4 py-2.5 text-right tabular-nums text-[var(--text-secondary)] md:table-cell">{shown.pages ?? ''}</td>
                   <td className="hidden whitespace-nowrap px-4 py-2.5 text-right text-[var(--text-secondary)] lg:table-cell">{shown.price ?? ''}</td>
                 </tr>
+                {expanded[issue.base] && (
+                  <tr>
+                    <td colSpan={5} className="bg-[var(--bg-primary)] px-4 py-3 sm:pl-12">
+                      <IssueContents codes={issue.variants.map((v) => v.code)} />
+                    </td>
+                  </tr>
+                )}
+                </Fragment>
               )
             })}
           </tbody>

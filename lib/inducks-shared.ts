@@ -15,3 +15,13 @@ export function splitVariant(number: string): { base: string; variant: string | 
   if (!m || (m[1].length === 4 && /^(19|20)/.test(m[1]))) return { base: number, variant: null }
   return { base: m[1], variant: m[2] }
 }
+
+/** Links to story, person and character pages; Inducks codes hold spaces and slashes */
+export const storyHref = (code: string) => `/stories/${encodeURIComponent(code)}`
+export const personHref = (code: string) => `/people/${encodeURIComponent(code)}`
+export const characterHref = (code: string) => `/characters/${encodeURIComponent(code)}`
+export type Role = 'w' | 'p' | 'a' | 'i'
+export const ROLE_ORDER: Role[] = ['w', 'p', 'a', 'i']
+
+/** Character name in the reader's language, English as fallback */
+export const characterName = (c: { name: string; nameDe?: string | null }, locale: string) => (locale === 'de' && c.nameDe ? c.nameDe : c.name)
