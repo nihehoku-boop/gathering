@@ -109,30 +109,30 @@ model Folder {
 }
 
 model Collection {
-  id                      String    @id @default(cuid())
+  id                      String               @id @default(cuid())
   name                    String
   description             String?
   category                String? // e.g., "Comics", "Books", "Cards", "Toys", etc.
   template                String? // Template type: "comic-book", "trading-card", "book", "custom", etc.
-  customFieldDefinitions  String    @default("[]") // JSON array of custom field definitions for "custom" template
+  customFieldDefinitions  String               @default("[]") // JSON array of custom field definitions for "custom" template
   folderId                String? // Folder this collection belongs to
-  folder                  Folder?   @relation(fields: [folderId], references: [id], onDelete: SetNull)
+  folder                  Folder?              @relation(fields: [folderId], references: [id], onDelete: SetNull)
   coverImage              String? // URL or path to cover image
   coverImageAspectRatio   String? // Aspect ratio for cover image (e.g., "1:1", "3:4", "9:16", "2:3")
-  coverImageFit           String?   @default("contain") // Image fit mode: "cover" (fill) or "contain" (crop to fit)
-  tags                    String    @default("[]") // JSON array of tags
+  coverImageFit           String?              @default("contain") // Image fit mode: "cover" (fill) or "contain" (crop to fit)
+  tags                    String               @default("[]") // JSON array of tags
   userId                  String
-  user                    User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user                    User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
   recommendedCollectionId String? // ID of the recommended collection this was created from
   communityCollectionId   String? // ID of the community collection this was created from
   sharedToCommunityId     String? // ID of the community collection this was shared to (if shared)
   sharedToCommunity       CommunityCollection? @relation("SharedCollections", fields: [sharedToCommunityId], references: [id], onDelete: SetNull)
   lastSyncedAt            DateTime? // When this collection was last synced with the recommended collection
-  shareToken              String?   @unique // Unique token for sharing
-  isPublic                Boolean   @default(false) // Can be shared via link
+  shareToken              String?              @unique // Unique token for sharing
+  isPublic                Boolean              @default(false) // Can be shared via link
   items                   Item[]
-  createdAt               DateTime  @default(now())
-  updatedAt               DateTime  @updatedAt
+  createdAt               DateTime             @default(now())
+  updatedAt               DateTime             @updatedAt
 
   @@index([shareToken])
   @@index([userId, folderId])
@@ -314,23 +314,23 @@ model ContentReport {
 }
 
 model BlogPost {
-  id          String   @id @default(cuid())
-  title       String
-  slug        String   @unique
-  excerpt     String? // Short description for previews
-  content     String   @db.Text // Full blog post content (markdown or HTML)
-  authorId    String
-  author      User     @relation(fields: [authorId], references: [id], onDelete: Cascade)
-  featuredImage String? // URL to featured image
-  published   Boolean  @default(false) // Draft vs published
-  publishedAt DateTime? // When it was published
-  metaTitle   String? // Custom SEO title
+  id              String    @id @default(cuid())
+  title           String
+  slug            String    @unique
+  excerpt         String? // Short description for previews
+  content         String    @db.Text // Full blog post content (markdown or HTML)
+  authorId        String
+  author          User      @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  featuredImage   String? // URL to featured image
+  published       Boolean   @default(false) // Draft vs published
+  publishedAt     DateTime? // When it was published
+  metaTitle       String? // Custom SEO title
   metaDescription String? // Custom SEO description
-  tags        String[] // Array of tags for categorization
-  category    String? // Main category (e.g., "Guides", "Updates", "Tips")
-  viewCount   Int      @default(0) // Track views for analytics
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  tags            String[] // Array of tags for categorization
+  category        String? // Main category (e.g., "Guides", "Updates", "Tips")
+  viewCount       Int       @default(0) // Track views for analytics
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
 
   @@index([slug])
   @@index([published, publishedAt])
@@ -397,4 +397,66 @@ model InducksIssue {
 
   @@index([publicationCode, position])
   @@index([title])
+}
+
+/// Stories, cover drawings and the people and characters behind them, for
+/// everything printed in the German issues we import. From Inducks.
+model InducksStory {
+  code          String  @id // storycode, e.g. "I TL 1000-A"
+  kind          String // n = story, c = cover
+  title         String? // German title as printed most often
+  originalTitle String?
+  firstDate     String? // first publication anywhere
+  pages         Int?
+  germanCount   Int     @default(0) // how often it was printed in German issues
+
+  @@index([germanCount])
+  @@index([title])
+}
+
+model InducksEntry {
+  code      String  @id // entrycode
+  issueCode String
+  storyCode String
+  position  String
+  title     String?
+
+  @@index([issueCode])
+  @@index([storyCode])
+}
+
+model InducksPerson {
+  code       String  @id // e.g. "CB" (Carl Barks)
+  name       String
+  country    String?
+  storyCount Int     @default(0) // stories in German issues
+
+  @@index([storyCount])
+  @@index([name])
+}
+
+model InducksCharacter {
+  code       String @id // e.g. "DD"
+  name       String
+  storyCount Int    @default(0)
+
+  @@index([storyCount])
+  @@index([name])
+}
+
+model InducksCredit {
+  storyCode  String
+  personCode String
+  role       String // w = writer, p = plot, a = art, i = ink
+
+  @@id([storyCode, personCode, role])
+  @@index([personCode])
+}
+
+model InducksAppearance {
+  storyCode     String
+  characterCode String
+
+  @@id([storyCode, characterCode])
+  @@index([characterCode])
 }
