@@ -28,6 +28,7 @@ import {
 import { useDebounce } from '@/hooks/useDebounce'
 import { parseTags, getTagColor } from '@/lib/tags'
 import { cn } from '@/lib/utils'
+import { useI18n } from '@/lib/i18n/client'
 import CategoryIcon from './icons/CategoryIcon'
 import CreateCollectionDialog from './CreateCollectionDialog'
 import EditCollectionDialog from './EditCollectionDialog'
@@ -589,10 +590,7 @@ export default function CollectionsList() {
                 {syncingAll ? 'Updating…' : `Update all (${outdated.length})`}
               </button>
             )}
-            <button type="button" onClick={() => setShowCreateDialog(true)} className={btn.primary}>
-              <Plus className="h-4 w-4" />
-              New collection
-            </button>
+            <NewCollectionButton onEmpty={() => setShowCreateDialog(true)} />
           </>
         }
       />
@@ -865,6 +863,66 @@ function MenuItem({ children, onClick, active, danger }: { children: React.React
       {children}
       {active && <Check className="ml-auto h-4 w-4 text-[var(--accent-text)]" />}
     </button>
+  )
+}
+
+/** "New collection" with a choice: a ready series with every volume, or an empty collection */
+function NewCollectionButton({ onEmpty }: { onEmpty: () => void }) {
+  const [open, setOpen] = useState(false)
+  const ref = useRef<HTMLDivElement>(null)
+  const { messages } = useI18n()
+  const T = messages.newCollection
+  useEffect(() => {
+    if (!open) return
+    const onPress = (e: MouseEvent | TouchEvent) => {
+      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false)
+    }
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false)
+    document.addEventListener('mousedown', onPress)
+    document.addEventListener('touchstart', onPress)
+    document.addEventListener('keydown', onKey)
+    return () => {
+      document.removeEventListener('mousedown', onPress)
+      document.removeEventListener('touchstart', onPress)
+      document.removeEventListener('keydown', onKey)
+    }
+  }, [open])
+
+  const choice = 'flex w-full items-start gap-3 rounded-xl px-3 py-2.5 text-left hover:bg-[var(--bg-tertiary)]'
+  return (
+    <div ref={ref} className="relative">
+      <button type="button" onClick={() => setOpen((v) => !v)} aria-haspopup="menu" aria-expanded={open} className={btn.primary}>
+        <Plus className="h-4 w-4" />
+        {T.button}
+        <ChevronDown className={cn('h-4 w-4 transition-transform', open && 'rotate-180')} />
+      </button>
+      {open && (
+        <div role="menu" className="absolute right-0 top-12 z-50 w-72 rounded-[20px] bg-[var(--bg-secondary)] p-2 shadow-2xl ring-1 ring-[var(--border-hover)]">
+          <Link href="/series" role="menuitem" className={choice} onClick={() => setOpen(false)}>
+            <ListChecks className="mt-0.5 h-5 w-5 shrink-0 text-[var(--accent-text)]" />
+            <span>
+              <span className="block text-sm font-semibold text-[var(--text-primary)]">{T.series}</span>
+              <span className="block text-xs text-[var(--text-muted)]">{T.seriesHint}</span>
+            </span>
+          </Link>
+          <button
+            type="button"
+            role="menuitem"
+            className={choice}
+            onClick={() => {
+              setOpen(false)
+              onEmpty()
+            }}
+          >
+            <Plus className="mt-0.5 h-5 w-5 shrink-0 text-[var(--text-secondary)]" />
+            <span>
+              <span className="block text-sm font-semibold text-[var(--text-primary)]">{T.empty}</span>
+              <span className="block text-xs text-[var(--text-muted)]">{T.emptyHint}</span>
+            </span>
+          </button>
+        </div>
+      )}
+    </div>
   )
 }
 

@@ -15,6 +15,7 @@ import { useAlert } from '@/hooks/useAlert'
 import { hexToHsl } from '@/lib/color-utils'
 import { ACCENT_COLORS, DEFAULT_ACCENT, accentHover, normalizeAccent } from '@/lib/accent'
 import { cn } from '@/lib/utils'
+import BackLink from '@/components/ui/BackLink'
 
 const SECTIONS = [
   { id: 'appearance', label: 'Appearance' },
@@ -305,6 +306,7 @@ export default function SettingsPage() {
 
   return (
     <AppShell>
+      <BackLink />
       <PageHeader title="Settings" description="How Colletro looks and behaves for you. Changes save as you make them." />
 
       <div className="grid gap-10 lg:grid-cols-[200px_minmax(0,1fr)] xl:gap-14">

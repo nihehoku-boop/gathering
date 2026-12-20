@@ -32,8 +32,16 @@ const en = {
     getStarted: 'Get started',
     myCollections: 'My collections',
     newCollection: 'New collection',
+    back: 'Back',
     feedback: 'Report a bug or idea',
     tip: 'Buy me a coffee',
+  },
+  newCollection: {
+    button: 'New collection',
+    series: 'Add a series',
+    seriesHint: 'Ready with every volume and cover, new volumes arrive by themselves',
+    empty: 'Empty collection',
+    emptyHint: 'Start from scratch and add your own items',
   },
   feedback: {
     title: 'Report a bug or share an idea',
@@ -97,6 +105,7 @@ const en = {
     printRun: '{n} copies',
   },
   stories: {
+    moreOnInducks: 'More on Inducks',
     contents: 'Contents',
     showContents: 'Show contents',
     hideContents: 'Hide contents',
@@ -242,7 +251,7 @@ const en = {
     ctaFree: 'Start for free',
     privateNote: 'Colletro is a free private fan project, not affiliated with Disney or Egmont Ehapa Media.',
     rightsNote: 'Disney characters and stories © Disney. Covers and German editions © Egmont Ehapa Media.',
-    heroBadge: 'Free fan project · no ads',
+    heroBadge: 'A free fan project',
     footer: {
       tagline: 'A free home for Disney comic collectors. Made by a collector, for collectors.',
       tip: 'Buy me a coffee',
@@ -299,8 +308,16 @@ const de: Messages = {
     getStarted: 'Loslegen',
     myCollections: 'Meine Sammlungen',
     newCollection: 'Neue Sammlung',
+    back: 'Zurück',
     feedback: 'Fehler oder Idee melden',
     tip: 'Spendier mir einen Kaffee',
+  },
+  newCollection: {
+    button: 'Neue Sammlung',
+    series: 'Reihe hinzufügen',
+    seriesHint: 'Fertig mit allen Bänden und Covern, neue Bände kommen von selbst',
+    empty: 'Leere Sammlung',
+    emptyHint: 'Von vorn anfangen und eigene Einträge anlegen',
   },
   feedback: {
     title: 'Fehler melden oder Idee teilen',
@@ -364,6 +381,7 @@ const de: Messages = {
     printRun: 'Auflage {n}',
   },
   stories: {
+    moreOnInducks: 'Mehr bei Inducks',
     contents: 'Inhalt',
     showContents: 'Inhalt zeigen',
     hideContents: 'Inhalt ausblenden',
@@ -509,7 +527,7 @@ const de: Messages = {
     ctaFree: 'Kostenlos starten',
     privateNote: 'Colletro ist ein kostenloses privates Fanprojekt und nicht mit Disney oder Egmont Ehapa Media verbunden.',
     rightsNote: 'Disney-Figuren und -Geschichten © Disney. Cover und deutsche Ausgaben © Egmont Ehapa Media.',
-    heroBadge: 'Kostenloses Fanprojekt · ohne Werbung',
+    heroBadge: 'Ein kostenloses Fanprojekt',
     footer: {
       tagline: 'Ein kostenloses Zuhause für Disney-Comic-Sammler. Von einem Sammler, für Sammler.',
       tip: 'Spendier mir einen Kaffee',

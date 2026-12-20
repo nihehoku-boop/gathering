@@ -14,6 +14,7 @@ import { ACHIEVEMENTS } from '@/lib/achievements'
 import { BASIC_BADGES } from '@/lib/badges'
 import { BACKDROPS, MAX_SHOWCASE, normalizeProfileTheme, type ProfileTheme } from '@/lib/profile-theme'
 import { cn } from '@/lib/utils'
+import BackLink from '@/components/ui/BackLink'
 
 const NAME_MAX = 50
 const BIO_MAX = 300
@@ -244,6 +245,7 @@ export default function ProfileEditorPage() {
 
   return (
     <AppShell>
+      <BackLink />
       <PageHeader
         title="Your profile"
         description="What other collectors see when they open your profile from the leaderboard or a shared list."

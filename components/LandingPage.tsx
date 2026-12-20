@@ -49,8 +49,8 @@ export default function LandingPage({ data }: { data: LandingData }) {
   return (
     <div className="min-h-screen text-[var(--text-primary)] overflow-hidden relative bg-[var(--bg-primary)]">
       {/* Halftone dot overlay – comic / trading card vibe */}
-      {/* Hero Section - Discord Style */}
-      <div className="relative z-10">
+      {/* Menu bar and hero: above every later section so the floating menu bar is never covered */}
+      <div className="relative z-40">
         {/* Navigation */}
         <nav
           className={`fixed inset-x-0 top-0 z-50 w-full border-b smooth-transition ${
@@ -108,10 +108,6 @@ export default function LandingPage({ data }: { data: LandingData }) {
             <div className="absolute inset-x-0 bottom-0 h-32 bg-gradient-to-b from-transparent to-[var(--bg-primary)]" />
           </div>
           <div className="container mx-auto flex min-h-[100svh] max-w-4xl flex-col items-center justify-center px-4 pb-20 pt-28 text-center sm:px-6">
-            <span className="mb-6 inline-flex items-center gap-2 rounded-full border border-[var(--border-hover)] bg-[color-mix(in_srgb,var(--bg-primary)_65%,transparent)] px-3.5 py-1.5 text-xs font-semibold text-[var(--text-secondary)] backdrop-blur-sm sm:text-sm">
-              <Heart className="h-3.5 w-3.5 text-[#FF8FB8]" fill="#FF8FB8" />
-              {L.heroBadge}
-            </span>
             <h1 className="mb-6 text-[42px] font-extrabold leading-[1.02] tracking-[-0.035em] text-[var(--text-primary)] sm:text-6xl lg:text-7xl">
               {L.heroLead}
               {L.heroHighlight && (
@@ -141,6 +137,7 @@ export default function LandingPage({ data }: { data: LandingData }) {
                 </Button>
               </Link>
             </div>
+            <p className="mt-6 text-sm tracking-wide text-[var(--text-muted)]">{L.heroBadge}</p>
           </div>
         </div>
       </div>

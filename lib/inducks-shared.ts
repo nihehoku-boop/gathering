@@ -2,6 +2,11 @@
 export const INDUCKS_CREDIT = 'The data presented here is based on information from the freely available Inducks database.'
 export const INDUCKS_URL = 'https://inducks.org'
 
+/** The matching page on inducks.org, for "more information" links */
+export const inducksStoryUrl = (code: string) => `${INDUCKS_URL}/story.php?c=${encodeURIComponent(code)}`
+export const inducksPersonUrl = (code: string) => `${INDUCKS_URL}/creator.php?c=${encodeURIComponent(code)}`
+export const inducksCharacterUrl = (code: string) => `${INDUCKS_URL}/character.php?c=${encodeURIComponent(code)}`
+
 /** "de/LTB" <-> "de-LTB" for URLs */
 export const codeToSlug = (code: string) => code.replace('/', '-')
 export const slugToCode = (slug: string) => slug.replace('-', '/')

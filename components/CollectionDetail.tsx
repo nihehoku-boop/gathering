@@ -5,12 +5,13 @@ import { createPortal } from 'react-dom'
 import { useRouter } from 'next/navigation'
 import Image from 'next/image'
 import { CollectionCache } from '@/lib/collection-cache'
+import { useI18n } from '@/lib/i18n/client'
 import { useToast } from '@/components/Toaster'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Progress } from '@/components/ui/progress'
 import { Input } from '@/components/ui/input'
-import { Plus, Check, X, Upload, Grid3x3, List, Edit, ChevronDown, Image as ImageIcon, Download, Share2, Trash2, Heart, CheckSquare2, Copy, Link as LinkIcon, ArrowUpDown, MoreHorizontal, Package, ChevronLeft, ChevronRight, Search, RefreshCw, Layers, Pin, PinOff } from 'lucide-react'
+import { Plus, Check, X, Upload, Grid3x3, List, Edit, ChevronDown, Image as ImageIcon, Download, Share2, Trash2, Heart, CheckSquare2, Copy, Link as LinkIcon, ArrowUpDown, MoreHorizontal, Package, ChevronLeft, ChevronRight, Search, RefreshCw, Layers, Pin, PinOff, ArrowLeft } from 'lucide-react'
 import { variantCover } from '@/lib/variant-covers'
 import ItemStories from '@/components/series/ItemStories'
 import ActionMenu from './ActionMenu'
@@ -117,6 +118,7 @@ export default function CollectionDetail({ collectionId }: { collectionId: strin
   const [autoRemoveFromWishlist, setAutoRemoveFromWishlist] = useState(true)
   const router = useRouter()
   const toast = useToast()
+  const { t } = useI18n()
   const [collection, setCollection] = useState<Collection | null>(null)
   const [items, setItems] = useState<Item[]>([])
   const [loading, setLoading] = useState(true)
@@ -1197,8 +1199,9 @@ export default function CollectionDetail({ collectionId }: { collectionId: strin
       <div className={`cv min-h-screen text-[15px] leading-normal lg:ml-64`}>
         <div className="mx-auto max-w-[1600px] px-4 pb-16 pt-7 sm:px-8 lg:px-10">
           <nav aria-label="Breadcrumb" className="text-sm text-[var(--cv-muted)]">
-            <button type="button" onClick={() => router.push('/')} className="hover:text-[var(--cv-ink)]">
-              Collections
+            <button type="button" onClick={() => router.push('/')} className="inline-flex items-center gap-1.5 hover:text-[var(--cv-ink)]">
+              <ArrowLeft className="h-4 w-4" />
+              {t('nav.yourCollections')}
             </button>
             {collection.category && <span> / {collection.category}</span>}
           </nav>

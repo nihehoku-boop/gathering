@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
-import { ArrowLeft } from 'lucide-react'
+import { ArrowLeft, ExternalLink } from 'lucide-react'
 import AppShell from '@/components/AppShell'
 import StoryList from '@/components/series/StoryList'
 import StoryExplorer from '@/components/series/StoryExplorer'
@@ -9,7 +9,7 @@ import ProfileChips from '@/components/series/ProfileChips'
 import InducksCredit from '@/components/series/InducksCredit'
 import { prisma } from '@/lib/prisma'
 import { characterPageData } from '@/lib/inducks-profile'
-import { characterHref, characterName, codeToSlug, personHref } from '@/lib/inducks-shared'
+import { characterHref, characterName, codeToSlug, personHref, inducksCharacterUrl } from '@/lib/inducks-shared'
 import { getLocale } from '@/lib/i18n/server'
 import { getMessages } from '@/lib/i18n/messages'
 
@@ -53,6 +53,10 @@ export default async function CharacterPage({ params }: Props) {
             .filter(Boolean)
             .join(', ')}
         </p>
+        <a href={inducksCharacterUrl(character.code)} target="_blank" rel="noopener noreferrer" className="mt-3 inline-flex items-center gap-1.5 text-sm text-[var(--text-secondary)] underline-offset-2 hover:text-[var(--text-primary)] hover:underline">
+          {T.moreOnInducks}
+          <ExternalLink className="h-3.5 w-3.5" />
+        </a>
       </header>
 
       <div className="mb-10 grid grid-cols-1 gap-3 md:grid-cols-3">
