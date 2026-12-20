@@ -1,5 +1,6 @@
 'use client'
 
+import { skipOptimization } from '@/lib/image-hosts'
 import type { ReactNode } from 'react'
 import Image from 'next/image'
 import CategoryIcon from '@/components/icons/CategoryIcon'
@@ -7,10 +8,7 @@ import { parseTags, getTagColor } from '@/lib/tags'
 import { cn } from '@/lib/utils'
 
 /** Hosts whose images the Next optimiser cannot fetch. */
-export function skipOptimization(src: string) {
-  const s = src.toLowerCase()
-  return s.startsWith('/ltbcover/') || s.includes('localhost') || s.includes('tcgdx') || s.includes('comicvine') || s.includes('tcgdex') || s.includes('ygoprodeck')
-}
+export { skipOptimization }
 
 export interface CatalogCardProps {
   name: string

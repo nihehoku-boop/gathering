@@ -502,3 +502,22 @@
   .cv-panel { animation: none; }
   .animate-\[bell-ring_1\.2s_ease-in-out_1\] { animation: none; }
 }
+
+/* Slowly drifting cover columns (start page, sign-in pages) */
+@keyframes cover-drift {
+  from { transform: translate3d(0, 0, 0); }
+  to { transform: translate3d(0, -50%, 0); }
+}
+@keyframes ticker {
+  from { transform: translate3d(0, 0, 0); }
+  to { transform: translate3d(-50%, 0, 0); }
+}
+.cover-drift { animation: cover-drift var(--drift-duration, 80s) linear infinite; }
+.cover-drift-reverse { animation-direction: reverse; }
+.ticker { animation: ticker 45s linear infinite; }
+.reveal { opacity: 0; transform: translateY(24px); transition: opacity 0.7s ease, transform 0.7s cubic-bezier(0.2, 0.7, 0.2, 1); }
+.reveal.is-visible { opacity: 1; transform: none; }
+@media (prefers-reduced-motion: reduce) {
+  .cover-drift, .ticker { animation: none; }
+  .reveal { opacity: 1; transform: none; transition: none; }
+}

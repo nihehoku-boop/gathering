@@ -12,6 +12,10 @@ export type LandingSeries = { slug: string; title: string; issueCount: number; c
 export type LandingName = { code: string; name: string; nameDe?: string | null; storyCount: number }
 export type LandingData = {
   covers: LandingCover[]
+  /** Ten LTB volumes in a row, for the try-it-yourself shelf */
+  shelf: { image: string; number: number }[]
+  /** Many covers for the drifting background of the sign-in pages */
+  backdrop: string[]
   series: LandingSeries[]
   people: LandingName[]
   characters: LandingName[]
@@ -21,12 +25,13 @@ export type LandingData = {
 const SERIES = ['de/LTB', 'de/MM', 'de/DDCO', 'de/TGDD', 'de/LTBE', 'de/LTBSP', 'de/EEDCB', 'de/LTBYC']
 // How many of the newest covers each series puts on the cover wall
 const WALL: [string, number][] = [
-  ['de/LTB', 5],
-  ['de/MM', 4],
-  ['de/LTBSP', 2],
-  ['de/DDCO', 2],
-  ['de/LTBE', 2],
-  ['de/TGDD', 1],
+  ['de/LTB', 14],
+  ['de/MM', 10],
+  ['de/LTBSP', 6],
+  ['de/DDCO', 6],
+  ['de/LTBE', 6],
+  ['de/TGDD', 4],
+  ['de/EEDCB', 4],
 ]
 const PEOPLE = ['CB', 'DR', 'RSc', 'GCa', 'FG']
 const CHARACTERS = ['DD', 'US', 'MM', 'HDL', 'GO', 'GY']
@@ -72,6 +77,17 @@ async function load(): Promise<LandingData> {
     })) as { image: string; name: string }[]
     for (const item of items) covers.push({ image: item.image, title: item.name, href: `/series/${codeToSlug(code)}` })
   }
+  // Ten LTB volumes in a row, oldest first
+  const ltb = listFor.get('de/LTB')
+  const shelf = ltb
+    ? ((await prisma.recommendedItem.findMany({
+        where: { recommendedCollectionId: ltb.id, image: { not: null }, number: { not: null } },
+        orderBy: { number: 'desc' },
+        skip: 10,
+        take: 10,
+        select: { image: true, number: true },
+      })) as { image: string; number: number }[]).reverse()
+    : []
   // Mix the series so neighbours differ
   covers.sort((a, b) => hash(a.image) - hash(b.image))
 
@@ -86,6 +102,8 @@ async function load(): Promise<LandingData> {
 
   return {
     covers,
+    shelf,
+    backdrop: covers.map((c) => c.image),
     series,
     people: people.sort(order(PEOPLE)),
     characters: characters.sort(order(CHARACTERS)),
@@ -99,4 +117,4 @@ function hash(s: string) {
   return h
 }
 
-export const landingData = unstable_cache(load, ['landing-data-v2'], { revalidate: 86400, tags: ['inducks'] })
+export const landingData = unstable_cache(load, ['landing-data-v3'], { revalidate: 86400, tags: ['inducks'] })

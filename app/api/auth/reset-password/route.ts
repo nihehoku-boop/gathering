@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { emailWhere } from '@/lib/user-email'
 import { prisma } from '@/lib/prisma'
 import bcrypt from 'bcryptjs'
 import { withRateLimit } from '@/lib/rate-limit-middleware'
@@ -25,8 +26,8 @@ async function resetPasswordHandler(request: NextRequest) {
     }
 
     // Find user
-    const user = await prisma.user.findUnique({
-      where: { email },
+    const user = await prisma.user.findFirst({
+      where: emailWhere(email),
     })
 
     if (!user) {
@@ -79,14 +80,8 @@ async function resetPasswordHandler(request: NextRequest) {
     })
 
     // Delete used token
-    await prisma.verificationToken.delete({
-      where: {
-        identifier_token: {
-          identifier: `password-reset:${user.id}`,
-          token,
-        },
-      },
-    })
+    // Every reset link of this account is spent now, not only the one used
+    await prisma.verificationToken.deleteMany({ where: { identifier: `password-reset:${user.id}` } })
 
     return NextResponse.json({
       message: 'Password has been reset successfully',

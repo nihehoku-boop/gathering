@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { emailWhere } from '@/lib/user-email'
 import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth-config'
 import { prisma } from '@/lib/prisma'
@@ -25,8 +26,8 @@ async function sendVerificationEmailHandler(request: NextRequest) {
       })
     } else if (emailFromBody) {
       // Unauthenticated user - use email from body (for sign-in page)
-      user = await prisma.user.findUnique({
-        where: { email: emailFromBody },
+      user = await prisma.user.findFirst({
+        where: emailWhere(emailFromBody),
         select: { id: true, email: true, name: true, emailVerified: true },
       })
     } else {

@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { emailWhere, normalizeEmail } from '@/lib/user-email'
 import { prisma } from '@/lib/prisma'
 import bcrypt from 'bcryptjs'
 import crypto from 'crypto'
@@ -61,8 +62,8 @@ async function registerHandler(request: NextRequest) {
     }
 
     // Check if user already exists
-    const existingUser = await prisma.user.findUnique({
-      where: { email },
+    const existingUser = await prisma.user.findFirst({
+      where: emailWhere(email),
     })
 
     if (existingUser) {
@@ -78,7 +79,7 @@ async function registerHandler(request: NextRequest) {
     // Create user
     const user = await prisma.user.create({
       data: {
-        email,
+        email: normalizeEmail(email),
         password: hashedPassword,
         name: trimmedName,
       },

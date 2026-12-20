@@ -79,7 +79,7 @@ export default function SignUpPage() {
   }
 
   return (
-    <div className="min-h-screen flex flex-col items-center justify-center gap-7 bg-[var(--bg-primary)] px-4 py-10">
+    <div className="relative z-10 min-h-screen flex flex-col items-center justify-center gap-7 px-4 py-10">
       <Link href="/" className="flex items-center gap-2.5 text-[var(--text-primary)]" aria-label="Colletro home">
           <LogoIcon width={36} height={36} />
           <span className="text-xl font-extrabold tracking-[-0.02em]">Colletro</span>
