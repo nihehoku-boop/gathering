@@ -7,6 +7,7 @@ import { signOut, useSession } from 'next-auth/react'
 import { BadgeCheck, ChevronDown, HelpCircle, Library, LogOut, PanelLeft, Pencil, Search, Settings, Shield, UserRound, X } from 'lucide-react'
 import LogoIcon from './LogoIcon'
 import EmailVerificationBanner from './EmailVerificationBanner'
+import NotificationBell from './NotificationBell'
 import { useMobileMenu } from '@/contexts/MobileMenuContext'
 import { getBadgeEmoji } from '@/lib/badges'
 import { btn } from '@/components/ui/controls'
@@ -365,6 +366,7 @@ export default function Navbar() {
               >
                 {mobileSearch ? <X className="h-5 w-5" /> : <Search className="h-5 w-5" />}
               </button>
+              <NotificationBell />
               <AccountMenu isAdmin={isAdmin} />
             </div>
           ) : (

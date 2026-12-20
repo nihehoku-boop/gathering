@@ -1,5 +1,7 @@
 import { prisma } from '@/lib/prisma'
 import { invalidateCollectionCaches } from '@/lib/server-cache'
+import { sendNewVolumesEmail } from '@/lib/email'
+import { logger } from '@/lib/logger'
 
 /**
  * Keeps user collections that were created from a ready-made list in step
@@ -39,6 +41,8 @@ type UserItem = {
 
 export interface SyncResult {
   added: number
+  /** The volumes that were added, in list order */
+  addedItems: Array<{ name: string; number: number | null; image: string | null }>
   linked: number
   updated: number
 }
@@ -114,7 +118,7 @@ export async function syncCollectionItems(
     }),
   ])
 
-  const result: SyncResult = { added: 0, linked: 0, updated: 0 }
+  const result: SyncResult = { added: 0, addedItems: [], linked: 0, updated: 0 }
   const toCreate: SourceItem[] = []
   const updates: Array<{ id: string; data: { sourceItemId?: string; image?: string; customFields?: string } }> = []
 
@@ -157,6 +161,7 @@ export async function syncCollectionItems(
       })),
     })
     result.added = toCreate.length
+    result.addedItems = toCreate.map((s) => ({ name: s.name, number: s.number, image: s.image }))
   }
 
   // Small batches keep the connection pool calm on big lists
@@ -174,7 +179,14 @@ export async function syncCollectionItems(
 export async function propagateRecommendedCollection(recommendedCollectionId: string) {
   const collections = await prisma.collection.findMany({
     where: { recommendedCollectionId },
-    select: { id: true, userId: true, lastSyncedAt: true, createdAt: true },
+    select: {
+      id: true,
+      name: true,
+      userId: true,
+      lastSyncedAt: true,
+      createdAt: true,
+      user: { select: { name: true, email: true, emailVerified: true, notifyNewVolumes: true, emailNewVolumes: true } },
+    },
   })
   const totals = { collections: collections.length, added: 0, linked: 0, updated: 0 }
   for (const c of collections) {
@@ -186,6 +198,53 @@ export async function propagateRecommendedCollection(recommendedCollectionId: st
       await prisma.collection.update({ where: { id: c.id }, data: { lastSyncedAt: new Date() } })
       invalidateCollectionCaches(c.id, c.userId)
     }
+    if (r.added) await notifyNewVolumes(c, r.addedItems)
   }
   return totals
+}
+
+const label = (v: { name: string; number: number | null }) => (v.number != null ? `${v.name} (${v.number})` : v.name)
+
+/** Bell entry and, if the user wants it, an email about volumes a sync added */
+async function notifyNewVolumes(
+  collection: {
+    id: string
+    name: string
+    userId: string
+    user: { name: string | null; email: string; emailVerified: Date | null; notifyNewVolumes: boolean; emailNewVolumes: boolean }
+  },
+  volumes: SyncResult['addedItems'],
+) {
+  const link = `/collections/${collection.id}`
+  const total = volumes.length
+  try {
+    if (collection.user.notifyNewVolumes) {
+      const newest = volumes[volumes.length - 1]
+      await prisma.notification.create({
+        data: {
+          userId: collection.userId,
+          type: 'new-volumes',
+          collectionId: collection.id,
+          link,
+          image: newest.image,
+          title: total === 1 ? `New in ${collection.name}` : `${total} new volumes in ${collection.name}`,
+          body: volumes.slice(-3).reverse().map(label).join(', ') + (total > 3 ? ` and ${total - 3} more` : ''),
+        },
+      })
+    }
+    // Only to confirmed addresses
+    if (collection.user.emailNewVolumes && collection.user.emailVerified) {
+      const appUrl = (process.env.NEXTAUTH_URL || 'https://www.colletro.com').replace(/\/$/, '')
+      await sendNewVolumesEmail(collection.user.email, {
+        userName: collection.user.name,
+        collectionName: collection.name,
+        collectionUrl: appUrl + link,
+        volumes: volumes.slice(-10).reverse().map(label),
+        total,
+      })
+    }
+  } catch (error) {
+    // A failed notification must not undo or block the sync
+    logger.error('[sync] notification failed', error)
+  }
 }

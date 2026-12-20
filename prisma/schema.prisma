@@ -57,6 +57,9 @@ model User {
   spotlightCollectionId    String? // ID of collection to feature prominently on home page (null = disabled, off by default)
   enableGoldenAccents      Boolean                   @default(true) // Enable gold accents for completed collections
   autoRemoveFromWishlist   Boolean                   @default(true) // Automatically remove items from wishlist when marked as owned
+  notifyNewVolumes         Boolean                   @default(true) // Bell notification when a ready-made list adds volumes to the user's collection
+  emailNewVolumes          Boolean                   @default(false) // Also send an email for those
+  notifications            Notification[]
   accounts                 Account[]
   sessions                 Session[]
   collections              Collection[]
@@ -330,4 +333,21 @@ model BlogPost {
   @@index([published, publishedAt])
   @@index([category])
   @@index([authorId])
+}
+
+model Notification {
+  id           String    @id @default(cuid())
+  userId       String
+  user         User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type         String // "new-volumes"
+  title        String
+  body         String?
+  link         String? // Where a click takes the user, e.g. "/collections/<id>"
+  image        String? // Cover shown next to the notification
+  collectionId String?
+  readAt       DateTime?
+  createdAt    DateTime  @default(now())
+
+  @@index([userId, readAt])
+  @@index([userId, createdAt])
 }
