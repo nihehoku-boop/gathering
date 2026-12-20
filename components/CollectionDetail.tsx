@@ -10,7 +10,9 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Button } from '@/components/ui/button'
 import { Progress } from '@/components/ui/progress'
 import { Input } from '@/components/ui/input'
-import { ArrowLeft, Plus, Check, X, Upload, Grid3x3, List, Edit, ChevronDown, ChevronUp, Info, Image as ImageIcon, Download, Share2, Trash2, Heart, Square, CheckSquare2, Copy, Link as LinkIcon, ArrowUpDown, MoreVertical, Package, ChevronLeft, ChevronRight, Search } from 'lucide-react'
+import { Plus, Check, X, Upload, Grid3x3, List, Edit, ChevronDown, Image as ImageIcon, Download, Share2, Trash2, Heart, CheckSquare2, Copy, Link as LinkIcon, ArrowUpDown, MoreHorizontal, Package, ChevronLeft, ChevronRight, Search, RefreshCw } from 'lucide-react'
+import ActionMenu from './ActionMenu'
+import CollectionSyncDialog from './CollectionSyncDialog'
 import Navbar from './Navbar'
 import Sidebar from './Sidebar'
 import BulkImportDialog from './BulkImportDialog'
@@ -136,7 +138,6 @@ export default function CollectionDetail({ collectionId }: { collectionId: strin
   const listKey = `${sortBy}|${statusFilter}|${searchQuery.replace(/\|/g, ' ')}`
   const [showSortMenu, setShowSortMenu] = useState(false)
   const [editingItem, setEditingItem] = useState<Item | null>(null)
-  const [expandedItems, setExpandedItems] = useState<Set<string>>(new Set())
   const [showEditCollection, setShowEditCollection] = useState(false)
   const [viewingAlternatives, setViewingAlternatives] = useState<Item | null>(null)
   const [selectedItems, setSelectedItems] = useState<Set<string>>(new Set())
@@ -144,10 +145,11 @@ export default function CollectionDetail({ collectionId }: { collectionId: strin
   const [isPublic, setIsPublic] = useState(false)
   const [shareToken, setShareToken] = useState<string | null>(null)
   const [copied, setCopied] = useState(false)
-  const [showExportMenu, setShowExportMenu] = useState(false)
+  const [showShareMenu, setShowShareMenu] = useState(false)
+  const [updateStatus, setUpdateStatus] = useState<{ hasUpdate: boolean; isCustomized: boolean } | null>(null)
+  const [showSyncDialog, setShowSyncDialog] = useState(false)
+  const [syncing, setSyncing] = useState(false)
   const [showMissingImagesDialog, setShowMissingImagesDialog] = useState(false)
-  const [openItemMenu, setOpenItemMenu] = useState<string | null>(null)
-  const [menuPosition, setMenuPosition] = useState<{ x: number; y: number } | null>(null)
   const { alertDialog, showAlert, showConfirm, closeAlert } = useAlert()
 
   useEffect(() => {
@@ -212,6 +214,22 @@ export default function CollectionDetail({ collectionId }: { collectionId: strin
       document.removeEventListener('visibilitychange', handleVisibilityChange)
     }
   }, [])
+
+  // Ready-made lists: is there a newer version to pull in?
+  const recommendedId = (collection as (Collection & { recommendedCollectionId?: string | null }) | null)?.recommendedCollectionId
+  useEffect(() => {
+    if (!recommendedId) return
+    let cancelled = false
+    fetch(`/api/collections/${collectionId}/check-updates`)
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (!cancelled && data) setUpdateStatus({ hasUpdate: !!data.hasUpdate, isCustomized: !!data.isCustomized })
+      })
+      .catch(() => {})
+    return () => {
+      cancelled = true
+    }
+  }, [collectionId, recommendedId])
 
   // Reload the list whenever the collection or sort/filter/search changes
   useEffect(() => {
@@ -979,6 +997,56 @@ export default function CollectionDetail({ collectionId }: { collectionId: strin
     }
   }
 
+  const handleSyncConfirm = async (preserveCustomizations: boolean) => {
+    setSyncing(true)
+    try {
+      const res = await fetch(`/api/collections/${collectionId}/sync`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ preserveCustomizations }),
+      })
+      if (!res.ok) {
+        const error = await res.json().catch(() => ({}))
+        throw new Error(error.error || 'The collection could not be updated.')
+      }
+      setUpdateStatus({ hasUpdate: false, isCustomized: preserveCustomizations })
+      setShowSyncDialog(false)
+      CollectionCache.invalidateCollection(collectionId)
+      await fetchCollection()
+      resetAndLoad(listKey)
+      window.dispatchEvent(new CustomEvent('collectionsUpdated'))
+      toast.success('Up to date with the ready-made list')
+    } catch (error) {
+      showAlert({ title: 'Update failed', message: error instanceof Error ? error.message : 'The collection could not be updated.', type: 'error' })
+    } finally {
+      setSyncing(false)
+    }
+  }
+
+  const handleDeleteCollection = async () => {
+    const confirmed = await showConfirm({
+      title: 'Delete this collection?',
+      message: `“${collection.name}” and its ${totalCount.toLocaleString()} items will be deleted. You cannot undo this.`,
+      type: 'warning',
+      confirmText: 'Delete collection',
+      cancelText: 'Cancel',
+    })
+    if (!confirmed) return
+    try {
+      const res = await fetch(`/api/collections/${collectionId}`, { method: 'DELETE' })
+      if (!res.ok) {
+        const error = await res.json().catch(() => ({}))
+        throw new Error(error.error || 'The collection could not be deleted.')
+      }
+      CollectionCache.invalidateCollection(collectionId)
+      window.dispatchEvent(new CustomEvent('collectionsUpdated'))
+      toast.success('Collection deleted')
+      router.push('/')
+    } catch (error) {
+      showAlert({ title: 'Could not delete', message: error instanceof Error ? error.message : 'The collection could not be deleted.', type: 'error' })
+    }
+  }
+
   const copyShareLink = () => {
     if (!shareToken) return
     navigator.clipboard.writeText(`${window.location.origin}/collections/share/${shareToken}`)
@@ -1026,55 +1094,87 @@ export default function CollectionDetail({ collectionId }: { collectionId: strin
             </div>
             <div className="flex flex-wrap items-center gap-2.5">
               <div className="relative">
-                <button type="button" onClick={() => setShowExportMenu(!showExportMenu)} className={iconBtn} aria-label="Export collection" aria-expanded={showExportMenu} title="Export">
-                  <Download className="h-4 w-4" />
+                <button type="button" onClick={() => setShowShareMenu(!showShareMenu)} className={ghostBtn} aria-expanded={showShareMenu} aria-haspopup="dialog">
+                  {isPublic ? <LinkIcon className="h-4 w-4" /> : <Share2 className="h-4 w-4" />}
+                  {isPublic ? 'Public' : 'Share'}
                 </button>
-                {showExportMenu && (
+                {showShareMenu && (
                   <>
-                    <div className="fixed inset-0 z-10" onClick={() => setShowExportMenu(false)} />
-                    <div className="absolute right-0 top-full z-20 mt-2 w-44 overflow-hidden rounded-xl border border-[var(--cv-line)] bg-[var(--cv-panel)] shadow-lg">
-                      {(['json', 'csv'] as const).map((format) => (
+                    <div className="fixed inset-0 z-20" onClick={() => setShowShareMenu(false)} aria-hidden="true" />
+                    <div role="dialog" aria-label="Share this collection" onKeyDown={(e) => e.key === 'Escape' && setShowShareMenu(false)} className="absolute left-0 top-full z-30 mt-2 w-[min(300px,calc(100vw-2rem))] sm:left-auto sm:right-0 rounded-xl border border-[var(--cv-line)] bg-[var(--cv-panel)] p-4 shadow-xl">
+                      <div className="flex items-start justify-between gap-3">
+                        <div>
+                          <div className="font-semibold">Public link</div>
+                          <p className="mt-0.5 text-sm text-[var(--cv-muted)]">
+                            {isPublic ? 'Anyone with the link can look, nobody can change anything.' : 'Only you can see this collection right now.'}
+                          </p>
+                        </div>
                         <button
-                          key={format}
                           type="button"
-                          onClick={() => {
-                            window.open(`/api/collections/${collection.id}/export?format=${format}`, '_blank')
-                            setShowExportMenu(false)
-                          }}
-                          className="w-full px-4 py-3 text-left text-sm hover:bg-[var(--cv-raised)]"
+                          role="switch"
+                          aria-checked={isPublic}
+                          aria-label="Public link"
+                          onClick={toggleShare}
+                          className={`relative mt-1 h-6 w-11 shrink-0 rounded-full transition-colors ${isPublic ? 'bg-[var(--cv-accent)]' : 'bg-[var(--cv-line-strong)]'}`}
                         >
-                          Export as {format.toUpperCase()}
+                          <span className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-[left] ${isPublic ? 'left-[22px]' : 'left-0.5'}`} />
                         </button>
-                      ))}
+                      </div>
+                      {isPublic && shareToken && (
+                        <button type="button" onClick={copyShareLink} className={`${primaryBtn} mt-4 w-full justify-center`}>
+                          {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
+                          {copied ? 'Link copied' : 'Copy link'}
+                        </button>
+                      )}
                     </div>
                   </>
                 )}
               </div>
-              <button type="button" onClick={() => setShowMissingImagesDialog(true)} className={iconBtn} aria-label="Find missing covers" title="Find missing covers">
-                <ImageIcon className="h-4 w-4" />
-              </button>
-              <button type="button" onClick={() => setShowEditCollection(true)} className={iconBtn} aria-label="Edit collection" title="Edit collection">
-                <Edit className="h-4 w-4" />
-              </button>
-              {isPublic && shareToken && (
-                <button type="button" onClick={copyShareLink} className={iconBtn} aria-label="Copy share link" title="Copy share link">
-                  {copied ? <Check className="h-4 w-4" /> : <LinkIcon className="h-4 w-4" />}
+              <div className="inline-flex">
+                <button type="button" onClick={() => setShowAddItemDialog(true)} className={`${primaryBtn} rounded-r-none pr-3.5`}>
+                  <Plus className="h-4 w-4" />
+                  Add item
                 </button>
-              )}
-              <button type="button" onClick={toggleShare} className={ghostBtn} aria-pressed={isPublic}>
-                <Share2 className="h-4 w-4" />
-                {isPublic ? 'Make private' : 'Share'}
-              </button>
-              <button type="button" onClick={() => setShowBulkImport(true)} className={ghostBtn}>
-                <Upload className="h-4 w-4" />
-                Bulk add
-              </button>
-              <button type="button" onClick={() => setShowAddItemDialog(true)} className={primaryBtn}>
-                <Plus className="h-4 w-4" />
-                Add item
-              </button>
+                <ActionMenu
+                  label="More ways to add"
+                  triggerClassName={`${primaryBtn} rounded-l-none border-l border-[color-mix(in_srgb,var(--cv-accent-ink)_25%,transparent)] px-2.5`}
+                  menuClassName="w-64"
+                  entries={[
+                    { label: 'Add one item', icon: Plus, onClick: () => setShowAddItemDialog(true) },
+                    { label: 'Add several at once', hint: 'Paste or import a whole list', icon: Upload, onClick: () => setShowBulkImport(true) },
+                  ]}
+                >
+                  <ChevronDown className="h-4 w-4" />
+                </ActionMenu>
+              </div>
+              <ActionMenu
+                label="More options"
+                triggerClassName={iconBtn}
+                entries={[
+                  ...(updateStatus?.hasUpdate ? [{ label: 'Get the latest version', hint: 'The ready-made list has changed', icon: RefreshCw, onClick: () => setShowSyncDialog(true) }, 'divider' as const] : []),
+                  { label: 'Edit details', hint: 'Name, cover, fields', icon: Edit, onClick: () => setShowEditCollection(true) },
+                  { label: 'Find missing covers', icon: ImageIcon, onClick: () => setShowMissingImagesDialog(true) },
+                  'divider',
+                  { label: 'Download as CSV', hint: 'Opens in Excel or Numbers', icon: Download, onClick: () => window.open(`/api/collections/${collection.id}/export?format=csv`, '_blank') },
+                  { label: 'Download as JSON', icon: Download, onClick: () => window.open(`/api/collections/${collection.id}/export?format=json`, '_blank') },
+                  'divider',
+                  { label: 'Delete collection', icon: Trash2, danger: true, onClick: handleDeleteCollection },
+                ]}
+              >
+                <MoreHorizontal className="h-4 w-4" />
+              </ActionMenu>
             </div>
           </header>
+
+          {updateStatus?.hasUpdate && (
+            <div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-3 rounded-xl border border-[color-mix(in_srgb,var(--cv-cobalt)_45%,transparent)] bg-[color-mix(in_srgb,var(--cv-cobalt)_12%,transparent)] px-[22px] py-3.5">
+              <RefreshCw className="h-5 w-5 shrink-0 text-[var(--cv-cobalt)]" aria-hidden="true" />
+              <p className="min-w-0 flex-[1_1_260px] text-sm text-[var(--cv-ink-2)]">
+                <strong className="font-semibold text-[var(--cv-ink)]">The ready-made list has changed.</strong> Get the new name, cover or details. Your ticks and notes stay.
+              </p>
+              <button type="button" onClick={() => setShowSyncDialog(true)} className={ghostBtn}>Get the latest version</button>
+            </div>
+          )}
 
           <section aria-label="Progress" className="mb-7 mt-6 flex flex-wrap items-center gap-x-6 gap-y-3 rounded-xl bg-[var(--cv-panel)] px-[22px] py-[18px]">
             <div className="cv-display text-[44px] font-extrabold leading-none tracking-[-0.03em] text-[var(--cv-accent-text)]">{progress}%</div>
@@ -1325,365 +1425,91 @@ export default function CollectionDetail({ collectionId }: { collectionId: strin
               </div>
             )}
             {items.length > 0 && viewMode === 'list' && (
-              <div className="space-y-2">
-                {sortedItems.map((item, index) => (
-                  <div
-                    key={item.id}
-                    data-last-item={index === sortedItems.length - 1 ? true : undefined}
-                    className={`rounded-lg border transition-colors animate-fade-up cursor-pointer ${
-                      item.isOwned
-                        ? 'bg-[var(--bg-tertiary)] border-[var(--accent-color)]' // Keep green for owned items
-                        : 'bg-[var(--bg-secondary)] border-[var(--border-color)]'
-                    } ${isSelectionMode && selectedItems.has(item.id) ? 'ring-2 ring-[var(--accent-color)]' : ''}`}
-                    style={{
-                      animationDelay: `${index * 30}ms`,
-                    }}
-                    onClick={() => {
-                      if (isSelectionMode) {
-                        toggleSelection(item.id)
-                      }
-                    }}
-                  >
-                    <div className="flex items-center gap-2 sm:gap-3 p-2 sm:p-3">
-                    {isSelectionMode ? (
-                      <button
-                        onClick={(e) => {
-                          e.stopPropagation()
-                          toggleSelection(item.id)
-                        }}
-                        className={`flex-shrink-0 w-5 h-5 sm:w-6 sm:h-6 rounded border-2 flex items-center justify-center transition-colors ${
-                          selectedItems.has(item.id)
-                            ? 'bg-[var(--accent-color)] border-[var(--accent-color)]'
-                            : 'border-[var(--border-hover)] hover:border-[var(--accent-color)]'
-                        }`}
-                      >
-                        {selectedItems.has(item.id) && <Check className="h-3 w-3 sm:h-4 sm:w-4 text-white" />}
-                      </button>
-                    ) : (
-                      <div className="flex items-center gap-1.5 flex-shrink-0">
-                        {item.isInWishlist ? (
-                          <button
-                            onClick={(e) => toggleWishlist(item.id, e)}
-                            className="flex-shrink-0"
-                            title="Remove from wishlist"
-                          >
-                            <Heart className="h-4 w-4 sm:h-5 sm:w-5 text-[var(--danger-color)] fill-[var(--danger-color)]" />
-                          </button>
-                        ) : (
-                          <button
-                            onClick={(e) => toggleWishlist(item.id, e)}
-                            className="flex-shrink-0 opacity-0 group-hover:opacity-100 transition-opacity"
-                            title="Add to wishlist"
-                          >
-                            <Heart className="h-4 w-4 sm:h-5 sm:w-5 text-[var(--info-color)] fill-[var(--info-color)]" />
-                          </button>
-                        )}
+              <ul className="divide-y divide-[var(--cv-line)] overflow-visible rounded-xl bg-[var(--cv-panel)]">
+                {sortedItems.map((item) => {
+                  const isSelected = selectedItemId === item.id
+                  const isChecked = isSelectionMode && selectedItems.has(item.id)
+                  return (
+                    <li
+                      key={item.id}
+                      className={`group relative flex items-center gap-3 px-3 py-2.5 first:rounded-t-xl last:rounded-b-xl sm:px-4 ${isSelected || isChecked ? 'bg-[var(--cv-raised)]' : 'hover:bg-[var(--cv-raised)]'}`}
+                    >
+                      {isSelectionMode ? (
+                        <span aria-hidden="true" className={`flex h-[22px] w-[22px] shrink-0 items-center justify-center rounded-md border-2 ${isChecked ? 'border-[var(--cv-accent)] bg-[var(--cv-accent)]' : 'border-[var(--cv-line-strong)]'}`}>
+                          {isChecked && <Check className="h-3 w-3 text-[var(--cv-accent-ink)]" strokeWidth={3} />}
+                        </span>
+                      ) : (
                         <button
+                          type="button"
                           onClick={() => toggleItemOwned(item.id, item.isOwned)}
-                          className={`w-5 h-5 sm:w-6 sm:h-6 rounded border-2 flex items-center justify-center transition-colors ${
-                            item.isOwned
-                              ? 'bg-[var(--accent-color)] border-[var(--accent-color)] text-[var(--accent-ink)]'
-                              : 'border-[var(--border-hover)] hover:border-[var(--accent-color)]'
+                          aria-label={item.isOwned ? `Mark ${item.name} as missing` : `Mark ${item.name} as owned`}
+                          title={item.isOwned ? 'Mark as missing' : 'Mark as owned'}
+                          className={`relative z-10 flex h-[26px] w-[26px] shrink-0 items-center justify-center rounded-full transition-colors ${
+                            item.isOwned ? 'bg-[var(--cv-accent)] text-[var(--cv-accent-ink)]' : 'border-2 border-[var(--cv-line-strong)] text-transparent hover:border-[var(--cv-ink)] hover:text-[var(--cv-ink)]'
                           }`}
                         >
-                          {item.isOwned && <Check className="h-3 w-3 sm:h-4 sm:w-4" />}
+                          <Check className="h-3 w-3" strokeWidth={3} />
                         </button>
-                      </div>
-                    )}
-                    <div className="flex-1 min-w-0">
-                      <div className="font-medium text-sm sm:text-base text-[var(--text-primary)] truncate">
-                        {item.number && `#${item.number} - `}
-                        {item.name}
-                      </div>
-                      {item.notes && !expandedItems.has(item.id) && (
-                        <div className="text-xs sm:text-sm text-[var(--text-secondary)] line-clamp-1 truncate">
-                          {item.notes}
+                      )}
+                      <span className="relative block w-8 shrink-0 overflow-hidden rounded-[3px] bg-[var(--cv-raised)]" style={{ aspectRatio: coverAspect }}>
+                        {item.image && (
+                          <Image
+                            src={item.image}
+                            alt=""
+                            fill
+                            sizes="64px"
+                            className="object-cover"
+                            style={item.isOwned ? undefined : { filter: 'grayscale(1)', opacity: 0.5 }}
+                            loading="lazy"
+                            unoptimized={isUnoptimizedImage(item.image)}
+                          />
+                        )}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => (isSelectionMode ? toggleSelection(item.id) : setSelectedItemId(isSelected ? null : item.id))}
+                        aria-pressed={isSelectionMode ? isChecked : isSelected}
+                        className="min-w-0 flex-1 text-left after:absolute after:inset-0 focus-visible:outline-none"
+                      >
+                        <span className={`block truncate font-medium ${item.isOwned ? '' : 'text-[var(--cv-ink-2)]'}`}>
+                          {item.number !== null && <span className="mr-2 text-[var(--cv-muted)]">No. {item.number}</span>}
+                          {item.name}
+                        </span>
+                        {item.notes && <span className="block truncate text-sm text-[var(--cv-muted)]">{item.notes}</span>}
+                      </button>
+                      {!isSelectionMode && (
+                        <div className="relative z-10 flex shrink-0 items-center gap-1">
+                          <button
+                            type="button"
+                            onClick={(e) => toggleWishlist(item.id, e)}
+                            aria-label={item.isInWishlist ? `Remove ${item.name} from wishlist` : `Add ${item.name} to wishlist`}
+                            title={item.isInWishlist ? 'Remove from wishlist' : 'Add to wishlist'}
+                            aria-pressed={!!item.isInWishlist}
+                            className={`inline-flex h-9 w-9 items-center justify-center rounded-full transition-opacity hover:bg-[var(--cv-line)] ${
+                              item.isInWishlist ? 'text-[var(--cv-cobalt)]' : 'text-[var(--cv-muted)] opacity-0 focus-visible:opacity-100 group-hover:opacity-100 [@media(hover:none)]:opacity-100'
+                            } ${item.isOwned && !item.isInWishlist ? 'hidden' : ''}`}
+                          >
+                            <Heart className={`h-4 w-4 ${item.isInWishlist ? 'fill-current' : ''}`} />
+                          </button>
+                          <ActionMenu
+                            label={`Options for ${item.name}`}
+                            triggerClassName="inline-flex h-9 w-9 items-center justify-center rounded-full text-[var(--cv-muted)] hover:bg-[var(--cv-line)] hover:text-[var(--cv-ink)]"
+                            menuClassName="w-52"
+                            entries={[
+                              { label: 'Edit details', icon: Edit, onClick: () => setEditingItem(item) },
+                              { label: item.isInWishlist ? 'Remove from wishlist' : 'Add to wishlist', icon: Heart, onClick: () => toggleWishlist(item.id) },
+                              'divider',
+                              { label: 'Delete item', icon: Trash2, danger: true, onClick: () => deleteItem(item.id) },
+                            ]}
+                          >
+                            <MoreHorizontal className="h-4 w-4" />
+                          </ActionMenu>
                         </div>
                       )}
-                    </div>
-                    {!isSelectionMode && (
-                      <>
-                        {/* Desktop: separate action buttons */}
-                        <div className="hidden sm:flex gap-1">
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            onClick={async () => {
-                              if (!collection) return
-                              try {
-                                const res = await fetch('/api/wishlist/items', {
-                                  method: 'POST',
-                                  headers: { 'Content-Type': 'application/json' },
-                                  body: JSON.stringify({
-                                    items: [{
-                                      itemId: item.id,
-                                      collectionId: collection.id,
-                                      itemName: item.name,
-                                      itemNumber: item.number,
-                                      itemImage: item.image,
-                                      collectionName: collection.name,
-                                    }],
-                                  }),
-                                })
-                                if (res.ok) {
-                                  // Dispatch event to refresh wishlist if open
-                                  if (typeof window !== 'undefined') {
-                                    window.dispatchEvent(new CustomEvent('wishlist-updated'))
-                                  }
-                                  showAlert({
-                                    title: 'Success',
-                                    message: 'Item added to wishlist!',
-                                    type: 'success',
-                                  })
-                                } else {
-                                  const errorData = await res.json()
-                                  showAlert({
-                                    title: 'Error',
-                                    message: errorData.error || 'Failed to add to wishlist',
-                                    type: 'error',
-                                  })
-                                }
-                              } catch (error) {
-                                console.error('Error adding to wishlist:', error)
-                                showAlert({
-                                  title: 'Error',
-                                  message: 'Failed to add to wishlist',
-                                  type: 'error',
-                                })
-                              }
-                            }}
-                            className="text-[var(--info-color)] hover:bg-[#7C93FF]/10 smooth-transition"
-                            title="Add to Wishlist"
-                          >
-                            <Heart className="h-4 w-4" />
-                          </Button>
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            onClick={() => setEditingItem(item)}
-                            className="text-[var(--accent-text)] hover:text-[var(--accent-color-hover)] smooth-transition"
-                          >
-                            <Edit className="h-4 w-4" />
-                          </Button>
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            onClick={() => deleteItem(item.id)}
-                            className="text-[var(--danger-color)] hover:text-[var(--danger-color)] smooth-transition"
-                          >
-                            <X className="h-4 w-4" />
-                          </Button>
-                          <button
-                            onClick={() => {
-                              const newExpanded = new Set(expandedItems)
-                              if (newExpanded.has(item.id)) {
-                                newExpanded.delete(item.id)
-                              } else {
-                                newExpanded.add(item.id)
-                              }
-                              setExpandedItems(newExpanded)
-                            }}
-                            className="flex items-center gap-1 text-xs text-[var(--text-secondary)] hover:text-[var(--accent-text)] smooth-transition p-1"
-                            title={expandedItems.has(item.id) ? 'Hide Details' : 'View Details'}
-                          >
-                            <Info className="h-4 w-4" />
-                            {expandedItems.has(item.id) ? (
-                              <ChevronUp className="h-4 w-4" />
-                            ) : (
-                              <ChevronDown className="h-4 w-4" />
-                            )}
-                          </button>
-                        </div>
-                        {/* Mobile: three-dot menu */}
-                        <div className="relative flex-shrink-0 sm:hidden">
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            onClick={(e) => {
-                              e.stopPropagation()
-                              const button = e.currentTarget
-                              const rect = button.getBoundingClientRect()
-                              setMenuPosition({ x: rect.right, y: rect.bottom })
-                              setOpenItemMenu(openItemMenu === item.id ? null : item.id)
-                            }}
-                            className="text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-tertiary)] smooth-transition h-8 w-8"
-                            title="More options"
-                          >
-                            <MoreVertical className="h-3.5 w-3.5" />
-                          </Button>
-                        </div>
-                      </>
-                    )}
-                  </div>
-                  {typeof window !== 'undefined' && openItemMenu === item.id && menuPosition && createPortal(
-                    <>
-                      <div 
-                        className="fixed inset-0 z-[9998]" 
-                        onClick={() => {
-                          setOpenItemMenu(null)
-                          setMenuPosition(null)
-                        }}
-                      />
-                      <div 
-                        className="fixed w-44 bg-[var(--bg-secondary)] border border-[var(--border-color)] rounded-lg shadow-xl z-[9999] overflow-hidden"
-                        style={{
-                          right: `${window.innerWidth - menuPosition.x}px`,
-                          top: `${menuPosition.y + 4}px`,
-                        }}
-                      >
-                        <button
-                          onClick={(e) => {
-                            e.stopPropagation()
-                            setOpenItemMenu(null)
-                            setMenuPosition(null)
-                            const newExpanded = new Set(expandedItems)
-                            if (newExpanded.has(item.id)) {
-                              newExpanded.delete(item.id)
-                            } else {
-                              newExpanded.add(item.id)
-                            }
-                            setExpandedItems(newExpanded)
-                          }}
-                          className="w-full px-4 py-3 min-h-[44px] text-left text-sm text-[var(--text-primary)] hover:bg-[var(--bg-tertiary)] smooth-transition flex items-center gap-2"
-                        >
-                          <Info className="h-4 w-4 text-[var(--accent-text)]" />
-                          {expandedItems.has(item.id) ? 'Hide Details' : 'View Details'}
-                        </button>
-                        <button
-                          onClick={async (e) => {
-                            e.stopPropagation()
-                            setOpenItemMenu(null)
-                            setMenuPosition(null)
-                            if (!collection) return
-                            try {
-                              const res = await fetch('/api/wishlist/items', {
-                                method: 'POST',
-                                headers: { 'Content-Type': 'application/json' },
-                                body: JSON.stringify({
-                                  items: [{
-                                    itemId: item.id,
-                                    collectionId: collection.id,
-                                    itemName: item.name,
-                                    itemNumber: item.number,
-                                    itemImage: item.image,
-                                    collectionName: collection.name,
-                                  }],
-                                }),
-                              })
-                              if (res.ok) {
-                                // Dispatch event to refresh wishlist if open
-                                if (typeof window !== 'undefined') {
-                                  window.dispatchEvent(new CustomEvent('wishlist-updated'))
-                                }
-                                showAlert({
-                                  title: 'Success',
-                                  message: 'Item added to wishlist!',
-                                  type: 'success',
-                                })
-                              } else {
-                                const errorData = await res.json()
-                                showAlert({
-                                  title: 'Error',
-                                  message: errorData.error || 'Failed to add to wishlist',
-                                  type: 'error',
-                                })
-                              }
-                            } catch (error) {
-                              console.error('Error adding to wishlist:', error)
-                              showAlert({
-                                title: 'Error',
-                                message: 'Failed to add to wishlist',
-                                type: 'error',
-                              })
-                            }
-                          }}
-                          className="w-full px-4 py-3 min-h-[44px] text-left text-sm text-[var(--text-primary)] hover:bg-[var(--bg-tertiary)] smooth-transition flex items-center gap-2 border-t border-[var(--border-color)]"
-                        >
-                          <Heart className="h-4 w-4 text-[var(--info-color)]" />
-                          Add to Wishlist
-                        </button>
-                        <button
-                          onClick={(e) => {
-                            e.stopPropagation()
-                            setOpenItemMenu(null)
-                            setMenuPosition(null)
-                            setEditingItem(item)
-                          }}
-                          className="w-full px-4 py-3 min-h-[44px] text-left text-sm text-[var(--text-primary)] hover:bg-[var(--bg-tertiary)] smooth-transition flex items-center gap-2 border-t border-[var(--border-color)]"
-                        >
-                          <Edit className="h-4 w-4 text-[var(--accent-text)]" />
-                          Edit
-                        </button>
-                        <button
-                          onClick={(e) => {
-                            e.stopPropagation()
-                            setOpenItemMenu(null)
-                            setMenuPosition(null)
-                            deleteItem(item.id)
-                          }}
-                          className="w-full px-4 py-3 min-h-[44px] text-left text-sm text-[var(--danger-color)] hover:bg-[#E5484D]/10 smooth-transition flex items-center gap-2 border-t border-[var(--border-color)]"
-                        >
-                          <Trash2 className="h-4 w-4" />
-                          Delete
-                        </button>
-                      </div>
-                    </>,
-                    document.body
-                  )}
-                    {expandedItems.has(item.id) && (
-                      <div className="px-3 pb-3 pt-0 border-t border-[var(--border-color)] space-y-2 text-sm">
-                        {item.wear && (
-                          <div className="text-[var(--text-secondary)]">
-                            <span className="font-medium text-[var(--text-primary)]">Wear:</span> {item.wear}
-                          </div>
-                        )}
-                        {item.personalRating && (
-                          <div className="text-[var(--text-secondary)]">
-                            <span className="font-medium text-[var(--text-primary)]">Rating:</span> {item.personalRating}/10
-                          </div>
-                        )}
-                        {item.logDate && (
-                          <div className="text-[var(--text-secondary)]">
-                            <span className="font-medium text-[var(--text-primary)]">Date:</span> {new Date(item.logDate).toLocaleDateString()}
-                          </div>
-                        )}
-                        {item.notes && (
-                          <div className="text-[var(--text-secondary)]">
-                            <span className="font-medium text-[var(--text-primary)]">Notes:</span> {item.notes}
-                          </div>
-                        )}
-                        {/* Custom Fields */}
-                        {(() => {
-                          const customFieldDefs = getCustomFieldDefinitions(collection)
-                          const customFields = getItemCustomFields(item)
-                          if (customFieldDefs.length > 0 && Object.keys(customFields).length > 0) {
-                            return customFieldDefs.map((fieldDef) => {
-                              const value = customFields[fieldDef.id]
-                              if (value === undefined || value === null || value === '') return null
-                              let displayValue = String(value)
-                              if (fieldDef.type === 'date' && value) {
-                                try {
-                                  displayValue = new Date(value).toLocaleDateString()
-                                } catch {}
-                              }
-                              return (
-                                <div key={fieldDef.id} className="text-[var(--text-secondary)]">
-                                  <span className="font-medium text-[var(--text-primary)]">{fieldDef.label}:</span> {displayValue}
-                                </div>
-                              )
-                            }).filter(Boolean)
-                          }
-                          return null
-                        })()}
-                        {!item.wear && !item.personalRating && !item.logDate && !item.notes && 
-                         (!collection?.customFieldDefinitions || Object.keys(getItemCustomFields(item)).length === 0) && (
-                          <div className="text-[var(--text-muted)] italic">No additional information</div>
-                        )}
-                      </div>
-                    )}
-                  </div>
-                ))}
-              </div>
+                    </li>
+                  )
+                })}
+              </ul>
             )}
             {items.length > 0 && (
               <div ref={sentinelRef} className="pt-6 text-center text-sm text-[var(--cv-faint)]" aria-live="polite">
@@ -1795,6 +1621,13 @@ export default function CollectionDetail({ collectionId }: { collectionId: strin
           </div>
         </div>
       </div>
+      <CollectionSyncDialog
+        open={showSyncDialog}
+        onOpenChange={setShowSyncDialog}
+        isCustomized={updateStatus?.isCustomized || false}
+        onConfirm={handleSyncConfirm}
+        loading={syncing}
+      />
       <AddItemDialog
         open={showAddItemDialog}
         onOpenChange={setShowAddItemDialog}
