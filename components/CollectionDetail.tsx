@@ -641,6 +641,44 @@ export default function CollectionDetail({ collectionId }: { collectionId: strin
     setSelectedItems(newSelection)
   }
 
+  // Remembers the last item clicked, so Shift-click can select the range up to it
+  const selectionAnchorRef = useRef<string | null>(null)
+
+  const enterSelectionMode = (initial: Set<string>) => {
+    setIsSelectionMode(true)
+    setSelectedItemId(null)
+    setSelectedItems(initial)
+  }
+
+  /** Plain click opens details; Cmd/Ctrl-click toggles one item, Shift-click selects a range */
+  const handleItemClick = (itemId: string, e: React.MouseEvent) => {
+    const anchorId = selectionAnchorRef.current ?? (isSelectionMode ? null : selectedItemId)
+    if (e.shiftKey && anchorId) {
+      const from = sortedItems.findIndex((i) => i.id === anchorId)
+      const to = sortedItems.findIndex((i) => i.id === itemId)
+      if (from !== -1 && to !== -1) {
+        const [a, b] = from < to ? [from, to] : [to, from]
+        const next = new Set(isSelectionMode ? selectedItems : [])
+        sortedItems.slice(a, b + 1).forEach((i) => next.add(i.id))
+        if (isSelectionMode) setSelectedItems(next)
+        else enterSelectionMode(next)
+        return
+      }
+    }
+    if (e.metaKey || e.ctrlKey || e.shiftKey) {
+      selectionAnchorRef.current = itemId
+      if (isSelectionMode) toggleSelection(itemId)
+      else enterSelectionMode(new Set(selectedItemId && selectedItemId !== itemId ? [selectedItemId, itemId] : [itemId]))
+      return
+    }
+    if (isSelectionMode) {
+      selectionAnchorRef.current = itemId
+      toggleSelection(itemId)
+    } else {
+      setSelectedItemId(selectedItemId === itemId ? null : itemId)
+    }
+  }
+
   const selectAll = () => {
     if (collection) {
       setSelectedItems(new Set(items.map(item => item.id)))
@@ -870,6 +908,30 @@ export default function CollectionDetail({ collectionId }: { collectionId: strin
     return () => window.removeEventListener('keydown', onKey)
   }, [selectedItemId, sortedItems])
 
+  // Selection keyboard: Cmd/Ctrl+A selects everything loaded, Escape ends
+  // selecting, Delete removes the selected items (after asking)
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null
+      if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.tagName === 'SELECT' || target.isContentEditable)) return
+      if (document.querySelector('[role="dialog"], [role="alertdialog"], [role="menu"]')) return
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'a' && items.length > 0) {
+        e.preventDefault()
+        enterSelectionMode(new Set(items.map((i) => i.id)))
+      } else if (e.key === 'Escape' && isSelectionMode) {
+        e.preventDefault()
+        setIsSelectionMode(false)
+        clearSelection()
+        selectionAnchorRef.current = null
+      } else if ((e.key === 'Delete' || e.key === 'Backspace') && isSelectionMode && selectedItems.size > 0) {
+        e.preventDefault()
+        handleBulkDelete()
+      }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  })
+
   if (loading) {
     return (
       <>
@@ -1061,6 +1123,8 @@ export default function CollectionDetail({ collectionId }: { collectionId: strin
     setSelectedItemId(sortedItems[(current + step + sortedItems.length) % sortedItems.length].id)
   }
 
+  const kbd = 'mx-0.5 rounded border border-[var(--cv-line-strong)] px-1 py-px font-sans text-[11px] text-[var(--cv-ink-2)]'
+  const modKey = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘' : 'Ctrl'
   const iconBtn = 'inline-flex h-11 w-11 items-center justify-center rounded-full border border-[var(--cv-line-strong)] text-[var(--cv-ink)] transition-colors hover:bg-[var(--cv-raised)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--cv-accent)]'
   const pillBtn = 'inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full px-[18px] py-2.5 text-[15px] transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--cv-accent)]'
   const primaryBtn = `${pillBtn} bg-[var(--cv-accent)] font-semibold text-[var(--cv-accent-ink)] hover:bg-[var(--cv-accent-hover)]`
@@ -1264,7 +1328,7 @@ export default function CollectionDetail({ collectionId }: { collectionId: strin
                 className={iconBtn}
                 aria-pressed={isSelectionMode}
                 aria-label="Select several items"
-                title="Select several items"
+                title={`Select several items (or ${typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘' : 'Ctrl'}-click a cover)`}
               >
                 <CheckSquare2 className="h-4 w-4" />
               </button>
@@ -1282,6 +1346,9 @@ export default function CollectionDetail({ collectionId }: { collectionId: strin
           {isSelectionMode && (
             <div className="mb-5 flex flex-wrap items-center gap-2 rounded-xl bg-[var(--cv-panel)] px-4 py-3">
               <span className="mr-2 text-sm text-[var(--cv-ink-2)]">{selectedItems.size} selected</span>
+              <span className="hidden text-xs text-[var(--cv-muted)] lg:inline">
+                <kbd className={kbd}>Shift</kbd> click for a range, <kbd className={kbd}>{modKey}</kbd><kbd className={kbd}>A</kbd> for all, <kbd className={kbd}>Esc</kbd> to stop
+              </span>
               <button type="button" onClick={selectAll} className={ghostBtn}>Select all loaded</button>
               {selectedItems.size > 0 && (
                 <>
@@ -1342,13 +1409,8 @@ export default function CollectionDetail({ collectionId }: { collectionId: strin
                     >
                       <button
                         type="button"
-                        onClick={() => {
-                          if (isSelectionMode) {
-                            toggleSelection(item.id)
-                          } else {
-                            setSelectedItemId(isSelected ? null : item.id)
-                          }
-                        }}
+                        onClick={(e) => handleItemClick(item.id, e)}
+                        onMouseDown={(e) => e.shiftKey && e.preventDefault()}
                         aria-pressed={isSelectionMode ? isChecked : isSelected}
                         aria-label={`${item.number !== null ? `No. ${item.number}, ` : ''}${item.name}, ${item.isOwned ? 'on your shelf' : 'missing'}`}
                         className="flex w-full flex-col gap-2 text-left focus-visible:outline-none"
@@ -1467,7 +1529,8 @@ export default function CollectionDetail({ collectionId }: { collectionId: strin
                       </span>
                       <button
                         type="button"
-                        onClick={() => (isSelectionMode ? toggleSelection(item.id) : setSelectedItemId(isSelected ? null : item.id))}
+                        onClick={(e) => handleItemClick(item.id, e)}
+                        onMouseDown={(e) => e.shiftKey && e.preventDefault()}
                         aria-pressed={isSelectionMode ? isChecked : isSelected}
                         className="min-w-0 flex-1 text-left after:absolute after:inset-0 focus-visible:outline-none"
                       >
