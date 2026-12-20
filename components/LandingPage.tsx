@@ -3,14 +3,15 @@
 import { useRouter } from 'next/navigation'
 import { useSession } from 'next-auth/react'
 import { Button } from '@/components/ui/button'
-import { ArrowRight, Sparkles, ChevronDown } from 'lucide-react'
+import { ArrowRight, Sparkles, ChevronDown, Bell, Heart, Link as LinkIcon } from 'lucide-react'
+import { variantCover } from '@/lib/variant-covers'
+import { skipOptimization } from '@/lib/image-hosts'
 import type { LandingData } from '@/lib/landing-data'
 import CoverDrift from './landing/CoverDrift'
 import Reveal from './landing/Reveal'
 import CountUp from './landing/CountUp'
 import ShelfDemo from './landing/ShelfDemo'
 import { characterName } from '@/lib/inducks-shared'
-import { skipOptimization } from '@/components/catalog/CatalogCard'
 import LogoIcon from './LogoIcon'
 import Link from 'next/link'
 import Image from 'next/image'
@@ -77,42 +78,48 @@ export default function LandingPage({ data }: { data: LandingData }) {
           </div>
         </nav>
 
-        {/* Hero: text and a wall of real covers */}
-        <div className="relative z-10 container mx-auto px-4 sm:px-6 lg:px-20 pt-10 pb-12 sm:pt-16 lg:pt-20 lg:pb-20">
-          <div className="grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] gap-10 lg:gap-14 items-center max-w-7xl mx-auto">
-            <div className="text-center lg:text-left">
-              <h1 className="text-[40px] sm:text-5xl lg:text-6xl xl:text-[68px] font-extrabold mb-5 leading-[1.02] tracking-[-0.035em] text-[var(--text-primary)]">
-                {L.heroLead}
-                {L.heroHighlight && (
-                  <>
-                    {' '}
-                    <span className="whitespace-nowrap rounded-lg bg-[var(--accent-color)] px-2 text-[var(--accent-ink)] [box-decoration-break:clone]">{L.heroHighlight}</span>
-                  </>
-                )}
-              </h1>
-              <p className="text-base sm:text-lg lg:text-xl text-[var(--text-secondary)] mb-7 leading-relaxed max-w-xl mx-auto lg:mx-0">{L.heroBody}</p>
-              <div className="flex flex-col sm:flex-row gap-3 justify-center lg:justify-start">
+        {/* Hero: the drifting cover wall from the sign-in pages, text in the middle */}
+        <div className="relative isolate overflow-hidden">
+          <div className="pointer-events-none absolute inset-0 -z-10">
+            <CoverDrift
+              images={data.covers.map((c) => c.image)}
+              columns={8}
+              coverWidth={170}
+              className="h-[140%] -translate-y-[12%] -rotate-[4deg] scale-110 opacity-[0.28]"
+              imageClassName="grayscale contrast-125"
+            />
+            <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,color-mix(in_srgb,var(--bg-primary)_70%,transparent)_0%,color-mix(in_srgb,var(--bg-primary)_35%,transparent)_45%,var(--bg-primary)_95%)]" />
+            <div className="absolute inset-x-0 bottom-0 h-32 bg-gradient-to-b from-transparent to-[var(--bg-primary)]" />
+          </div>
+          <div className="container mx-auto flex min-h-[78vh] max-w-4xl flex-col items-center justify-center px-4 py-20 text-center sm:px-6 lg:py-28">
+            <h1 className="mb-6 text-[42px] font-extrabold leading-[1.02] tracking-[-0.035em] text-[var(--text-primary)] sm:text-6xl lg:text-7xl">
+              {L.heroLead}
+              {L.heroHighlight && (
+                <>
+                  {' '}
+                  <span className="whitespace-nowrap rounded-lg bg-[var(--accent-color)] px-2 text-[var(--accent-ink)] [box-decoration-break:clone]">{L.heroHighlight}</span>
+                </>
+              )}
+            </h1>
+            <p className="mx-auto mb-8 max-w-2xl text-base leading-relaxed text-[var(--text-secondary)] sm:text-lg lg:text-xl">{L.heroBody}</p>
+            <div className="flex w-full flex-col justify-center gap-3 sm:w-auto sm:flex-row">
+              <Button
+                onClick={handleGetStarted}
+                size="lg"
+                className="group w-full rounded-full bg-[var(--accent-color)] px-7 py-5 text-base text-[var(--accent-ink)] smooth-transition hover:bg-[var(--accent-color-hover)] sm:w-auto"
+              >
+                {session ? L.ctaGo : L.ctaStart}
+                <ArrowRight className="ml-2 h-5 w-5 smooth-transition group-hover:translate-x-1" />
+              </Button>
+              <Link href="/series" className="w-full sm:w-auto">
                 <Button
-                  onClick={handleGetStarted}
+                  variant="outline"
                   size="lg"
-                  className="bg-[var(--accent-color)] hover:bg-[var(--accent-color-hover)] text-[var(--accent-ink)] text-base px-7 py-5 rounded-full smooth-transition group w-full sm:w-auto"
+                  className="w-full rounded-full border-[var(--border-hover)] bg-[color-mix(in_srgb,var(--bg-primary)_60%,transparent)] px-7 py-5 text-base text-[var(--text-primary)] backdrop-blur-sm smooth-transition hover:bg-[var(--bg-tertiary)] sm:w-auto"
                 >
-                  {session ? L.ctaGo : L.ctaStart}
-                  <ArrowRight className="ml-2 h-5 w-5 group-hover:translate-x-1 smooth-transition" />
+                  {L.browseSeries}
                 </Button>
-                <Link href="/series" className="w-full sm:w-auto">
-                  <Button
-                    variant="outline"
-                    size="lg"
-                    className="border-[var(--border-hover)] text-[var(--text-primary)] hover:bg-[var(--bg-tertiary)] text-base px-7 py-5 rounded-full smooth-transition w-full sm:w-auto"
-                  >
-                    {L.browseSeries}
-                  </Button>
-                </Link>
-              </div>
-            </div>
-            <div className="relative h-[420px] overflow-hidden rounded-[28px] sm:h-[520px] lg:h-[600px] [mask-image:linear-gradient(to_bottom,transparent,black_14%,black_86%,transparent)]">
-              <CoverDrift images={data.covers.map((c) => c.image)} columns={4} coverWidth={150} className="h-full -rotate-[5deg] scale-[1.12]" />
+              </Link>
             </div>
           </div>
         </div>
@@ -181,25 +188,44 @@ export default function LandingPage({ data }: { data: LandingData }) {
         </ul>
       </section>
 
-      {/* Stories, artists and characters */}
+      {/* What is inside: a real volume with its Inducks contents */}
       <section className="container mx-auto max-w-7xl px-4 pb-16 sm:px-6 lg:px-20 lg:pb-24">
         <Reveal>
-        <div className="rounded-[28px] bg-[var(--bg-secondary)] p-6 sm:p-10">
-          <div className="mb-8 max-w-2xl">
-            <h2 className="text-3xl font-bold tracking-[-0.02em] sm:text-4xl">{L.discoverTitle}</h2>
-            <p className="mt-3 text-[var(--text-secondary)] leading-relaxed">{L.discoverBody}</p>
+          <div className="rounded-[28px] bg-[var(--bg-secondary)] p-6 sm:p-10">
+            <div className="grid gap-10 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] lg:gap-14">
+              <div>
+                <h2 className="text-3xl font-bold tracking-[-0.02em] sm:text-4xl">{L.discoverTitle}</h2>
+                <p className="mt-3 leading-relaxed text-[var(--text-secondary)]">{L.discoverBody}</p>
+                <p className="mt-5 text-sm text-[var(--text-muted)]">
+                  <a href="https://inducks.org" target="_blank" rel="noopener noreferrer" className="underline underline-offset-2 hover:text-[var(--text-primary)]">
+                    {L.inducksNote}
+                  </a>
+                </p>
+              </div>
+              {data.sample && <SampleVolume sample={data.sample} labels={{ label: L.sampleLabel, more: L.sampleMore, pages: L.pagesShort }} />}
+            </div>
+            <div className="mt-10 border-t border-[var(--border-color)] pt-7">
+              <h3 className="mb-4 text-sm font-semibold text-[var(--text-secondary)]">{L.browseHint}</h3>
+              <ul className="flex flex-wrap gap-2">
+                {[
+                  ...data.people.map((p) => ({ href: `/people/${encodeURIComponent(p.code)}`, name: p.name, count: p.storyCount })),
+                  ...data.characters.map((c) => ({ href: `/characters/${encodeURIComponent(c.code)}`, name: characterName(c, locale), count: c.storyCount })),
+                ].map((n) => (
+                  <li key={n.href}>
+                    <Link
+                      href={n.href}
+                      className="group inline-flex items-baseline gap-2 rounded-full bg-[var(--bg-primary)] px-4 py-2 smooth-transition hover:bg-[var(--accent-color)] hover:text-[var(--accent-ink)]"
+                    >
+                      <span className="font-semibold">{n.name}</span>
+                      <span className="text-sm text-[var(--text-muted)] group-hover:text-[var(--accent-ink)]">
+                        {fmt(n.count)} {L.stories}
+                      </span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </div>
           </div>
-          <div className="space-y-7">
-            <NameGroup label={L.peopleLabel} hrefBase="/people" names={data.people.map((p) => ({ code: p.code, name: p.name, count: p.storyCount }))} unit={L.stories} fmt={fmt} />
-            <NameGroup
-              label={L.charactersLabel}
-              hrefBase="/characters"
-              names={data.characters.map((c) => ({ code: c.code, name: characterName(c, locale), count: c.storyCount }))}
-              unit={L.stories}
-              fmt={fmt}
-            />
-          </div>
-        </div>
         </Reveal>
       </section>
 
@@ -217,18 +243,50 @@ export default function LandingPage({ data }: { data: LandingData }) {
         </Reveal>
       </section>
 
-      {/* Everything else, as a slow ticker */}
-      <div className="overflow-hidden border-y border-[var(--border-color)] py-5" aria-label={L.ticker.join(', ')}>
-        <div className="ticker flex w-max gap-10 whitespace-nowrap" aria-hidden="true">
-          {[...L.ticker, ...L.ticker].map((t, i) => (
-            <span key={i} className="flex items-center gap-10 font-display text-2xl font-bold tracking-[-0.02em] text-[var(--text-primary)] sm:text-3xl">
-              {t}
-              <span className="text-[var(--accent-text)]">✦</span>
-            </span>
-          ))}
+      {/* What else it does, one row each with a small picture */}
+      <section className="container mx-auto max-w-7xl px-4 pb-10 sm:px-6 lg:px-20">
+        <h2 className="mb-6 text-3xl font-bold tracking-[-0.02em] sm:text-4xl">{L.moreTitle}</h2>
+        <div className="divide-y divide-[var(--border-color)] border-y border-[var(--border-color)]">
+          <MoreRow title={L.more1Title} body={L.more1Body}>
+            <div className="flex items-center gap-4 rounded-2xl bg-[var(--bg-secondary)] p-3 pr-5 shadow-[0_18px_40px_rgba(0,0,0,0.25)]">
+              <div className="relative h-20 w-14 shrink-0 overflow-hidden rounded-md">
+                {data.series[0]?.cover && <Image src={data.series[0].cover} alt="" fill sizes="56px" className="object-cover" unoptimized={skipOptimization(data.series[0].cover)} />}
+              </div>
+              <div className="min-w-0">
+                <div className="flex items-center gap-1.5 text-xs font-semibold text-[var(--accent-text)]">
+                  <Bell className="h-3.5 w-3.5 origin-top animate-[wiggle_2.4s_ease-in-out_infinite]" /> {L.more1Demo}
+                </div>
+                <div className="mt-1 truncate font-semibold">{data.series[0]?.title}</div>
+              </div>
+            </div>
+          </MoreRow>
+          <MoreRow title={L.more2Title} body={L.more2Body}>
+            <div className="group relative h-40 w-[300px]">
+              {['A', 'B', 'C', 'D', 'E'].map((v, i) => {
+                const src = variantCover(`de/LTB 600${v}`)
+                return src ? (
+                  <div
+                    key={v}
+                    className="absolute top-0 h-40 w-[104px] overflow-hidden rounded-lg shadow-[0_12px_28px_rgba(0,0,0,0.45)] transition-transform duration-500 group-hover:!translate-y-0"
+                    style={{ left: `${i * 49}px`, transform: `translateY(${Math.abs(i - 2) * 8}px) rotate(${(i - 2) * 6}deg)`, zIndex: 5 - Math.abs(i - 2) }}
+                  >
+                    <Image src={src} alt="" fill sizes="104px" className="object-cover" unoptimized />
+                  </div>
+                ) : null
+              })}
+            </div>
+          </MoreRow>
+          <MoreRow title={L.more3Title} body={L.more3Body}>
+            <div className="flex items-center gap-3 rounded-full bg-[var(--bg-secondary)] py-2 pl-4 pr-2 shadow-[0_18px_40px_rgba(0,0,0,0.25)]">
+              <Heart className="h-4 w-4 text-[#FF8FB8]" fill="#FF8FB8" />
+              <span className="text-sm text-[var(--text-secondary)]">colletro.com/wishlist/…</span>
+              <span className="inline-flex items-center gap-1 rounded-full bg-[var(--accent-color)] px-3 py-1.5 text-xs font-bold text-[var(--accent-ink)]">
+                <LinkIcon className="h-3.5 w-3.5" /> {L.more3Demo}
+              </span>
+            </div>
+          </MoreRow>
         </div>
-      </div>
-
+      </section>
 
       {/* FAQ Section */}
       <div className="relative py-12 sm:py-16 lg:py-32 z-10">
@@ -296,6 +354,12 @@ export default function LandingPage({ data }: { data: LandingData }) {
             </div>
           </div>
         </div>
+      </div>
+
+      {/* Who is behind it, and who owns the rights */}
+      <div className="container mx-auto max-w-3xl px-4 pb-12 text-center sm:px-6">
+        <p className="text-sm text-[var(--text-secondary)]">{L.privateNote}</p>
+        <p className="mt-1 text-sm text-[var(--text-muted)]">{L.rightsNote}</p>
       </div>
 
       {/* What do you collect? */}
@@ -383,25 +447,61 @@ export default function LandingPage({ data }: { data: LandingData }) {
 // Playful tints behind covers and icons, from the app's palette
 const TINTS = ['#FFD45C', '#7C93FF', '#FF8FB8', '#7FE0C4', '#FF9A76', '#C3A6FF']
 
-function NameGroup({ label, hrefBase, names, unit, fmt }: { label: string; hrefBase: string; names: { code: string; name: string; count: number }[]; unit: string; fmt: (n: number) => string }) {
+function MoreRow({ title, body, children }: { title: string; body: string; children: React.ReactNode }) {
   return (
-    <div>
-      <h3 className="mb-3 text-sm font-semibold text-[var(--text-secondary)]">{label}</h3>
-      <ul className="flex flex-wrap gap-2">
-        {names.map((n) => (
-          <li key={n.code}>
-            <Link
-              href={`${hrefBase}/${encodeURIComponent(n.code)}`}
-              className="inline-flex items-baseline gap-2 rounded-full bg-[var(--bg-primary)] px-4 py-2 smooth-transition hover:bg-[var(--accent-color)] hover:text-[var(--accent-ink)] group"
-            >
-              <span className="font-semibold">{n.name}</span>
-              <span className="text-sm text-[var(--text-muted)] group-hover:text-[var(--accent-ink)]">
-                {fmt(n.count)} {unit}
-              </span>
-            </Link>
-          </li>
-        ))}
-      </ul>
+    <Reveal className="grid items-center gap-6 py-10 sm:py-12 lg:grid-cols-2 lg:gap-14">
+      <div>
+        <h3 className="text-2xl font-bold tracking-[-0.02em] sm:text-3xl">{title}</h3>
+        <p className="mt-3 max-w-lg leading-relaxed text-[var(--text-secondary)]">{body}</p>
+      </div>
+      <div className="flex justify-start lg:justify-center" aria-hidden="true">
+        {children}
+      </div>
+    </Reveal>
+  )
+}
+
+function SampleVolume({ sample, labels }: { sample: NonNullable<LandingData['sample']>; labels: { label: string; more: string; pages: string } }) {
+  return (
+    <div className="flex gap-5">
+      {sample.cover && (
+        <div className="relative hidden aspect-[2/3] w-32 shrink-0 self-start overflow-hidden rounded-lg shadow-[0_18px_40px_rgba(0,0,0,0.4)] sm:block">
+          <Image src={sample.cover} alt="" fill sizes="128px" className="object-cover" unoptimized={skipOptimization(sample.cover)} />
+        </div>
+      )}
+      <div className="min-w-0 flex-1">
+        <div className="mb-3 text-sm font-semibold text-[var(--text-secondary)]">
+          {labels.label} {sample.number}
+        </div>
+        <ol className="space-y-3">
+          {sample.stories.map((st, i) => (
+            <li key={i} className="rounded-xl bg-[var(--bg-primary)] px-4 py-3">
+              <div className="flex items-baseline justify-between gap-3">
+                <span className="min-w-0 truncate font-semibold">{st.title}</span>
+                {st.pages && (
+                  <span className="shrink-0 text-xs text-[var(--text-muted)]">
+                    {st.pages} {labels.pages}
+                  </span>
+                )}
+              </div>
+              {st.people.length > 0 && (
+                <div className="mt-1 flex flex-wrap gap-x-3 text-sm">
+                  {st.people.map((p) => (
+                    <Link key={p.code} href={`/people/${encodeURIComponent(p.code)}`} className="text-[var(--accent-text)] hover:underline">
+                      {p.name}
+                    </Link>
+                  ))}
+                </div>
+              )}
+            </li>
+          ))}
+        </ol>
+        {sample.storyCount > sample.stories.length && (
+          <div className="mt-3 text-sm text-[var(--text-muted)]">
+            + {sample.storyCount - sample.stories.length} {labels.more}
+          </div>
+        )}
+      </div>
     </div>
   )
 }

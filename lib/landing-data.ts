@@ -6,6 +6,7 @@
 import { unstable_cache } from 'next/cache'
 import { prisma } from '@/lib/prisma'
 import { codeToSlug } from '@/lib/inducks-shared'
+import { issueContents } from '@/lib/inducks-queries'
 
 export type LandingCover = { image: string; title: string; href: string }
 export type LandingSeries = { slug: string; title: string; issueCount: number; cover: string | null }
@@ -16,6 +17,8 @@ export type LandingData = {
   shelf: { image: string; number: number }[]
   /** Many covers for the drifting background of the sign-in pages */
   backdrop: string[]
+  /** What is inside one volume, straight from Inducks */
+  sample: { number: number; cover: string | null; storyCount: number; stories: { title: string; pages: number | null; people: { code: string; name: string }[] }[] } | null
   series: LandingSeries[]
   people: LandingName[]
   characters: LandingName[]
@@ -88,6 +91,26 @@ async function load(): Promise<LandingData> {
         select: { image: true, number: true },
       })) as { image: string; number: number }[]).reverse()
     : []
+  // A sample volume with its stories, artists and writers
+  let sample: LandingData['sample'] = null
+  const SAMPLE = 600
+  const sampleIssues = (await prisma.inducksIssue.findMany({ where: { publicationCode: 'de/LTB', baseNumber: String(SAMPLE) }, select: { code: true } })) as { code: string }[]
+  if (sampleIssues.length) {
+    const contents = (await issueContents(sampleIssues.map((i) => i.code))).filter((c) => c.story.kind === 'n')
+    const cover = ltb
+      ? ((await prisma.recommendedItem.findFirst({ where: { recommendedCollectionId: ltb.id, number: SAMPLE }, select: { image: true } })) as { image: string | null } | null)
+      : null
+    sample = {
+      number: SAMPLE,
+      cover: cover?.image ?? null,
+      storyCount: contents.length,
+      stories: contents.slice(0, 5).map((c) => ({
+        title: c.title ?? c.story.title ?? c.story.originalTitle ?? '',
+        pages: c.story.pages,
+        people: [...new Map(c.credits.map((p) => [p.code, { code: p.code, name: p.name }])).values()].slice(0, 3),
+      })),
+    }
+  }
   // Mix the series so neighbours differ
   covers.sort((a, b) => hash(a.image) - hash(b.image))
 
@@ -104,6 +127,7 @@ async function load(): Promise<LandingData> {
     covers,
     shelf,
     backdrop: covers.map((c) => c.image),
+    sample,
     series,
     people: people.sort(order(PEOPLE)),
     characters: characters.sort(order(CHARACTERS)),
@@ -117,4 +141,4 @@ function hash(s: string) {
   return h
 }
 
-export const landingData = unstable_cache(load, ['landing-data-v3'], { revalidate: 86400, tags: ['inducks'] })
+export const landingData = unstable_cache(load, ['landing-data-v4'], { revalidate: 86400, tags: ['inducks'] })

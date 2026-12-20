@@ -76,13 +76,13 @@ export default function OnboardingTour() {
     },
     {
       id: 'browse-recommended',
-      title: 'Discover Recommended Collections',
-      description: 'Browse curated collections recommended by experts. Perfect starting points to grow your trove!',
+      title: 'Pick a series',
+      description: 'Every German Disney series is ready as a list. Pick one and it lands on your shelf with all its issues.',
       icon: Star,
       action: {
-        label: 'Browse Recommended',
+        label: 'Browse the series',
         onClick: () => {
-          window.location.href = '/recommended'
+          window.location.href = '/series'
           markStepComplete()
         },
       },

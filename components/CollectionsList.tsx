@@ -580,9 +580,9 @@ export default function CollectionsList() {
                 <Plus className="h-4 w-4" />
                 New collection
               </button>
-              <Link href="/recommended" className={btn.ghost}>
+              <Link href="/series" className={btn.ghost}>
                 <ListChecks className="h-4 w-4" />
-                Pick a ready-made list
+                Pick a series
               </Link>
             </>
           }
