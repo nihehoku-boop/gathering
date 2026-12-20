@@ -866,6 +866,24 @@ export default function Sidebar() {
             {/* Explore */}
             <div className="pt-5">
               <div className="px-3 pb-2 text-xs font-semibold uppercase tracking-[0.06em] text-[var(--text-muted)]">{t('nav.explore')}</div>
+            {/* Series from Inducks */}
+            <button
+              onMouseEnter={() => router.prefetch('/series')}
+              onClick={() => {
+                router.push('/series')
+                setIsSidebarOpen(false)
+              }}
+              className={cn(
+                "w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-left smooth-transition",
+                pathname?.startsWith('/series')
+                  ? "bg-[var(--bg-secondary)] text-[var(--text-primary)]"
+                  : "text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-primary)]"
+              )}
+            >
+              <BookOpen className="h-[18px] w-[18px]" strokeWidth={2} />
+              <span className="font-medium">{t('series.nav')}</span>
+            </button>
+
             {/* Recommended */}
             <button
               onMouseEnter={() => {
