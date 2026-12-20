@@ -160,8 +160,8 @@ const en = {
     nextUpdate: 'Updated every Sunday morning.',
   },
   landing: {
-    heroLead: 'Your Disney comics, issue by',
-    heroHighlight: 'issue.',
+    heroLead: 'Every Disney comic you own, in one place.',
+    heroHighlight: '',
     heroBody:
       'Lustiges Taschenbuch, Micky Maus, Donald Duck & Co and more than 600 other German series, with covers. Tick off what’s on your shelf and see right away what you’re missing.',
     ctaStart: 'Start your shelf',
@@ -383,8 +383,8 @@ const de: Messages = {
     nextUpdate: 'Aktualisiert jeden Sonntagmorgen.',
   },
   landing: {
-    heroLead: 'Deine Disney-Comics, Heft für',
-    heroHighlight: 'Heft.',
+    heroLead: 'Deine Disney-Comics, alle an einem Ort.',
+    heroHighlight: '',
     heroBody:
       'Lustiges Taschenbuch, Micky Maus, Donald Duck & Co und über 600 weitere deutsche Reihen, mit Covern. Hak ab, was im Regal steht, und sieh sofort, was dir noch fehlt.',
     ctaStart: 'Regal anlegen',

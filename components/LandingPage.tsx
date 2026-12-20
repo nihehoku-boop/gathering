@@ -82,8 +82,13 @@ export default function LandingPage({ data }: { data: LandingData }) {
           <div className="grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] gap-10 lg:gap-14 items-center max-w-7xl mx-auto">
             <div className="text-center lg:text-left">
               <h1 className="text-[40px] sm:text-5xl lg:text-6xl xl:text-[68px] font-extrabold mb-5 leading-[1.02] tracking-[-0.035em] text-[var(--text-primary)]">
-                {L.heroLead}{' '}
-                <span className="whitespace-nowrap rounded-lg bg-[var(--accent-color)] px-2 text-[var(--accent-ink)] [box-decoration-break:clone]">{L.heroHighlight}</span>
+                {L.heroLead}
+                {L.heroHighlight && (
+                  <>
+                    {' '}
+                    <span className="whitespace-nowrap rounded-lg bg-[var(--accent-color)] px-2 text-[var(--accent-ink)] [box-decoration-break:clone]">{L.heroHighlight}</span>
+                  </>
+                )}
               </h1>
               <p className="text-base sm:text-lg lg:text-xl text-[var(--text-secondary)] mb-7 leading-relaxed max-w-xl mx-auto lg:mx-0">{L.heroBody}</p>
               <div className="flex flex-col sm:flex-row gap-3 justify-center lg:justify-start">
