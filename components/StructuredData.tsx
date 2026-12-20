@@ -11,7 +11,7 @@ export default function StructuredData() {
     '@type': 'WebSite',
     name: 'Colletro',
     url: baseUrl,
-    description: 'Build your trove. Catalog books, comics, movies, and cards — with tags, editions, and wishlists.',
+    description: 'Collect Lustiges Taschenbuch and other Disney comics: every series with covers, progress, a wishlist and alerts for new volumes.',
     potentialAction: {
       '@type': 'SearchAction',
       target: {
@@ -28,7 +28,7 @@ export default function StructuredData() {
     name: 'Colletro',
     url: baseUrl,
     logo: `${baseUrl}/favicon.svg`,
-    description: 'A modern platform for managing your collections',
+    description: 'A home for collectors of Disney comics',
     sameAs: [], // Add social media links here when available
   }
 
@@ -39,7 +39,7 @@ export default function StructuredData() {
     url: baseUrl,
     applicationCategory: 'UtilityApplication',
     operatingSystem: 'Web',
-    description: 'Collection management platform for tracking books, comics, movies, cards, and more',
+    description: 'Collection tracker for Disney comics such as Lustiges Taschenbuch',
     offers: {
       '@type': 'Offer',
       price: '0',

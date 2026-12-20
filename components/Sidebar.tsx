@@ -1,5 +1,6 @@
 'use client'
 
+import { useI18n } from '@/lib/i18n/client'
 import { useEffect, useState, useMemo, useCallback, useRef } from 'react'
 import { useRouter, usePathname } from 'next/navigation'
 import Link from 'next/link'
@@ -53,6 +54,7 @@ interface Folder {
 }
 
 export default function Sidebar() {
+  const { t } = useI18n()
   const router = useRouter()
   const pathname = usePathname()
   const { data: session } = useSession()
@@ -622,7 +624,7 @@ export default function Sidebar() {
           <nav className="flex-1 overflow-y-auto px-3 pb-4 pt-2 space-y-0.5" aria-label="Main">
             {/* Your Collections */}
             <div>
-              <div className="px-3 pb-2 text-xs font-semibold uppercase tracking-[0.06em] text-[var(--text-muted)]">Library</div>
+              <div className="px-3 pb-2 text-xs font-semibold uppercase tracking-[0.06em] text-[var(--text-muted)]">{t('nav.library')}</div>
               <div className="flex items-center gap-2">
                 <button
                   onMouseEnter={() => {
@@ -656,7 +658,7 @@ export default function Sidebar() {
                 >
                   <div className="flex items-center gap-3">
                     <Library className="h-[18px] w-[18px]" strokeWidth={2} />
-                    <span className="font-medium">Your Collections</span>
+                    <span className="font-medium">{t('nav.yourCollections')}</span>
                   </div>
                   {isCollectionsOpen ? (
                     <ChevronDown className="h-4 w-4" />
@@ -696,7 +698,7 @@ export default function Sidebar() {
                         : "text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-primary)]"
                     )}
                   >
-                    <span>All Collections</span>
+                    <span>{t('nav.allCollections')}</span>
                   </button>
 
                   {/* Create Folder Input - Only shown when active */}
@@ -863,7 +865,7 @@ export default function Sidebar() {
             </div>
             {/* Explore */}
             <div className="pt-5">
-              <div className="px-3 pb-2 text-xs font-semibold uppercase tracking-[0.06em] text-[var(--text-muted)]">Explore</div>
+              <div className="px-3 pb-2 text-xs font-semibold uppercase tracking-[0.06em] text-[var(--text-muted)]">{t('nav.explore')}</div>
             {/* Recommended */}
             <button
               onMouseEnter={() => {
@@ -893,7 +895,7 @@ export default function Sidebar() {
               )}
             >
               <ListChecks className="h-[18px] w-[18px]" strokeWidth={2} />
-              <span className="font-medium">Ready-made lists</span>
+              <span className="font-medium">{t('nav.readyMade')}</span>
             </button>
 
             {/* Community Collections */}
@@ -925,7 +927,7 @@ export default function Sidebar() {
               )}
             >
               <Users className="h-[18px] w-[18px]" strokeWidth={2} />
-              <span className="font-medium">Community</span>
+              <span className="font-medium">{t('nav.community')}</span>
             </button>
 
             {/* Wishlist */}
@@ -957,7 +959,7 @@ export default function Sidebar() {
               )}
             >
               <Heart className="h-[18px] w-[18px]" strokeWidth={2} />
-              <span className="font-medium">Wishlist</span>
+              <span className="font-medium">{t('nav.wishlist')}</span>
             </button>
 
             </div>
@@ -965,11 +967,11 @@ export default function Sidebar() {
             {/* Your progress, moved here from the top bar */}
             {session?.user?.id && (
               <div className="pt-5">
-                <div className="px-3 pb-2 text-xs font-semibold uppercase tracking-[0.06em] text-[var(--text-muted)]">You</div>
+                <div className="px-3 pb-2 text-xs font-semibold uppercase tracking-[0.06em] text-[var(--text-muted)]">{t('nav.you')}</div>
                 {[
-                  { href: '/statistics', label: 'Statistics', icon: BarChart3 },
-                  { href: '/achievements', label: 'Achievements', icon: Award },
-                  { href: '/leaderboard', label: 'Leaderboard', icon: Trophy },
+                  { href: '/statistics', label: t('nav.statistics'), icon: BarChart3 },
+                  { href: '/achievements', label: t('nav.achievements'), icon: Award },
+                  { href: '/leaderboard', label: t('nav.leaderboard'), icon: Trophy },
                 ].map((item) => (
                   <Link
                     key={item.href}

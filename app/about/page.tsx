@@ -19,7 +19,7 @@ export default function AboutPage() {
   const faqItems = [
     {
       question: "How do I create a collection?",
-      answer: "Click the \"Create Collection\" button on the main page. Give your collection a name, choose a category, and optionally add a description, cover image, and tags. You can also select a template (like Comic Book, Trading Card, Film, etc.) to get pre-configured fields."
+      answer: "Click the \"Create Collection\" button on the main page. Give your collection a name and optionally add a description, cover image and tags. The Disney comic template comes with fields for publisher, release date, printing and condition. Faster still: add a ready-made list and every volume is already there."
     },
     {
       question: "How do I add items to my collection?",
@@ -43,7 +43,7 @@ export default function AboutPage() {
     },
     {
       question: "What templates are available?",
-      answer: "We offer templates for Comic Books, Trading Cards, Books, Video Games, Films/Blu-rays, and more. Each template comes with relevant fields pre-configured. You can also use the \"Custom\" template to define your own fields."
+      answer: "There is a template for Disney comics with fields for publisher, release date, printing, artist, writer and condition. With the \"Custom\" template you define your own fields."
     },
     {
       question: "How do I share my collections?",
@@ -92,7 +92,7 @@ export default function AboutPage() {
               </CardHeader>
               <CardContent className="space-y-4 text-[var(--text-secondary)]">
                 <p>
-                  Colletro is your collection trove — a home for books, comics, movies, and cards. It's a comprehensive collection management platform designed to help you track, organize, and manage your various collections. Whether you collect comics, books, movies, games, or any other items, Colletro provides the tools you need to stay organized.
+                  Colletro is a home for collectors of Disney comics. Every Lustiges Taschenbuch series is ready as a list with covers, new volumes arrive by themselves, and you always see what is still missing from your shelf.
                 </p>
                 <p>
                   With features like progress tracking, tagging, recommended collections, and more, Colletro makes it easy to keep track of what you have and what you're still looking for.
@@ -197,7 +197,7 @@ export default function AboutPage() {
                   Hi! I'm <strong className="text-[var(--text-primary)]">Nico "Henske"</strong>, the creator of Colletro. As a comic book collector myself, I found it challenging to track my collection progress effectively. Existing solutions either lacked the features I needed or had clunky interfaces that made managing large collections a chore.
                 </p>
                 <p>
-                  That's why I built Colletro - a modern, intuitive platform designed by a collector, for collectors. Whether you're tracking comics, trading cards, books, films, or any other collectibles, Colletro provides the tools you need to stay organized and see your progress at a glance.
+                  That's why I built Colletro - a modern, intuitive platform designed by a collector, for collectors. Colletro is now built for one thing: Disney comics, from Lustiges Taschenbuch to its many special series, with your progress at a glance.
                 </p>
                 <p className="text-sm italic border-t border-[var(--border-color)] pt-4">
                   <strong className="text-[var(--text-primary)]">Development Note:</strong> This platform was developed with the assistance of AI tools for certain coding tasks, including code generation, debugging, and optimization. All design decisions, feature planning, and final implementation were made by the developer.
@@ -230,22 +230,12 @@ export default function AboutPage() {
                 </CardDescription>
               </CardHeader>
               <CardContent className="space-y-4">
-                <div className="flex items-start gap-4 p-4 bg-[var(--bg-primary)] rounded-lg border border-[var(--border-color)]">
-                  <div className="flex-shrink-0">
-                    <img 
-                      src="https://www.themoviedb.org/assets/2/v4/logos/v2/blue_short-8e7b30f73a4020692cc94f794c356c81506d9bfc7d01065f5a8c1370c85545e2.svg" 
-                      alt="TMDb Logo" 
-                      className="h-8 w-auto"
-                    />
-                  </div>
-                  <div className="flex-1 text-[var(--text-secondary)] text-sm">
-                    <p className="mb-2">
-                      <strong className="text-[var(--text-primary)]">The Movie Database (TMDb)</strong> - Movie data and poster images for film collections are provided by TMDb.
-                    </p>
-                    <p className="text-xs italic">
-                      This product uses the TMDb API but is not endorsed or certified by TMDb.
-                    </p>
-                  </div>
+                <div className="p-4 bg-[var(--bg-primary)] rounded-lg border border-[var(--border-color)] text-[var(--text-secondary)] text-sm">
+                  <p>
+                    <strong className="text-[var(--text-primary)]">Lustiges Taschenbuch</strong> - Volumes, covers and release dates of the LTB series come from{' '}
+                    <a href="https://www.lustiges-taschenbuch.de" target="_blank" rel="noopener noreferrer" className="underline underline-offset-2 hover:text-[var(--text-primary)]">lustiges-taschenbuch.de</a>{' '}
+                    by Egmont Ehapa Media. Colletro is a fan project and is not affiliated with Egmont or Disney.
+                  </p>
                 </div>
               </CardContent>
             </Card>

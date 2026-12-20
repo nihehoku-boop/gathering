@@ -90,6 +90,14 @@ const nextConfig = {
   experimental: {
     optimizeCss: true,
   },
+  // The old category landing pages from before Colletro focused on Disney comics
+  async redirects() {
+    return ['books', 'trading-cards', 'comics', 'movies', 'video-games', 'vinyl-records'].map((slug) => ({
+      source: `/collect/${slug}`,
+      destination: slug === 'comics' ? '/collect/disney-comics' : '/',
+      permanent: true,
+    }))
+  },
   // Security headers
   async headers() {
     return [

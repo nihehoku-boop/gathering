@@ -3,15 +3,19 @@
 import { useRouter } from 'next/navigation'
 import { useSession } from 'next-auth/react'
 import { Button } from '@/components/ui/button'
-import { ArrowRight, Sparkles, ChevronDown, ChevronDown as ArrowDown, Library, ListChecks, Target, Heart, Check } from 'lucide-react'
+import { ArrowRight, Sparkles, ChevronDown, Library, Bell, Target, Heart, Check } from 'lucide-react'
 import LogoIcon from './LogoIcon'
 import Link from 'next/link'
 import Image from 'next/image'
 import { COLLECT_PAGES } from '@/lib/collect-pages'
+import { useI18n } from '@/lib/i18n/client'
+import LanguageSwitch from './LanguageSwitch'
 
 export default function LandingPage() {
   const router = useRouter()
   const { data: session } = useSession()
+  const { messages } = useI18n()
+  const L = messages.landing
 
   const handleGetStarted = () => {
     if (session) {
@@ -21,40 +25,13 @@ export default function LandingPage() {
     }
   }
 
-  const features = [
-    {
-      icon: Library,
-      title: 'Every collection in one place',
-      description: 'Books, comics, films, trading cards, coins. Each collection gets its own cover grid, so you see the shelf, not a spreadsheet.',
-      details: ['As many collections as you like', 'Custom fields, tags and folders', 'Import from CSV, export any time', 'Works on your phone'],
-      screenshot: '/screenshots/my trove.png',
-      imageSide: 'right' as const,
-    },
-    {
-      icon: ListChecks,
-      title: 'Start from a ready-made list',
-      description: 'Pick a complete checklist for a series or set and skip the typing. Then you only tick off what you already own.',
-      details: ['Every volume or card already listed', 'Covers included where we have them', 'Updates when the series grows', 'Lists shared by other collectors'],
-      screenshot: '/screenshots/community collections.png',
-      imageSide: 'left' as const,
-    },
-    {
-      icon: Target,
-      title: 'Know what is missing',
-      description: 'A percentage and a tally strip for every collection, and a Missing filter that shows only the gaps.',
-      details: ['Progress for each collection and overall', 'Filter by owned or missing', 'Search by name or number', 'Statistics and achievements'],
-      screenshot: '/screenshots/statistics.png',
-      imageSide: 'right' as const,
-    },
-    {
-      icon: Heart,
-      title: 'Take the wishlist hunting',
-      description: 'Put missing items on your wishlist, grouped by collection. Share the link before a birthday or open it at the next fair.',
-      details: ['One tap from missing to wishlist', 'Share it with a private link', 'Tick it off when you find it', 'Your owned items stay private'],
-      screenshot: '/screenshots/my wishlist.png',
-      imageSide: 'left' as const,
-    },
+  const featureVisuals = [
+    { icon: Library, screenshot: '/screenshots/my trove.png', imageSide: 'right' as const },
+    { icon: Bell, screenshot: '/screenshots/community collections.png', imageSide: 'left' as const },
+    { icon: Target, screenshot: '/screenshots/statistics.png', imageSide: 'right' as const },
+    { icon: Heart, screenshot: '/screenshots/my wishlist.png', imageSide: 'left' as const },
   ]
+  const features = L.features.map((f, i) => ({ ...f, ...featureVisuals[i] }))
 
   return (
     <div className="min-h-screen text-[var(--text-primary)] overflow-hidden relative bg-[var(--bg-primary)]">
@@ -69,19 +46,20 @@ export default function LandingPage() {
               <span className="text-base sm:text-lg lg:text-2xl font-bold text-[var(--text-primary)] tracking-tighter">Colletro</span>
             </Link>
             <div className="flex items-center gap-2 sm:gap-4 flex-shrink-0">
+              <LanguageSwitch />
               {!session && (
                 <>
                   <Link 
                     href="/auth/signin"
                     className="text-[var(--text-secondary)] hover:text-[var(--text-primary)] smooth-transition text-xs sm:text-sm font-medium hidden sm:block"
                   >
-                    Sign In
+                    {messages.nav.signIn}
                   </Link>
                   <Button
                     onClick={handleGetStarted}
                     className="bg-[var(--accent-color)] hover:bg-[var(--accent-color-hover)] text-[var(--accent-ink)] smooth-transition rounded-full px-3 sm:px-5 lg:px-6 text-xs sm:text-sm py-1.5 sm:py-2 lg:py-2.5 whitespace-nowrap"
                   >
-                    Get Started
+                    {messages.nav.getStarted}
                   </Button>
                 </>
               )}
@@ -90,7 +68,7 @@ export default function LandingPage() {
                   onClick={handleGetStarted}
                   className="bg-[var(--accent-color)] hover:bg-[var(--accent-color-hover)] text-[var(--accent-ink)] smooth-transition rounded-full px-3 sm:px-5 lg:px-6 text-xs sm:text-sm py-1.5 sm:py-2 lg:py-2.5 whitespace-nowrap"
                 >
-                  My collections
+                  {messages.nav.myCollections}
                 </Button>
               )}
             </div>
@@ -103,11 +81,11 @@ export default function LandingPage() {
             {/* Text Side */}
             <div className="text-center lg:text-left order-2 lg:order-1">
               <h1 className="text-[40px] sm:text-5xl md:text-6xl lg:text-7xl font-extrabold mb-4 sm:mb-5 lg:mb-6 leading-[1.02] tracking-[-0.035em] px-2 sm:px-0 text-[var(--text-primary)]">
-                Know exactly what&rsquo;s still{' '}
-                <span className="whitespace-nowrap rounded-lg bg-[var(--accent-color)] px-2 text-[var(--accent-ink)] [box-decoration-break:clone]">missing.</span>
+                {L.heroLead}{' '}
+                <span className="whitespace-nowrap rounded-lg bg-[var(--accent-color)] px-2 text-[var(--accent-ink)] [box-decoration-break:clone]">{L.heroHighlight}</span>
               </h1>
               <p className="text-base sm:text-lg lg:text-xl text-[var(--text-secondary)] mb-6 sm:mb-7 lg:mb-8 leading-relaxed max-w-xl mx-auto lg:mx-0 px-2 sm:px-0">
-                Catalog books, comics, films, cards and coins. See every cover, tick off what you own, and take the gaps with you when you go hunting.
+                {L.heroBody}
               </p>
               <div className="flex flex-col sm:flex-row gap-3 sm:gap-4 lg:gap-4 justify-center lg:justify-start px-2 sm:px-0">
               <Button
@@ -115,7 +93,7 @@ export default function LandingPage() {
                 size="lg"
                 className="bg-[var(--accent-color)] hover:bg-[var(--accent-color-hover)] text-[var(--accent-ink)] text-sm sm:text-base lg:text-lg px-5 sm:px-7 lg:px-8 py-3 sm:py-5 lg:py-6 rounded-full smooth-transition group w-full sm:w-auto"
               >
-                  {session ? 'Go to your collections' : 'Start a collection'}
+                  {session ? L.ctaGo : L.ctaStart}
                 <ArrowRight className="ml-2 h-4 w-4 sm:h-5 sm:w-5 lg:h-5 lg:w-5 group-hover:translate-x-1 smooth-transition" />
               </Button>
               {!session && (
@@ -125,7 +103,7 @@ export default function LandingPage() {
                     size="lg"
                     className="border-[var(--border-hover)] text-[var(--text-primary)] hover:bg-[var(--bg-tertiary)] text-sm sm:text-base lg:text-lg px-5 sm:px-7 lg:px-8 py-3 sm:py-5 lg:py-6 rounded-full smooth-transition w-full sm:w-auto"
                   >
-                    Sign In
+                    {messages.nav.signIn}
                   </Button>
                 </Link>
               )}
@@ -134,13 +112,13 @@ export default function LandingPage() {
 
             {/* Product preview: a collection as the app shows it */}
             <div className="order-1 mb-4 flex justify-center sm:mb-5 lg:order-2 lg:mb-0" aria-hidden="true">
-              <HeroPreview />
+              <HeroPreview category={L.previewCategory} title={L.previewTitle} missing={L.missing} />
             </div>
           </div>
           {/* Scroll Indicator - Only visible on mobile */}
           <div className="flex justify-center mt-8 sm:mt-0 lg:hidden">
             <div className="flex flex-col items-center gap-2">
-              <span className="text-xs text-[var(--text-secondary)] mb-1">Scroll to explore</span>
+              <span className="text-xs text-[var(--text-secondary)] mb-1">{L.scroll}</span>
               <ChevronDown className="h-6 w-6 text-[var(--accent-text)]" />
             </div>
           </div>
@@ -246,40 +224,15 @@ export default function LandingPage() {
           <div className="max-w-4xl mx-auto">
             <div className="text-center mb-8 sm:mb-12 animate-fade-in">
               <h2 className="text-3xl sm:text-4xl lg:text-5xl font-bold mb-3 sm:mb-4 text-[var(--text-primary)]">
-                Questions?
+                {L.faqTitle}
               </h2>
               <p className="text-lg sm:text-xl text-[var(--text-secondary)]">
-                We've got answers
+                {L.faqSubtitle}
               </p>
             </div>
 
             <div className="space-y-4">
-              {[
-                {
-                  question: "Is Colletro really free?",
-                  answer: "Yes! Colletro is completely free to use. You can create unlimited collections, add as many items as you want, and enjoy all the core features without paying a cent. We believe everyone should be able to organize their collections without breaking the bank."
-                },
-                {
-                  question: "What kinds of collections can I track?",
-                  answer: "Pretty much anything! Books, comics, trading cards, vinyl records, movies, video games, collectibles, artwork — if you collect it, you can track it. We've got templates for the most popular collection types, plus you can create custom fields for anything unique to your collection."
-                },
-                {
-                  question: "Can I share my collections with others?",
-                  answer: "Absolutely! You can share individual collections via private links, or share them with the community. You control what's public and what stays private. It's a great way to show off your collection or get recommendations from fellow collectors."
-                },
-                {
-                  question: "What if I want to export my data?",
-                  answer: "No worries! You can export your collections as CSV files anytime. Your data belongs to you, and we want to make sure you can take it with you whenever you need it. We're also working on additional export formats."
-                },
-                {
-                  question: "Do you have a mobile app?",
-                  answer: "Not yet, but Colletro works great on mobile browsers! The site is fully responsive, so you can manage your collections from your phone or tablet. A native mobile app might come in the future if there's enough interest."
-                },
-                {
-                  question: "How do you keep my data safe?",
-                  answer: "Security is super important to us. We use industry-standard encryption, secure authentication, and regular backups. Your collections are private by default, and you have full control over what you share. We take your privacy seriously."
-                }
-              ].map((faq, index) => (
+              {L.faq.map((faq, index) => (
                 <details
                   key={index}
                   className="group bg-[var(--bg-secondary)] border border-[var(--border-color)] rounded-xl overflow-hidden smooth-transition hover:border-[var(--accent-color)]/30 animate-fade-up"
@@ -289,11 +242,11 @@ export default function LandingPage() {
                   }}
                 >
                   <summary className="flex items-center justify-between p-4 sm:p-6 cursor-pointer list-none text-[var(--text-primary)] font-medium text-base sm:text-lg smooth-transition hover:text-[var(--accent-text)]">
-                    <span className="pr-4">{faq.question}</span>
+                    <span className="pr-4">{faq.q}</span>
                     <ChevronDown className="h-4 w-4 sm:h-5 sm:w-5 text-[var(--text-secondary)] group-open:rotate-180 smooth-transition flex-shrink-0" />
                   </summary>
                   <div className="px-4 sm:px-6 pb-4 sm:pb-6 text-[var(--text-secondary)] leading-relaxed faq-answer text-sm sm:text-base">
-                    {faq.answer}
+                    {faq.a}
                   </div>
                 </details>
               ))}
@@ -314,17 +267,17 @@ export default function LandingPage() {
                   <Sparkles className="h-8 w-8 sm:h-12 sm:w-12 text-[var(--accent-text)]" />
                 </div>
                 <h2 className="text-2xl sm:text-3xl lg:text-4xl xl:text-5xl font-bold mb-3 sm:mb-4 text-[var(--text-primary)]">
-              Ready to get started?
+              {L.ctaTitle}
             </h2>
             <p className="text-base sm:text-lg lg:text-xl text-[var(--text-secondary)] mb-6 sm:mb-8 max-w-2xl mx-auto px-2 sm:px-0">
-                  Join Colletro today and start organizing your collections
+                  {L.ctaBody}
             </p>
             <Button
               onClick={handleGetStarted}
               size="lg"
               className="bg-[var(--accent-color)] hover:bg-[var(--accent-color-hover)] text-[var(--accent-ink)] text-sm sm:text-base lg:text-lg px-6 sm:px-8 py-4 sm:py-6 rounded-full smooth-transition group w-full sm:w-auto"
             >
-                  {session ? 'Go to your collections' : 'Start for free'}
+                  {session ? L.ctaGo : L.ctaFree}
               <ArrowRight className="ml-2 h-4 w-4 sm:h-5 sm:w-5 group-hover:translate-x-1 smooth-transition" />
             </Button>
               </div>
@@ -337,7 +290,7 @@ export default function LandingPage() {
       <div className="relative py-10 sm:py-14 border-t border-[var(--border-color)]">
         <div className="container mx-auto px-4 sm:px-6 lg:px-20">
           <p className="text-center text-[var(--text-secondary)] text-sm sm:text-base mb-4 sm:mb-6">
-            What do you collect?
+            {L.more}
           </p>
           <div className="flex flex-wrap justify-center gap-2 sm:gap-3">
             {COLLECT_PAGES.map((page) => (
@@ -363,36 +316,36 @@ export default function LandingPage() {
             </div>
             <div className="flex items-center gap-4 sm:gap-6 text-[var(--text-secondary)] text-xs sm:text-sm flex-wrap justify-center">
               <Link href="/blog" className="hover:text-[var(--text-primary)] smooth-transition">
-                Blog
+                {L.footer.blog}
               </Link>
               <Link href="/about" className="hover:text-[var(--text-primary)] smooth-transition">
-                About
+                {L.footer.about}
               </Link>
               <Link href="/help" className="hover:text-[var(--text-primary)] smooth-transition">
-                Help
+                {L.footer.help}
               </Link>
               <Link href="/impressum" className="hover:text-[var(--text-primary)] smooth-transition">
-                Impressum
+                {L.footer.imprint}
               </Link>
               <Link href="/terms" className="hover:text-[var(--text-primary)] smooth-transition">
-                Terms
+                {L.footer.terms}
               </Link>
               <Link href="/privacy" className="hover:text-[var(--text-primary)] smooth-transition">
-                Privacy
+                {L.footer.privacy}
               </Link>
               <Link href="/cookies" className="hover:text-[var(--text-primary)] smooth-transition">
-                Cookies
+                {L.footer.cookies}
               </Link>
               <Link href="/cookies#settings" className="hover:text-[var(--text-primary)] smooth-transition">
-                Cookie settings
+                {L.footer.cookieSettings}
               </Link>
               {session && (
                 <>
                   <Link href="/community" className="hover:text-[var(--text-primary)] smooth-transition">
-                    Community
+                    {L.footer.community}
                   </Link>
                   <Link href="/recommended" className="hover:text-[var(--text-primary)] smooth-transition">
-                    Recommended
+                    {L.footer.readyMade}
                   </Link>
                 </>
               )}
@@ -405,7 +358,7 @@ export default function LandingPage() {
 }
 
 /** A small, static picture of a collection: covers, missing gaps and the progress number. */
-function HeroPreview() {
+function HeroPreview({ category, title, missing }: { category: string; title: string; missing: string }) {
   const tiles = [
     { n: 1, owned: true, hue: '#7C93FF' },
     { n: 2, owned: true, hue: '#FF8FB8' },
@@ -422,8 +375,8 @@ function HeroPreview() {
     <div className="w-full max-w-[460px] rotate-[1.5deg] rounded-[28px] bg-[var(--bg-secondary)] p-5 shadow-[0_30px_80px_rgba(0,0,0,0.35)] sm:p-6">
       <div className="mb-4 flex items-end justify-between gap-4">
         <div>
-          <div className="text-xs text-[var(--text-muted)]">Comics</div>
-          <div className="font-display text-xl font-bold tracking-[-0.02em] text-[var(--text-primary)]">The paperback series</div>
+          <div className="text-xs text-[var(--text-muted)]">{category}</div>
+          <div className="font-display text-xl font-bold tracking-[-0.02em] text-[var(--text-primary)]">{title}</div>
         </div>
         <div className="font-display text-[44px] font-extrabold leading-none tracking-[-0.04em] text-[var(--text-primary)]">{percent}%</div>
       </div>
@@ -446,7 +399,7 @@ function HeroPreview() {
           ) : (
             <div key={t.n} className="relative flex aspect-[2/3] items-center justify-center rounded-lg border-2 border-dashed border-[var(--border-hover)]">
               <span className="font-display text-lg font-extrabold text-[var(--text-muted)]">{t.n}</span>
-              <span className="absolute bottom-1.5 rounded-full bg-[var(--bg-tertiary)] px-1.5 text-[10px] font-semibold text-[var(--text-secondary)]">Missing</span>
+              <span className="absolute bottom-1.5 rounded-full bg-[var(--bg-tertiary)] px-1.5 text-[10px] font-semibold text-[var(--text-secondary)]">{missing}</span>
             </div>
           )
         )}
