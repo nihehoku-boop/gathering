@@ -1,8 +1,12 @@
 import { NextAuthOptions } from 'next-auth'
+import { emailWhere } from '@/lib/user-email'
 import CredentialsProvider from 'next-auth/providers/credentials'
 import { prisma } from '@/lib/prisma'
 import bcrypt from 'bcryptjs'
 import { checkRateLimit, rateLimitConfigs } from '@/lib/rate-limit'
+
+// bcrypt hash of a random string, only used to spend the same time on unknown addresses
+const DUMMY_HASH = '$2b$10$HAbgpA57oCOAOKCB0rZjjOeOQTahCrS7XGkQbaBu1POaaIjm4u9UO'
 
 export const authOptions: NextAuthOptions = {
   providers: [
@@ -36,8 +40,8 @@ export const authOptions: NextAuthOptions = {
           throw new Error('TooManyAttempts')
         }
 
-        const user = await prisma.user.findUnique({
-          where: { email: credentials.email },
+        const user = await prisma.user.findFirst({
+          where: emailWhere(credentials.email),
           select: {
             id: true,
             email: true,
@@ -50,6 +54,8 @@ export const authOptions: NextAuthOptions = {
         })
 
         if (!user || !user.password) {
+          // Same work as a real check, so the response time doesn't reveal which addresses have an account
+          await bcrypt.compare(credentials.password, DUMMY_HASH)
           return null
         }
 

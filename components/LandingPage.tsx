@@ -3,8 +3,12 @@
 import { useRouter } from 'next/navigation'
 import { useSession } from 'next-auth/react'
 import { Button } from '@/components/ui/button'
-import { ArrowRight, Sparkles, ChevronDown, Library, Bell, Target, Heart, Check } from 'lucide-react'
-import type { LandingData, LandingCover } from '@/lib/landing-data'
+import { ArrowRight, Sparkles, ChevronDown } from 'lucide-react'
+import type { LandingData } from '@/lib/landing-data'
+import CoverDrift from './landing/CoverDrift'
+import Reveal from './landing/Reveal'
+import CountUp from './landing/CountUp'
+import ShelfDemo from './landing/ShelfDemo'
 import { characterName } from '@/lib/inducks-shared'
 import { skipOptimization } from '@/components/catalog/CatalogCard'
 import LogoIcon from './LogoIcon'
@@ -29,8 +33,6 @@ export default function LandingPage({ data }: { data: LandingData }) {
     }
   }
 
-  const icons = [Library, Bell, Target, Heart]
-  const features = L.features.map((f, i) => ({ ...f, icon: icons[i] }))
   const fmt = (n: number) => n.toLocaleString(locale === 'de' ? 'de-DE' : 'en-US')
 
   return (
@@ -104,7 +106,9 @@ export default function LandingPage({ data }: { data: LandingData }) {
                 </Link>
               </div>
             </div>
-            <CoverWall covers={data.covers} missing={L.missing} />
+            <div className="relative h-[420px] overflow-hidden rounded-[28px] sm:h-[520px] lg:h-[600px] [mask-image:linear-gradient(to_bottom,transparent,black_14%,black_86%,transparent)]">
+              <CoverDrift images={data.covers.map((c) => c.image)} columns={4} coverWidth={150} className="h-full -rotate-[5deg] scale-[1.12]" />
+            </div>
           </div>
         </div>
       </div>
@@ -120,7 +124,7 @@ export default function LandingPage({ data }: { data: LandingData }) {
           ].map(([n, label]) => (
             <div key={label as string} className="text-center lg:text-left">
               <dt className="sr-only">{label}</dt>
-              <dd className="font-display text-3xl font-extrabold tracking-[-0.03em] text-[var(--text-primary)] sm:text-4xl">{fmt(n as number)}</dd>
+              <dd className="font-display text-3xl font-extrabold tracking-[-0.03em] tabular-nums text-[var(--text-primary)] sm:text-4xl"><CountUp value={n as number} locale={locale} /></dd>
               <dd className="text-sm text-[var(--text-secondary)]">{label}</dd>
             </div>
           ))}
@@ -141,6 +145,7 @@ export default function LandingPage({ data }: { data: LandingData }) {
         <ul className="grid grid-cols-2 gap-4 sm:grid-cols-4">
           {data.series.map((s, i) => (
             <li key={s.slug}>
+              <Reveal delay={(i % 4) * 90} className="h-full">
               <Link
                 href={`/series/${s.slug}`}
                 className="group block h-full rounded-2xl bg-[var(--bg-secondary)] p-3 smooth-transition hover:-translate-y-1 hover:bg-[var(--bg-tertiary)]"
@@ -165,6 +170,7 @@ export default function LandingPage({ data }: { data: LandingData }) {
                   {fmt(s.issueCount)} {L.issues}
                 </div>
               </Link>
+              </Reveal>
             </li>
           ))}
         </ul>
@@ -172,6 +178,7 @@ export default function LandingPage({ data }: { data: LandingData }) {
 
       {/* Stories, artists and characters */}
       <section className="container mx-auto max-w-7xl px-4 pb-16 sm:px-6 lg:px-20 lg:pb-24">
+        <Reveal>
         <div className="rounded-[28px] bg-[var(--bg-secondary)] p-6 sm:p-10">
           <div className="mb-8 max-w-2xl">
             <h2 className="text-3xl font-bold tracking-[-0.02em] sm:text-4xl">{L.discoverTitle}</h2>
@@ -188,34 +195,35 @@ export default function LandingPage({ data }: { data: LandingData }) {
             />
           </div>
         </div>
+        </Reveal>
       </section>
 
-      {/* What Colletro does */}
-      <section className="container mx-auto max-w-7xl px-4 pb-16 sm:px-6 lg:px-20 lg:pb-24">
-        <h2 className="mb-8 text-3xl font-bold tracking-[-0.02em] sm:text-4xl">{L.featuresTitle}</h2>
-        <div className="grid gap-4 sm:grid-cols-2">
-          {features.map((f, i) => (
-            <div key={f.title} className="rounded-2xl border border-[var(--border-color)] p-6 sm:p-7">
-              <span
-                className="mb-4 inline-flex h-11 w-11 items-center justify-center rounded-xl"
-                style={{ background: `color-mix(in srgb, ${TINTS[i % TINTS.length]} 30%, transparent)` }}
-              >
-                <f.icon className="h-5 w-5 text-[var(--text-primary)]" />
-              </span>
-              <h3 className="text-xl font-bold leading-snug">{f.title}</h3>
-              <p className="mt-2 text-[var(--text-secondary)] leading-relaxed">{f.description}</p>
-              <ul className="mt-4 flex flex-wrap gap-2">
-                {f.details.map((d) => (
-                  <li key={d} className="inline-flex items-center gap-1.5 rounded-full bg-[var(--bg-secondary)] px-3 py-1 text-sm text-[var(--text-secondary)]">
-                    <Check className="h-3.5 w-3.5 text-[var(--accent-text)]" strokeWidth={3} />
-                    {d}
-                  </li>
-                ))}
-              </ul>
-            </div>
+      {/* Try it: tick off real volumes */}
+      <section className="container mx-auto max-w-7xl px-4 pb-14 sm:px-6 lg:px-20 lg:pb-20">
+        <Reveal className="grid items-center gap-8 lg:grid-cols-[0.8fr_1.2fr] lg:gap-14">
+          <div>
+            <h2 className="text-3xl font-bold tracking-[-0.02em] sm:text-4xl">{L.demoTitle}</h2>
+            <p className="mt-3 text-lg leading-relaxed text-[var(--text-secondary)]">{L.demoBody}</p>
+          </div>
+          <ShelfDemo
+            shelf={data.shelf}
+            labels={{ series: L.demoSeries, owned: L.demoOwned, wish: L.demoWish, hint: L.demoHint, missing: L.missing }}
+          />
+        </Reveal>
+      </section>
+
+      {/* Everything else, as a slow ticker */}
+      <div className="overflow-hidden border-y border-[var(--border-color)] py-5" aria-label={L.ticker.join(', ')}>
+        <div className="ticker flex w-max gap-10 whitespace-nowrap" aria-hidden="true">
+          {[...L.ticker, ...L.ticker].map((t, i) => (
+            <span key={i} className="flex items-center gap-10 font-display text-2xl font-bold tracking-[-0.02em] text-[var(--text-primary)] sm:text-3xl">
+              {t}
+              <span className="text-[var(--accent-text)]">✦</span>
+            </span>
           ))}
         </div>
-      </section>
+      </div>
+
 
       {/* FAQ Section */}
       <div className="relative py-12 sm:py-16 lg:py-32 z-10">
@@ -369,42 +377,6 @@ export default function LandingPage({ data }: { data: LandingData }) {
 
 // Playful tints behind covers and icons, from the app's palette
 const TINTS = ['#FFD45C', '#7C93FF', '#FF8FB8', '#7FE0C4', '#FF9A76', '#C3A6FF']
-
-/** Real covers in a slightly tilted grid; a few show as gaps, like in a collection. */
-function CoverWall({ covers, missing }: { covers: LandingCover[]; missing: string }) {
-  const shown = covers.slice(0, 12)
-  const gaps = new Set([2, 7, 9])
-  return (
-    <div className="relative mx-auto w-full max-w-[560px]" aria-hidden="true">
-      <div className="grid rotate-[-2deg] grid-cols-4 gap-2.5 sm:gap-3">
-        {shown.map((c, i) => (
-          <div
-            key={c.image}
-            className={`relative aspect-[2/3] overflow-hidden rounded-lg smooth-transition hover:-translate-y-1 hover:rotate-1 ${i % 2 ? 'translate-y-4' : ''} ${i >= 8 ? 'hidden sm:block' : ''} ${
-              gaps.has(i) ? 'border-2 border-dashed border-[var(--border-hover)]' : 'shadow-[0_14px_30px_rgba(0,0,0,0.35)]'
-            }`}
-          >
-            <Image
-              src={c.image}
-              alt=""
-              fill
-              sizes="(min-width: 1024px) 140px, 25vw"
-              className={`object-cover ${gaps.has(i) ? 'opacity-25 grayscale' : ''}`}
-              unoptimized={skipOptimization(c.image)}
-            />
-            {gaps.has(i) ? (
-              <span className="absolute inset-x-0 bottom-2 mx-auto w-fit rounded-full bg-[var(--bg-tertiary)] px-2 py-0.5 text-[11px] font-semibold text-[var(--text-primary)]">{missing}</span>
-            ) : (
-              <span className="absolute right-1.5 top-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-[var(--bg-primary)] text-[var(--accent-text)]">
-                <Check className="h-3 w-3" strokeWidth={3.5} />
-              </span>
-            )}
-          </div>
-        ))}
-      </div>
-    </div>
-  )
-}
 
 function NameGroup({ label, hrefBase, names, unit, fmt }: { label: string; hrefBase: string; names: { code: string; name: string; count: number }[]; unit: string; fmt: (n: number) => string }) {
   return (

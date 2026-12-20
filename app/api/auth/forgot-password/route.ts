@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { emailWhere } from '@/lib/user-email'
 import { prisma } from '@/lib/prisma'
 import crypto from 'crypto'
 import { withRateLimit } from '@/lib/rate-limit-middleware'
@@ -27,8 +28,8 @@ async function forgotPasswordHandler(request: NextRequest) {
     }
 
     // Find user
-    const user = await prisma.user.findUnique({
-      where: { email },
+    const user = await prisma.user.findFirst({
+      where: emailWhere(email),
     })
 
     // Always return success to prevent email enumeration

@@ -40,30 +40,60 @@ async function addWishlistItemsHandler(request: NextRequest) {
       })
     }
 
-    // Add items to wishlist using createMany for efficiency
-    // This reduces 75 individual operations to just 1 bulk operation
-    const createdItems = await prisma.wishlistItem.createMany({
-      data: items.map((item: any) => ({
-        wishlistId: wishlist.id,
-        itemId: item.itemId || null,
-        collectionId: item.collectionId || null,
-        itemName: item.itemName,
-        itemNumber: item.itemNumber || null,
-        itemImage: item.itemImage || null,
-        collectionName: item.collectionName || null,
-        notes: item.notes || null,
-      })),
-      skipDuplicates: true, // Skip if item already in wishlist
-    })
+    if (items.length > 2000) {
+      return NextResponse.json({ error: 'Too many items at once' }, { status: 400 })
+    }
 
-    // Fetch the created items to return them (createMany doesn't return created records)
+    // Items from a collection must be the user's own; name, number and cover come from the database
+    const ids = [...new Set(items.map((item: any) => item.itemId).filter((id: unknown): id is string => typeof id === 'string'))] as string[]
+    const owned = ids.length
+      ? ((await prisma.item.findMany({
+          where: { id: { in: ids }, collection: { userId: session.user.id } },
+          select: { id: true, name: true, number: true, image: true, collectionId: true, collection: { select: { name: true } } },
+        })) as { id: string; name: string; number: number | null; image: string | null; collectionId: string; collection: { name: string } }[])
+      : []
+    const ownedById = new Map(owned.map((i) => [i.id, i]))
+    // There is no unique index, so skip what is already on the list ourselves
+    const already = new Set(
+      ((await prisma.wishlistItem.findMany({ where: { wishlistId: wishlist.id, itemId: { in: ids } }, select: { itemId: true } })) as { itemId: string | null }[]).map((w) => w.itemId)
+    )
+
+    const seen = new Set<string>()
+    const rows = []
+    for (const item of items as any[]) {
+      if (item.itemId) {
+        const own = ownedById.get(item.itemId)
+        if (!own || already.has(own.id) || seen.has(own.id)) continue
+        seen.add(own.id)
+        rows.push({
+          wishlistId: wishlist.id,
+          itemId: own.id,
+          collectionId: own.collectionId,
+          itemName: own.name,
+          itemNumber: own.number,
+          itemImage: own.image,
+          collectionName: own.collection.name,
+          notes: typeof item.notes === 'string' ? item.notes.slice(0, 1000) : null,
+        })
+      } else if (typeof item.itemName === 'string' && item.itemName.trim()) {
+        // A free entry that is not in any collection
+        rows.push({
+          wishlistId: wishlist.id,
+          itemId: null,
+          collectionId: null,
+          itemName: item.itemName.trim().slice(0, 300),
+          itemNumber: Number.isInteger(item.itemNumber) ? item.itemNumber : null,
+          itemImage: null,
+          collectionName: typeof item.collectionName === 'string' ? item.collectionName.slice(0, 200) : null,
+          notes: typeof item.notes === 'string' ? item.notes.slice(0, 1000) : null,
+        })
+      }
+    }
+    const createdItems = rows.length ? await prisma.wishlistItem.createMany({ data: rows }) : { count: 0 }
+
     const wishlistItems = await prisma.wishlistItem.findMany({
-      where: {
-        wishlistId: wishlist.id,
-        itemId: { in: items.map((item: any) => item.itemId).filter(Boolean) },
-      },
+      where: { wishlistId: wishlist.id, itemId: { in: ids } },
       orderBy: { createdAt: 'desc' },
-      take: items.length, // Limit to the items we just added
     })
 
     return NextResponse.json({ success: true, items: wishlistItems, count: createdItems.count })

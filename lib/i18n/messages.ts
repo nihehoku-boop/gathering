@@ -182,29 +182,13 @@ const en = {
     charactersLabel: 'Characters',
     stories: 'stories',
     coverNote: 'Covers © Egmont Ehapa Media, partly shown from Comic Vine.',
-    featuresTitle: 'Made for collectors',
-    features: [
-      {
-        title: 'Every series, every issue',
-        description: 'More than 600 German Disney series are ready to go, from the pocket books to the magazine. One click and the series is on your shelf.',
-        details: ['Covers for the big series', 'Variant covers included', 'Your own collections for everything else'],
-      },
-      {
-        title: 'New issues arrive by themselves',
-        description: 'When a new volume comes out it lands in your collection on its own, and the bell lets you know.',
-        details: ['Checked every day', 'Your ticks and notes stay as they are'],
-      },
-      {
-        title: 'See at a glance what’s missing',
-        description: 'A percentage and a tally strip for every series, and a Missing filter that shows only the gaps.',
-        details: ['Progress per series and overall', 'Search by title or number'],
-      },
-      {
-        title: 'Take the wishlist to the fair',
-        description: 'Put missing issues on your wishlist and share the link before a birthday or open it at the next flea market.',
-        details: ['Share it with a private link', 'What you own stays private'],
-      },
-    ],
+    demoTitle: 'Try it',
+    demoBody: 'Ten real volumes of the main series. Tick off what you have: the progress grows, and what’s missing goes on your wishlist.',
+    demoSeries: 'Lustiges Taschenbuch',
+    demoHint: 'Tap a volume to tick it off',
+    demoOwned: 'on your shelf',
+    demoWish: 'on the wishlist',
+    ticker: ['New volumes arrive by themselves', 'Variant covers', 'Share your wishlist with a link', 'Progress for every series', 'Search by title or number', 'Your notes stay yours', 'Free, no ads'],
     faqTitle: 'Questions?',
     faqSubtitle: 'Here are the answers',
     faq: [
@@ -421,29 +405,13 @@ const de: Messages = {
     charactersLabel: 'Figuren',
     stories: 'Geschichten',
     coverNote: 'Cover © Egmont Ehapa Media, teils angezeigt von Comic Vine.',
-    featuresTitle: 'Für Sammler gemacht',
-    features: [
-      {
-        title: 'Jede Reihe, jedes Heft',
-        description: 'Über 600 deutsche Disney-Reihen sind fertig angelegt, vom Taschenbuch bis zum Micky-Maus-Heft. Ein Klick, und die Reihe steht in deinem Regal.',
-        details: ['Cover für die großen Reihen', 'Mit Cover-Varianten', 'Eigene Sammlungen für alles andere'],
-      },
-      {
-        title: 'Neue Bände kommen von selbst',
-        description: 'Erscheint ein neuer Band, landet er von allein in deiner Sammlung, und die Glocke sagt dir Bescheid.',
-        details: ['Täglicher Abgleich', 'Deine Häkchen und Notizen bleiben'],
-      },
-      {
-        title: 'Auf einen Blick, was fehlt',
-        description: 'Für jede Reihe eine Prozentzahl und eine Strichliste, dazu ein Filter, der nur die Lücken zeigt.',
-        details: ['Fortschritt je Reihe und insgesamt', 'Suche nach Titel oder Nummer'],
-      },
-      {
-        title: 'Die Wunschliste geht mit auf die Börse',
-        description: 'Fehlende Hefte kommen auf die Wunschliste. Teil den Link vor dem Geburtstag oder öffne ihn auf dem nächsten Flohmarkt.',
-        details: ['Teilen per privatem Link', 'Was du besitzt, bleibt privat'],
-      },
-    ],
+    demoTitle: 'Probier’s aus',
+    demoBody: 'Zehn echte Bände der Hauptreihe. Hak ab, was du hast: Der Fortschritt wächst, und was fehlt, landet auf der Wunschliste.',
+    demoSeries: 'Lustiges Taschenbuch',
+    demoHint: 'Tipp auf einen Band, um ihn abzuhaken',
+    demoOwned: 'im Regal',
+    demoWish: 'auf der Wunschliste',
+    ticker: ['Neue Bände kommen von selbst', 'Cover-Varianten', 'Wunschliste per Link teilen', 'Fortschritt für jede Reihe', 'Suche nach Titel oder Nummer', 'Deine Notizen bleiben deine', 'Kostenlos und ohne Werbung'],
     faqTitle: 'Fragen?',
     faqSubtitle: 'Hier die Antworten',
     faq: [
