@@ -4,6 +4,9 @@ import { useRouter } from 'next/navigation'
 import { useSession } from 'next-auth/react'
 import { Button } from '@/components/ui/button'
 import { ArrowRight, Sparkles, ChevronDown, Library, Bell, Target, Heart, Check } from 'lucide-react'
+import type { LandingData, LandingCover } from '@/lib/landing-data'
+import { characterName } from '@/lib/inducks-shared'
+import { skipOptimization } from '@/components/catalog/CatalogCard'
 import LogoIcon from './LogoIcon'
 import Link from 'next/link'
 import Image from 'next/image'
@@ -12,10 +15,10 @@ import { useI18n } from '@/lib/i18n/client'
 import LanguageSwitch from './LanguageSwitch'
 import InducksCredit from './series/InducksCredit'
 
-export default function LandingPage() {
+export default function LandingPage({ data }: { data: LandingData }) {
   const router = useRouter()
   const { data: session } = useSession()
-  const { messages } = useI18n()
+  const { messages, locale } = useI18n()
   const L = messages.landing
 
   const handleGetStarted = () => {
@@ -26,13 +29,9 @@ export default function LandingPage() {
     }
   }
 
-  const featureVisuals = [
-    { icon: Library, screenshot: '/screenshots/my trove.png', imageSide: 'right' as const },
-    { icon: Bell, screenshot: '/screenshots/community collections.png', imageSide: 'left' as const },
-    { icon: Target, screenshot: '/screenshots/statistics.png', imageSide: 'right' as const },
-    { icon: Heart, screenshot: '/screenshots/my wishlist.png', imageSide: 'left' as const },
-  ]
-  const features = L.features.map((f, i) => ({ ...f, ...featureVisuals[i] }))
+  const icons = [Library, Bell, Target, Heart]
+  const features = L.features.map((f, i) => ({ ...f, icon: icons[i] }))
+  const fmt = (n: number) => n.toLocaleString(locale === 'de' ? 'de-DE' : 'en-US')
 
   return (
     <div className="min-h-screen text-[var(--text-primary)] overflow-hidden relative bg-[var(--bg-primary)]">
@@ -76,148 +75,147 @@ export default function LandingPage() {
           </div>
         </nav>
 
-        {/* Hero Content - Split Layout */}
-        <div className="relative z-10 container mx-auto px-4 sm:px-6 lg:px-20 pt-24 sm:pt-32 lg:pt-0 pb-4 sm:py-8 lg:py-32 overflow-hidden min-h-[calc(100vh-80px)] sm:min-h-auto flex flex-col justify-center">
-          <div className="grid lg:grid-cols-2 gap-6 sm:gap-8 lg:gap-16 items-center max-w-7xl mx-auto">
-            {/* Text Side */}
-            <div className="text-center lg:text-left order-2 lg:order-1">
-              <h1 className="text-[40px] sm:text-5xl md:text-6xl lg:text-7xl font-extrabold mb-4 sm:mb-5 lg:mb-6 leading-[1.02] tracking-[-0.035em] px-2 sm:px-0 text-[var(--text-primary)]">
+        {/* Hero: text and a wall of real covers */}
+        <div className="relative z-10 container mx-auto px-4 sm:px-6 lg:px-20 pt-10 pb-12 sm:pt-16 lg:pt-20 lg:pb-20">
+          <div className="grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] gap-10 lg:gap-14 items-center max-w-7xl mx-auto">
+            <div className="text-center lg:text-left">
+              <h1 className="text-[40px] sm:text-5xl lg:text-6xl xl:text-[68px] font-extrabold mb-5 leading-[1.02] tracking-[-0.035em] text-[var(--text-primary)]">
                 {L.heroLead}{' '}
                 <span className="whitespace-nowrap rounded-lg bg-[var(--accent-color)] px-2 text-[var(--accent-ink)] [box-decoration-break:clone]">{L.heroHighlight}</span>
               </h1>
-              <p className="text-base sm:text-lg lg:text-xl text-[var(--text-secondary)] mb-6 sm:mb-7 lg:mb-8 leading-relaxed max-w-xl mx-auto lg:mx-0 px-2 sm:px-0">
-                {L.heroBody}
-              </p>
-              <div className="flex flex-col sm:flex-row gap-3 sm:gap-4 lg:gap-4 justify-center lg:justify-start px-2 sm:px-0">
-              <Button
-                onClick={handleGetStarted}
-                size="lg"
-                className="bg-[var(--accent-color)] hover:bg-[var(--accent-color-hover)] text-[var(--accent-ink)] text-sm sm:text-base lg:text-lg px-5 sm:px-7 lg:px-8 py-3 sm:py-5 lg:py-6 rounded-full smooth-transition group w-full sm:w-auto"
-              >
+              <p className="text-base sm:text-lg lg:text-xl text-[var(--text-secondary)] mb-7 leading-relaxed max-w-xl mx-auto lg:mx-0">{L.heroBody}</p>
+              <div className="flex flex-col sm:flex-row gap-3 justify-center lg:justify-start">
+                <Button
+                  onClick={handleGetStarted}
+                  size="lg"
+                  className="bg-[var(--accent-color)] hover:bg-[var(--accent-color-hover)] text-[var(--accent-ink)] text-base px-7 py-5 rounded-full smooth-transition group w-full sm:w-auto"
+                >
                   {session ? L.ctaGo : L.ctaStart}
-                <ArrowRight className="ml-2 h-4 w-4 sm:h-5 sm:w-5 lg:h-5 lg:w-5 group-hover:translate-x-1 smooth-transition" />
-              </Button>
-              {!session && (
-                <Link href="/auth/signin" className="w-full sm:w-auto">
+                  <ArrowRight className="ml-2 h-5 w-5 group-hover:translate-x-1 smooth-transition" />
+                </Button>
+                <Link href="/series" className="w-full sm:w-auto">
                   <Button
                     variant="outline"
                     size="lg"
-                    className="border-[var(--border-hover)] text-[var(--text-primary)] hover:bg-[var(--bg-tertiary)] text-sm sm:text-base lg:text-lg px-5 sm:px-7 lg:px-8 py-3 sm:py-5 lg:py-6 rounded-full smooth-transition w-full sm:w-auto"
+                    className="border-[var(--border-hover)] text-[var(--text-primary)] hover:bg-[var(--bg-tertiary)] text-base px-7 py-5 rounded-full smooth-transition w-full sm:w-auto"
                   >
-                    {messages.nav.signIn}
+                    {L.browseSeries}
                   </Button>
                 </Link>
-              )}
               </div>
             </div>
-
-            {/* Product preview: a collection as the app shows it */}
-            <div className="order-1 mb-4 flex justify-center sm:mb-5 lg:order-2 lg:mb-0" aria-hidden="true">
-              <HeroPreview category={L.previewCategory} title={L.previewTitle} missing={L.missing} />
-            </div>
-          </div>
-          {/* Scroll Indicator - Only visible on mobile */}
-          <div className="flex justify-center mt-8 sm:mt-0 lg:hidden">
-            <div className="flex flex-col items-center gap-2">
-              <span className="text-xs text-[var(--text-secondary)] mb-1">{L.scroll}</span>
-              <ChevronDown className="h-6 w-6 text-[var(--accent-text)]" />
-            </div>
+            <CoverWall covers={data.covers} missing={L.missing} />
           </div>
         </div>
       </div>
 
-      {/* Feature Sections - Continuous Flow */}
-      <div className="relative">
-        {features.map((feature, index) => (
-          <section
-            key={index}
-            className="py-12 sm:py-16 lg:py-32 relative"
-          >
-            <div className="container mx-auto px-4 sm:px-6 lg:px-20">
-              <div className="grid lg:grid-cols-2 gap-8 sm:gap-12 lg:gap-16 items-center max-w-7xl mx-auto">
-                {/* Image Side */}
-                <div
-                  className={
-                    feature.imageSide === 'left'
-                      ? 'order-2 lg:order-1 lg:col-start-1'
-                      : 'order-2 lg:order-2 lg:col-start-2'
-                  }
-                >
-                  <div style={{ perspective: '1000px' }} className="hidden lg:block">
-                    <div className="relative rounded-2xl overflow-hidden border border-[var(--border-color)] bg-[var(--bg-secondary)] shadow-2xl transform-gpu transition-transform duration-300 hover:scale-105" style={{
-                      transform: feature.imageSide === 'left' 
-                        ? 'perspective(1000px) rotateY(5deg) rotateX(2deg) translateZ(20px)'
-                        : 'perspective(1000px) rotateY(-5deg) rotateX(2deg) translateZ(20px)',
-                    }}>
-                      <div className="aspect-video">
-                        <Image
-                          src={feature.screenshot}
-                          alt={feature.title}
-                          width={800}
-                          height={600}
-                          className="w-full h-full object-cover"
-                          priority={index < 2}
-                        />
-                      </div>
-                    </div>
-                  </div>
-                  {/* Mobile: Simpler version without 3D effect */}
-                  <div className="lg:hidden">
-                    <div className="relative rounded-xl overflow-hidden border border-[var(--border-color)] bg-[var(--bg-secondary)] shadow-xl">
-                      <div className="aspect-video">
-                        <Image
-                          src={feature.screenshot}
-                          alt={feature.title}
-                          width={800}
-                          height={600}
-                          className="w-full h-full object-cover"
-                          priority={index < 2}
-                        />
-                      </div>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Text Side */}
-                <div
-                  className={
-                    feature.imageSide === 'left'
-                      ? 'order-1 lg:order-2 lg:col-start-2'
-                      : 'order-1 lg:order-1 lg:col-start-1'
-                  }
-                >
-                  <div className="max-w-xl mx-auto lg:mx-0 px-2 sm:px-0">
-                    {/* Title with Icon Next to It */}
-                    <div className="flex items-center gap-3 sm:gap-4 mb-3 sm:mb-4">
-                      <span className="flex h-12 w-12 flex-shrink-0 items-center justify-center rounded-2xl bg-[var(--accent-color)] text-[var(--accent-ink)] sm:h-14 sm:w-14">
-                        <feature.icon className="h-6 w-6 sm:h-7 sm:w-7" strokeWidth={2.2} />
-                      </span>
-                      <h2 className="text-2xl sm:text-3xl lg:text-4xl xl:text-5xl font-bold text-[var(--text-primary)] leading-tight">
-                        {feature.title}
-                      </h2>
-                    </div>
-
-                    {/* Description */}
-                    <p className="text-base sm:text-lg lg:text-xl text-[var(--text-secondary)] mb-6 sm:mb-8 leading-relaxed">
-                      {feature.description}
-                    </p>
-
-                    {/* Details List */}
-                    <ul className="space-y-2 sm:space-y-3">
-                      {feature.details.map((detail, detailIndex) => (
-                        <li key={detailIndex} className="flex items-start gap-2 sm:gap-3">
-                          <div className="mt-1.5 w-1.5 h-1.5 rounded-full bg-[var(--accent-color)] flex-shrink-0"></div>
-                          <span className="text-[var(--text-secondary)] text-sm sm:text-base lg:text-lg">{detail}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                </div>
-              </div>
+      {/* The catalogue in numbers */}
+      <div className="border-y border-[var(--border-color)] bg-[var(--bg-secondary)]">
+        <dl className="container mx-auto grid max-w-7xl grid-cols-2 gap-6 px-4 py-8 sm:px-6 lg:grid-cols-4 lg:px-20">
+          {[
+            [data.totals.series, L.statSeries],
+            [data.totals.issues, L.statIssues],
+            [data.totals.stories, L.statStories],
+            [data.totals.people, L.statPeople],
+          ].map(([n, label]) => (
+            <div key={label as string} className="text-center lg:text-left">
+              <dt className="sr-only">{label}</dt>
+              <dd className="font-display text-3xl font-extrabold tracking-[-0.03em] text-[var(--text-primary)] sm:text-4xl">{fmt(n as number)}</dd>
+              <dd className="text-sm text-[var(--text-secondary)]">{label}</dd>
             </div>
-          </section>
-        ))}
+          ))}
+        </dl>
       </div>
+
+      {/* Popular series */}
+      <section className="container mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-20 lg:py-24">
+        <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <h2 className="text-3xl font-bold tracking-[-0.02em] sm:text-4xl">{L.seriesTitle}</h2>
+            <p className="mt-2 max-w-xl text-[var(--text-secondary)]">{L.seriesBody}</p>
+          </div>
+          <Link href="/series" className="inline-flex items-center gap-1 font-medium text-[var(--accent-text)] hover:underline underline-offset-4">
+            {L.seriesAll} <ArrowRight className="h-4 w-4" />
+          </Link>
+        </div>
+        <ul className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+          {data.series.map((s, i) => (
+            <li key={s.slug}>
+              <Link
+                href={`/series/${s.slug}`}
+                className="group block h-full rounded-2xl bg-[var(--bg-secondary)] p-3 smooth-transition hover:-translate-y-1 hover:bg-[var(--bg-tertiary)]"
+              >
+                <div
+                  className="relative mb-3 aspect-[4/5] overflow-hidden rounded-xl"
+                  style={{ background: `color-mix(in srgb, ${TINTS[i % TINTS.length]} 22%, var(--bg-primary))` }}
+                >
+                  {s.cover && (
+                    <Image
+                      src={s.cover}
+                      alt=""
+                      fill
+                      sizes="(min-width: 640px) 25vw, 50vw"
+                      className="object-contain p-3 drop-shadow-[0_10px_18px_rgba(0,0,0,0.35)] smooth-transition group-hover:scale-[1.04] group-hover:-rotate-1"
+                      unoptimized={skipOptimization(s.cover)}
+                    />
+                  )}
+                </div>
+                <div className="line-clamp-2 font-semibold leading-snug text-[var(--text-primary)]">{s.title}</div>
+                <div className="mt-0.5 text-sm text-[var(--text-secondary)]">
+                  {fmt(s.issueCount)} {L.issues}
+                </div>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      {/* Stories, artists and characters */}
+      <section className="container mx-auto max-w-7xl px-4 pb-16 sm:px-6 lg:px-20 lg:pb-24">
+        <div className="rounded-[28px] bg-[var(--bg-secondary)] p-6 sm:p-10">
+          <div className="mb-8 max-w-2xl">
+            <h2 className="text-3xl font-bold tracking-[-0.02em] sm:text-4xl">{L.discoverTitle}</h2>
+            <p className="mt-3 text-[var(--text-secondary)] leading-relaxed">{L.discoverBody}</p>
+          </div>
+          <div className="space-y-7">
+            <NameGroup label={L.peopleLabel} hrefBase="/people" names={data.people.map((p) => ({ code: p.code, name: p.name, count: p.storyCount }))} unit={L.stories} fmt={fmt} />
+            <NameGroup
+              label={L.charactersLabel}
+              hrefBase="/characters"
+              names={data.characters.map((c) => ({ code: c.code, name: characterName(c, locale), count: c.storyCount }))}
+              unit={L.stories}
+              fmt={fmt}
+            />
+          </div>
+        </div>
+      </section>
+
+      {/* What Colletro does */}
+      <section className="container mx-auto max-w-7xl px-4 pb-16 sm:px-6 lg:px-20 lg:pb-24">
+        <h2 className="mb-8 text-3xl font-bold tracking-[-0.02em] sm:text-4xl">{L.featuresTitle}</h2>
+        <div className="grid gap-4 sm:grid-cols-2">
+          {features.map((f, i) => (
+            <div key={f.title} className="rounded-2xl border border-[var(--border-color)] p-6 sm:p-7">
+              <span
+                className="mb-4 inline-flex h-11 w-11 items-center justify-center rounded-xl"
+                style={{ background: `color-mix(in srgb, ${TINTS[i % TINTS.length]} 30%, transparent)` }}
+              >
+                <f.icon className="h-5 w-5 text-[var(--text-primary)]" />
+              </span>
+              <h3 className="text-xl font-bold leading-snug">{f.title}</h3>
+              <p className="mt-2 text-[var(--text-secondary)] leading-relaxed">{f.description}</p>
+              <ul className="mt-4 flex flex-wrap gap-2">
+                {f.details.map((d) => (
+                  <li key={d} className="inline-flex items-center gap-1.5 rounded-full bg-[var(--bg-secondary)] px-3 py-1 text-sm text-[var(--text-secondary)]">
+                    <Check className="h-3.5 w-3.5 text-[var(--accent-text)]" strokeWidth={3} />
+                    {d}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </div>
+      </section>
 
       {/* FAQ Section */}
       <div className="relative py-12 sm:py-16 lg:py-32 z-10">
@@ -356,60 +354,77 @@ export default function LandingPage() {
             </div>
           </div>
           <InducksCredit className="mt-6 text-center md:text-left" />
+          <p className="mt-2 text-center text-sm text-[var(--text-muted)] md:text-left">
+            {L.coverNote.split('Comic Vine')[0]}
+            <a href="https://comicvine.gamespot.com" target="_blank" rel="noopener noreferrer" className="underline underline-offset-2 hover:text-[var(--text-primary)]">
+              Comic Vine
+            </a>
+            {L.coverNote.split('Comic Vine')[1]}
+          </p>
         </div>
       </footer>
     </div>
   )
 }
 
-/** A small, static picture of a collection: covers, missing gaps and the progress number. */
-function HeroPreview({ category, title, missing }: { category: string; title: string; missing: string }) {
-  const tiles = [
-    { n: 1, owned: true, hue: '#7C93FF' },
-    { n: 2, owned: true, hue: '#FF8FB8' },
-    { n: 3, owned: false },
-    { n: 4, owned: true, hue: '#7FE0C4' },
-    { n: 5, owned: true, hue: '#FF9A76' },
-    { n: 6, owned: false },
-    { n: 7, owned: true, hue: '#C3A6FF' },
-    { n: 8, owned: true, hue: '#FFD45C' },
-  ]
-  const owned = tiles.filter((t) => t.owned).length
-  const percent = Math.round((owned / tiles.length) * 100)
+// Playful tints behind covers and icons, from the app's palette
+const TINTS = ['#FFD45C', '#7C93FF', '#FF8FB8', '#7FE0C4', '#FF9A76', '#C3A6FF']
+
+/** Real covers in a slightly tilted grid; a few show as gaps, like in a collection. */
+function CoverWall({ covers, missing }: { covers: LandingCover[]; missing: string }) {
+  const shown = covers.slice(0, 12)
+  const gaps = new Set([2, 7, 9])
   return (
-    <div className="w-full max-w-[460px] rotate-[1.5deg] rounded-[28px] bg-[var(--bg-secondary)] p-5 shadow-[0_30px_80px_rgba(0,0,0,0.35)] sm:p-6">
-      <div className="mb-4 flex items-end justify-between gap-4">
-        <div>
-          <div className="text-xs text-[var(--text-muted)]">{category}</div>
-          <div className="font-display text-xl font-bold tracking-[-0.02em] text-[var(--text-primary)]">{title}</div>
-        </div>
-        <div className="font-display text-[44px] font-extrabold leading-none tracking-[-0.04em] text-[var(--text-primary)]">{percent}%</div>
-      </div>
-      <div className="mb-5 flex gap-[3px]">
-        {tiles.map((t) => (
-          <span key={t.n} className="h-2 flex-1 rounded-full" style={{ background: t.owned ? 'var(--accent-color)' : 'var(--track-color)' }} />
-        ))}
-      </div>
-      <div className="grid grid-cols-4 gap-2.5">
-        {tiles.map((t) =>
-          t.owned ? (
-            <div key={t.n} className="relative aspect-[2/3] overflow-hidden rounded-lg" style={{ background: t.hue }}>
-              <div className="absolute inset-x-2 top-2 h-1.5 rounded-full bg-black/20" />
-              <div className="absolute inset-x-2 top-5 h-1.5 w-2/3 rounded-full bg-black/15" />
-              <div className="absolute bottom-2 left-2 font-display text-lg font-extrabold text-black/50">{t.n}</div>
+    <div className="relative mx-auto w-full max-w-[560px]" aria-hidden="true">
+      <div className="grid rotate-[-2deg] grid-cols-4 gap-2.5 sm:gap-3">
+        {shown.map((c, i) => (
+          <div
+            key={c.image}
+            className={`relative aspect-[2/3] overflow-hidden rounded-lg smooth-transition hover:-translate-y-1 hover:rotate-1 ${i % 2 ? 'translate-y-4' : ''} ${i >= 8 ? 'hidden sm:block' : ''} ${
+              gaps.has(i) ? 'border-2 border-dashed border-[var(--border-hover)]' : 'shadow-[0_14px_30px_rgba(0,0,0,0.35)]'
+            }`}
+          >
+            <Image
+              src={c.image}
+              alt=""
+              fill
+              sizes="(min-width: 1024px) 140px, 25vw"
+              className={`object-cover ${gaps.has(i) ? 'opacity-25 grayscale' : ''}`}
+              unoptimized={skipOptimization(c.image)}
+            />
+            {gaps.has(i) ? (
+              <span className="absolute inset-x-0 bottom-2 mx-auto w-fit rounded-full bg-[var(--bg-tertiary)] px-2 py-0.5 text-[11px] font-semibold text-[var(--text-primary)]">{missing}</span>
+            ) : (
               <span className="absolute right-1.5 top-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-[var(--bg-primary)] text-[var(--accent-text)]">
                 <Check className="h-3 w-3" strokeWidth={3.5} />
               </span>
-            </div>
-          ) : (
-            <div key={t.n} className="relative flex aspect-[2/3] items-center justify-center rounded-lg border-2 border-dashed border-[var(--border-hover)]">
-              <span className="font-display text-lg font-extrabold text-[var(--text-muted)]">{t.n}</span>
-              <span className="absolute bottom-1.5 rounded-full bg-[var(--bg-tertiary)] px-1.5 text-[10px] font-semibold text-[var(--text-secondary)]">{missing}</span>
-            </div>
-          )
-        )}
+            )}
+          </div>
+        ))}
       </div>
     </div>
   )
 }
 
+function NameGroup({ label, hrefBase, names, unit, fmt }: { label: string; hrefBase: string; names: { code: string; name: string; count: number }[]; unit: string; fmt: (n: number) => string }) {
+  return (
+    <div>
+      <h3 className="mb-3 text-sm font-semibold text-[var(--text-secondary)]">{label}</h3>
+      <ul className="flex flex-wrap gap-2">
+        {names.map((n) => (
+          <li key={n.code}>
+            <Link
+              href={`${hrefBase}/${encodeURIComponent(n.code)}`}
+              className="inline-flex items-baseline gap-2 rounded-full bg-[var(--bg-primary)] px-4 py-2 smooth-transition hover:bg-[var(--accent-color)] hover:text-[var(--accent-ink)] group"
+            >
+              <span className="font-semibold">{n.name}</span>
+              <span className="text-sm text-[var(--text-muted)] group-hover:text-[var(--accent-ink)]">
+                {fmt(n.count)} {unit}
+              </span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </div>
+  )
+}
