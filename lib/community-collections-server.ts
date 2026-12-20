@@ -29,7 +29,6 @@ export async function getFirstPageCommunityCollections() {
         select: {
           id: true,
           name: true,
-          email: true,
           image: true,
           badge: true,
           isVerified: true,

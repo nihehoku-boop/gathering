@@ -2,6 +2,7 @@ import { NextAuthOptions } from 'next-auth'
 import CredentialsProvider from 'next-auth/providers/credentials'
 import { prisma } from '@/lib/prisma'
 import bcrypt from 'bcryptjs'
+import { checkRateLimit, rateLimitConfigs } from '@/lib/rate-limit'
 
 export const authOptions: NextAuthOptions = {
   providers: [
@@ -11,9 +12,28 @@ export const authOptions: NextAuthOptions = {
         email: { label: 'Email', type: 'email' },
         password: { label: 'Password', type: 'password' },
       },
-      async authorize(credentials) {
+      async authorize(credentials, req) {
         if (!credentials?.email || !credentials?.password) {
           return null
+        }
+
+        // Brute-force protection: limit attempts per email address and per IP
+        const email = credentials.email.trim().toLowerCase()
+        const headers = (req?.headers || {}) as Record<string, string | string[] | undefined>
+        const forwarded = headers['x-forwarded-for']
+        const forwardedValue = Array.isArray(forwarded) ? forwarded[0] : forwarded
+        const realIp = headers['x-real-ip']
+        const ip =
+          forwardedValue?.split(',')[0]?.trim() ||
+          (Array.isArray(realIp) ? realIp[0] : realIp) ||
+          'unknown'
+
+        const [byEmail, byIp] = await Promise.all([
+          checkRateLimit(`email:${email}`, rateLimitConfigs.login),
+          checkRateLimit(`ip:${ip}`, rateLimitConfigs.loginIp),
+        ])
+        if (!byEmail.success || !byIp.success) {
+          throw new Error('TooManyAttempts')
         }
 
         const user = await prisma.user.findUnique({

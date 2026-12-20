@@ -13,7 +13,6 @@ import { getBadgeEmoji } from '@/lib/badges'
 interface LeaderboardEntry {
   id: string
   name: string
-  email: string
   image: string | null
   isVerified: boolean
   badge: string | null

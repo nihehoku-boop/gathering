@@ -33,7 +33,6 @@ interface CommunityCollection {
   user: {
     id: string
     name: string | null
-    email?: string
     image: string | null
     badge: string | null
     isVerified: boolean
