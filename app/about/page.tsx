@@ -238,6 +238,8 @@ export default function AboutPage() {
                   </p>
                   <p className="mt-3">
                     <strong className="text-[var(--text-primary)]">Micky Maus</strong> - Covers of the Micky Maus magazine come from{' '}
+                    <a href="https://comicvine.gamespot.com" target="_blank" rel="noopener noreferrer" className="underline underline-offset-2 hover:text-[var(--text-primary)]">Comic Vine</a>
+                    {' '}(shown from their server),{' '}
                     <a href="https://www.coverbrowser.com/covers/micky-maus" target="_blank" rel="noopener noreferrer" className="underline underline-offset-2 hover:text-[var(--text-primary)]">coverbrowser.com</a>{' '}
                     and the{' '}
                     <a href="https://www.egmont-shop.de/magazine/micky-maus/" target="_blank" rel="noopener noreferrer" className="underline underline-offset-2 hover:text-[var(--text-primary)]">Egmont Shop</a>.

@@ -9,7 +9,7 @@ import { cn } from '@/lib/utils'
 /** Hosts whose images the Next optimiser cannot fetch. */
 export function skipOptimization(src: string) {
   const s = src.toLowerCase()
-  return s.startsWith('/ltbcover/') || s.includes('localhost') || s.includes('tcgdx') || s.includes('tcgdex') || s.includes('ygoprodeck')
+  return s.startsWith('/ltbcover/') || s.includes('localhost') || s.includes('tcgdx') || s.includes('comicvine') || s.includes('tcgdex') || s.includes('ygoprodeck')
 }
 
 export interface CatalogCardProps {

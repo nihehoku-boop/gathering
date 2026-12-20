@@ -11,6 +11,7 @@ export type CoverCredit = { sources: { name: string; url: string }[] }
 export const COVER_CREDITS: Record<string, CoverCredit> = {
   'de/MM': {
     sources: [
+      { name: 'Comic Vine', url: 'https://comicvine.gamespot.com/micky-maus/4050-32111/' },
       { name: 'coverbrowser.com', url: 'https://www.coverbrowser.com/covers/micky-maus' },
       { name: 'egmont-shop.de', url: 'https://www.egmont-shop.de/magazine/micky-maus/' },
     ],

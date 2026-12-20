@@ -264,7 +264,7 @@ export default function SeriesDetail({ slug }: { slug: string }) {
           {S.coversFrom}{' '}
           {series.coverCredit.sources.map((src, i) => (
             <span key={src.url}>
-              {i > 0 && ` ${S.and} `}
+              {i > 0 && (i === series.coverCredit!.sources.length - 1 ? ` ${S.and} ` : ', ')}
               <a href={src.url} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2 hover:text-[var(--text-primary)]">
                 {src.name}
               </a>

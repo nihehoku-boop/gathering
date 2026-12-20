@@ -2,7 +2,9 @@
  * Attaches covers to the ready-made list of an Inducks series. The map file
  * is JSON, { "<Inducks issue number>": "<image URL or local file>" }, e.g.
  * { "1961-26": "/tmp/covers/288.jpg" }. Pictures go to Cloudinary; issues
- * that already have a cover are left alone.
+ * that already have a cover are left alone. With --link the URLs are stored
+ * as they are and the pictures stay on the source's server (Comic Vine only
+ * allows linking, not copying).
  *
  *   npx tsx scripts/import-series-covers.ts --code=de/MM --map=covers.json --dry
  *   npx tsx scripts/import-series-covers.ts --code=de/MM --map=covers.json
@@ -18,6 +20,7 @@ async function main() {
   const code = arg('code')
   const mapFile = arg('map')
   const dry = process.argv.includes('--dry')
+  const link = process.argv.includes('--link')
   if (!code || !mapFile) throw new Error('--code and --map are required')
   const map = JSON.parse(readFileSync(mapFile, 'utf8')) as Record<string, string>
   const slug = codeToSlug(code)
@@ -49,7 +52,7 @@ async function main() {
       added++
       continue
     }
-    const image = await storeCover(source, `${slug}__${base}`, `gathering/covers/${slug}`)
+    const image = link ? source : await storeCover(source, `${slug}__${base}`, `gathering/covers/${slug}`)
     if (!image) {
       failed++
       console.log(`! ${base}: upload failed`)
