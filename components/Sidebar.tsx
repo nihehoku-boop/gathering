@@ -5,7 +5,7 @@ import { useEffect, useState, useMemo, useCallback, useRef } from 'react'
 import { useRouter, usePathname } from 'next/navigation'
 import Link from 'next/link'
 import { useSession } from 'next-auth/react'
-import { Palette, Smile, Sparkles, Award, BarChart3, Trophy, Star, Users, ListChecks, Library, BookOpen, ChevronRight, ChevronDown, X, Heart, Folder, FolderPlus, Trash2, Edit, GripVertical, Plus, Bug, Coffee } from 'lucide-react'
+import { Palette, Smile, Sparkles, Award, BarChart3, Trophy, Star, Users, Library, BookOpen, ChevronRight, ChevronDown, X, Heart, Folder, FolderPlus, Trash2, Edit, GripVertical, Plus, Bug, Coffee } from 'lucide-react'
 import LogoIcon from './LogoIcon'
 import { cn } from '@/lib/utils'
 import { Progress } from '@/components/ui/progress'
@@ -862,6 +862,37 @@ export default function Sidebar() {
                   )}
                 </div>
               )}
+            {/* Wishlist */}
+            <button
+              onMouseEnter={() => {
+                // Prefetch route and data on hover
+                if (!prefetchedRoutes.current.has('/wishlist')) {
+                  prefetchedRoutes.current.add('/wishlist')
+                  // Prefetch the route
+                  router.prefetch('/wishlist')
+                  // Prefetch the API data
+                  fetch('/api/wishlist', { 
+                    method: 'GET',
+                    cache: 'no-store',
+                    headers: { 'Cache-Control': 'no-cache' }
+                  }).catch(() => {})
+                  console.log('[Prefetch] Prefetching /wishlist')
+                }
+              }}
+              onClick={() => {
+                router.push('/wishlist')
+                setIsSidebarOpen(false)
+              }}
+              className={cn(
+                "w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-left smooth-transition",
+                isActive('/wishlist')
+                  ? "bg-[var(--bg-secondary)] text-[var(--text-primary)]"
+                  : "text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-primary)]"
+              )}
+            >
+              <Heart className="h-[18px] w-[18px]" strokeWidth={2} />
+              <span className="font-medium">{t('nav.wishlist')}</span>
+            </button>
             </div>
             {/* Explore */}
             <div className="pt-5">
@@ -936,38 +967,6 @@ export default function Sidebar() {
               <span className="font-medium">{t('stories.charactersNav')}</span>
             </button>
 
-            {/* Recommended */}
-            <button
-              onMouseEnter={() => {
-                // Prefetch route and data on hover
-                if (!prefetchedRoutes.current.has('/recommended')) {
-                  prefetchedRoutes.current.add('/recommended')
-                  // Prefetch the route
-                  router.prefetch('/recommended')
-                  // Prefetch the API data
-                  fetch('/api/recommended-collections?summary=1', { 
-                    method: 'GET',
-                    cache: 'no-store',
-                    headers: { 'Cache-Control': 'no-cache' }
-                  }).catch(() => {})
-                  console.log('[Prefetch] Prefetching /recommended')
-                }
-              }}
-              onClick={() => {
-                router.push('/recommended')
-                setIsSidebarOpen(false)
-              }}
-              className={cn(
-                "w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-left smooth-transition",
-                isActive('/recommended')
-                  ? "bg-[var(--bg-secondary)] text-[var(--text-primary)]"
-                  : "text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-primary)]"
-              )}
-            >
-              <ListChecks className="h-[18px] w-[18px]" strokeWidth={2} />
-              <span className="font-medium">{t('nav.readyMade')}</span>
-            </button>
-
             {/* Community Collections */}
             <button
               onMouseEnter={() => {
@@ -998,38 +997,6 @@ export default function Sidebar() {
             >
               <Users className="h-[18px] w-[18px]" strokeWidth={2} />
               <span className="font-medium">{t('nav.community')}</span>
-            </button>
-
-            {/* Wishlist */}
-            <button
-              onMouseEnter={() => {
-                // Prefetch route and data on hover
-                if (!prefetchedRoutes.current.has('/wishlist')) {
-                  prefetchedRoutes.current.add('/wishlist')
-                  // Prefetch the route
-                  router.prefetch('/wishlist')
-                  // Prefetch the API data
-                  fetch('/api/wishlist', { 
-                    method: 'GET',
-                    cache: 'no-store',
-                    headers: { 'Cache-Control': 'no-cache' }
-                  }).catch(() => {})
-                  console.log('[Prefetch] Prefetching /wishlist')
-                }
-              }}
-              onClick={() => {
-                router.push('/wishlist')
-                setIsSidebarOpen(false)
-              }}
-              className={cn(
-                "w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-left smooth-transition",
-                isActive('/wishlist')
-                  ? "bg-[var(--bg-secondary)] text-[var(--text-primary)]"
-                  : "text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-primary)]"
-              )}
-            >
-              <Heart className="h-[18px] w-[18px]" strokeWidth={2} />
-              <span className="font-medium">{t('nav.wishlist')}</span>
             </button>
 
             </div>
