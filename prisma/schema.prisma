@@ -368,6 +368,10 @@ model InducksPublication {
   firstDate  String? // "1967-10-01", "1968-01" or "1968"
   lastDate   String?
   active     Boolean        @default(false) // an issue in the last 18 months or announced
+  wikiUrl    String? // German Wikipedia article, via Wikidata
+  wikiViews  Int? // its page views over the last 12 months
+  collectors Int            @default(0) // Colletro users with a collection of this series
+  popularity Float          @default(0) // ranking score, see lib/inducks.ts
   issues     InducksIssue[]
   updatedAt  DateTime       @updatedAt
 
@@ -380,6 +384,10 @@ model InducksIssue {
   publicationCode String
   publication     InducksPublication @relation(fields: [publicationCode], references: [code], onDelete: Cascade)
   number          String // as printed: "598A", "2023-01"
+  baseNumber      String? // number without the variant letter: "598"
+  variant         String? // variant letter: "A"
+  comment         String? // Inducks note, e.g. "gold-coloured, limited to 1000 copies"
+  printRun        String?
   sortNumber      Int? // leading number, for sorting and matching
   position        Int // order within the publication
   title           String?

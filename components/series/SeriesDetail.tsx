@@ -12,7 +12,8 @@ import { SearchField, EmptyState, btn } from '@/components/ui/controls'
 import { skipOptimization } from '@/components/catalog/CatalogCard'
 import InducksCredit from './InducksCredit'
 
-type Issue = { code: string; number: string; title: string | null; date: string | null; pages: number | null; price: string | null; cover: string | null }
+type Variant = { code: string; number: string; variant: string | null; title: string | null; date: string | null; pages: number | null; price: string | null; comment: string | null; printRun: string | null }
+type Issue = { base: string; cover: string | null; variants: Variant[] }
 type Series = {
   code: string
   title: string
@@ -41,6 +42,7 @@ export default function SeriesDetail({ slug }: { slug: string }) {
   const [state, setState] = useState<'loading' | 'ready' | 'missing' | 'failed'>('loading')
   const [adding, setAdding] = useState(false)
   const [query, setQuery] = useState('')
+  const [picked, setPicked] = useState<Record<string, number>>({})
 
   useEffect(() => {
     fetch(`/api/series/${slug}`)
@@ -64,7 +66,7 @@ export default function SeriesDetail({ slug }: { slug: string }) {
   const visible = useMemo(() => {
     if (!series) return []
     const q = normalize(query.trim())
-    return q ? series.issues.filter((i) => normalize(`${i.number} ${i.title ?? ''}`).includes(q)) : series.issues
+    return q ? series.issues.filter((i) => i.variants.some((v) => normalize(`${v.number} ${v.title ?? ''}`).includes(q))) : series.issues
   }, [series, query])
 
   const add = async () => {
@@ -171,27 +173,58 @@ export default function SeriesDetail({ slug }: { slug: string }) {
           </thead>
           <tbody className="divide-y divide-[var(--border-color)]">
             {visible.map((issue) => {
-              const upcoming = !!issue.date && issue.date.slice(0, 10) > today
+              const shown = issue.variants[picked[issue.base] ?? 0] ?? issue.variants[0]
+              const upcoming = !!shown.date && shown.date.slice(0, 10) > today
+              const details = [shown.comment, shown.printRun ? S.printRun.replace('{n}', shown.printRun) : null].filter(Boolean).join(', ')
               return (
-                <tr key={issue.code} className="hover:bg-[var(--bg-tertiary)]">
-                  <td className="whitespace-nowrap px-4 py-2.5 font-display font-bold tabular-nums text-[var(--text-primary)]">{issue.number}</td>
+                <tr key={issue.base} className="align-top hover:bg-[var(--bg-tertiary)]">
+                  <td className="whitespace-nowrap px-4 py-2.5 font-display font-bold tabular-nums text-[var(--text-primary)]">{issue.base}</td>
                   <td className="px-2 py-2.5">
-                    <span className="flex items-center gap-3">
+                    <span className="flex items-start gap-3">
                       {hasCovers && (
                         <span className="relative h-11 w-[30px] shrink-0 overflow-hidden rounded-[3px] bg-[var(--bg-tertiary)]">
-                          {issue.cover && <Image src={issue.cover} alt="" fill sizes="60px" className="object-cover" loading="lazy" unoptimized={skipOptimization(issue.cover)} />}
+                          {issue.cover && (picked[issue.base] ?? 0) === 0 && (
+                            <Image src={issue.cover} alt="" fill sizes="60px" className="object-cover" loading="lazy" unoptimized={skipOptimization(issue.cover)} />
+                          )}
                         </span>
                       )}
-                      <span className="min-w-0">
-                        <span className={issue.title ? 'text-[var(--text-primary)]' : 'text-[var(--text-muted)]'}>{issue.title || S.untitled}</span>
-                        <span className="block text-xs text-[var(--text-muted)] sm:hidden">{formatDate(issue.date)}</span>
+                      <span className="min-w-0 flex-1">
+                        <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                          <span className={shown.title ? 'text-[var(--text-primary)]' : 'text-[var(--text-muted)]'}>{shown.title || S.untitled}</span>
+                          {upcoming && <span className="shrink-0 rounded-full bg-[var(--info-color)] px-2 py-0.5 text-[11px] font-bold text-white">{S.announced}</span>}
+                        </span>
+                        {issue.variants.length > 1 && (
+                          <span role="group" aria-label={S.variants} className="mt-1.5 flex flex-wrap items-center gap-1">
+                            {issue.variants.map((v, index) => {
+                              const active = index === (picked[issue.base] ?? 0)
+                              return (
+                                <button
+                                  key={v.code}
+                                  type="button"
+                                  aria-pressed={active}
+                                  title={v.comment ?? undefined}
+                                  onClick={() => setPicked((prev) => ({ ...prev, [issue.base]: index }))}
+                                  className={
+                                    'h-6 min-w-6 rounded-full px-2 text-[11px] font-bold transition-colors ' +
+                                    (active
+                                      ? 'bg-[var(--text-primary)] text-[var(--bg-primary)]'
+                                      : 'bg-[var(--bg-primary)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]')
+                                  }
+                                >
+                                  {v.variant ?? S.regular}
+                                </button>
+                              )
+                            })}
+                          </span>
+                        )}
+                        {details && <span className="mt-1 block text-xs text-[var(--text-secondary)]">{details}</span>}
+                        <span className="block text-xs text-[var(--text-muted)] sm:hidden">{formatDate(shown.date)}</span>
                       </span>
-                      {upcoming && <span className="shrink-0 rounded-full bg-[var(--info-color)] px-2 py-0.5 text-[11px] font-bold text-white">{S.announced}</span>}
                     </span>
                   </td>
-                  <td className="hidden whitespace-nowrap px-4 py-2.5 text-[var(--text-secondary)] sm:table-cell">{formatDate(issue.date)}</td>
-                  <td className="hidden whitespace-nowrap px-4 py-2.5 text-right tabular-nums text-[var(--text-secondary)] md:table-cell">{issue.pages ?? ''}</td>
-                  <td className="hidden whitespace-nowrap px-4 py-2.5 text-right text-[var(--text-secondary)] lg:table-cell">{issue.price ?? ''}</td>
+                  <td className="hidden whitespace-nowrap px-4 py-2.5 text-[var(--text-secondary)] sm:table-cell">{formatDate(shown.date)}</td>
+                  <td className="hidden whitespace-nowrap px-4 py-2.5 text-right tabular-nums text-[var(--text-secondary)] md:table-cell">{shown.pages ?? ''}</td>
+                  <td className="hidden whitespace-nowrap px-4 py-2.5 text-right text-[var(--text-secondary)] lg:table-cell">{shown.price ?? ''}</td>
                 </tr>
               )
             })}

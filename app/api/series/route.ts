@@ -16,6 +16,8 @@ export type SeriesSummary = {
   firstYear: string | null
   lastYear: string | null
   active: boolean
+  popularity: number
+  collectors: number
   listId: string | null
   coverImage: string | null
 }
@@ -27,12 +29,12 @@ export async function GET() {
   if (cached) return NextResponse.json(cached)
 
   const [pubs, lists] = await Promise.all([
-    prisma.inducksPublication.findMany({ where: { country: 'de', issueCount: { gt: 0 } }, orderBy: { title: 'asc' } }),
+    prisma.inducksPublication.findMany({ where: { country: 'de', issueCount: { gt: 0 } }, orderBy: { popularity: 'desc' } }),
     prisma.recommendedCollection.findMany({ where: { inducksCode: { not: null } }, orderBy: { createdAt: 'desc' }, select: { id: true, inducksCode: true, coverImage: true } }),
   ])
   type ListRef = { id: string; inducksCode: string | null; coverImage: string | null }
   const listBy = new Map<string | null, ListRef>(lists.map((l: ListRef) => [l.inducksCode, l]))
-  const data: SeriesSummary[] = pubs.map((p: { code: string; title: string; kind: string; category: string | null; publisher: string | null; issueCount: number; firstDate: string | null; lastDate: string | null; active: boolean }) => {
+  const data: SeriesSummary[] = pubs.map((p: { code: string; title: string; kind: string; category: string | null; publisher: string | null; issueCount: number; firstDate: string | null; lastDate: string | null; active: boolean; popularity: number; collectors: number }) => {
     const list = listBy.get(p.code)
     return {
       slug: codeToSlug(p.code),
@@ -45,6 +47,8 @@ export async function GET() {
       firstYear: p.firstDate?.slice(0, 4) ?? null,
       lastYear: p.lastDate?.slice(0, 4) ?? null,
       active: p.active,
+      popularity: p.popularity,
+      collectors: p.collectors,
       listId: list?.id ?? null,
       coverImage: list?.coverImage ?? null,
     }

@@ -8,6 +8,7 @@
 import type { Prisma } from '@prisma/client'
 import { prisma } from '@/lib/prisma'
 import { propagateRecommendedCollection } from '@/lib/recommended-sync'
+import { splitVariant } from '@/lib/inducks-shared'
 
 export { INDUCKS_CREDIT, INDUCKS_URL, codeToSlug, slugToCode } from '@/lib/inducks-shared'
 const ISV = 'https://inducks.org/inducks/isv/'
@@ -154,7 +155,7 @@ export async function loadInducksData(country: string, log: (m: string) => void)
       category,
       kind: kindOf(category ?? undefined),
       publisher: votes[0]?.[0] ?? null,
-      issueCount: list.length,
+      issueCount: new Set(list.map((i) => splitVariant(i.issuenumber.trim()).base)).size, // cover variants count once
       firstDate: dates[0] ?? null,
       lastDate: dates[dates.length - 1] ?? null,
       active: !!dates.length && dates[dates.length - 1] >= cutoff,
@@ -173,6 +174,10 @@ export async function loadInducksData(country: string, log: (m: string) => void)
       code: i.issuecode,
       publicationCode: i.publicationcode,
       number: i.issuenumber.trim(),
+      baseNumber: splitVariant(i.issuenumber.trim()).base,
+      variant: splitVariant(i.issuenumber.trim()).variant,
+      comment: i.issuecomment?.replace(/^\[|\]$/g, '').trim() || null,
+      printRun: i.printrun?.trim() || null,
       sortNumber: toInt(i.issuenumber),
       position: index + 1,
       title: i.title?.trim() || null,
@@ -225,22 +230,147 @@ export async function importInducks({ country = 'de', log = console.log }: { cou
     }
   }
 
+  await updatePopularity(country, pubData, log)
+
   return { publications: pubData.length, issues: issueData.length, linkedLtbLists, listsUpdated }
 }
 
-type IssueRow = { code: string; number: string; sortNumber: number | null; position: number; title: string | null; date: string | null; pages: number | null; price: string | null }
+/** German Wikipedia articles of Inducks publications, from Wikidata (P4480 = Inducks publication ID) */
+async function fetchWikiArticles(country: string): Promise<Map<string, string>> {
+  const query = `SELECT ?id ?article WHERE { ?item wdt:P4480 ?id . FILTER(STRSTARTS(?id, "${country}/")) ?article schema:about ?item ; schema:isPartOf <https://de.wikipedia.org/> . }`
+  const res = await fetch(`https://query.wikidata.org/sparql?query=${encodeURIComponent(query)}`, {
+    headers: { 'User-Agent': USER_AGENT, Accept: 'application/sparql-results+json' },
+    cache: 'no-store',
+  })
+  if (!res.ok) throw new Error(`Wikidata: HTTP ${res.status}`)
+  const data = (await res.json()) as { results: { bindings: { id: { value: string }; article: { value: string } }[] } }
+  return new Map(data.results.bindings.map((b) => [b.id.value, b.article.value]))
+}
 
-function itemFromIssue(issue: IssueRow, seriesTitle: string, publisher: string | null) {
-  const plain = /^\d+$/.test(issue.number)
-  const name = issue.title || `${seriesTitle} ${issue.number}`
+async function fetchPageViews(articleUrl: string): Promise<number | null> {
+  const title = articleUrl.split('/wiki/')[1]
+  if (!title) return null
+  const end = new Date()
+  const start = new Date(end.getFullYear() - 1, end.getMonth(), 1)
+  const ymd = (d: Date) => `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}01`
+  const res = await fetch(
+    `https://wikimedia.org/api/rest_v1/metrics/pageviews/per-article/de.wikipedia/all-access/user/${title}/monthly/${ymd(start)}/${ymd(end)}`,
+    { headers: { 'User-Agent': USER_AGENT }, cache: 'no-store' }
+  )
+  if (!res.ok) return null
+  const data = (await res.json()) as { items?: { views: number }[] }
+  return (data.items ?? []).reduce((sum, i) => sum + i.views, 0)
+}
+
+/**
+ * Ranking for "most popular". Inducks has no sales figures, so this mixes
+ * how well known a series is (Wikipedia page views), how many people collect
+ * it here, and its size and lifetime. Logarithms keep one signal from
+ * drowning the others.
+ */
+export function popularityScore(p: { wikiViews: number | null; collectors: number; issueCount: number; firstDate: string | null; lastDate: string | null; active: boolean; kind: string }) {
+  const years = p.firstDate ? Math.max(1, Number((p.lastDate ?? p.firstDate).slice(0, 4)) - Number(p.firstDate.slice(0, 4)) + 1) : 1
+  return (
+    3 * Math.log10(1 + (p.wikiViews ?? 0)) +
+    4 * Math.log10(1 + p.collectors) +
+    2 * Math.log10(1 + p.issueCount) +
+    1.5 * Math.log10(1 + years) +
+    (p.active ? 1 : 0) +
+    (p.kind === 'pocket' || p.kind === 'magazine' ? 0.5 : 0)
+  )
+}
+
+async function updatePopularity(country: string, pubData: { code: string; issueCount: number; firstDate: string | null; lastDate: string | null; active: boolean; kind: string }[], log: (m: string) => void) {
+  let wiki = new Map<string, { url: string; views: number | null }>()
+  try {
+    const articles = await fetchWikiArticles(country)
+    for (const [code, url] of articles) {
+      wiki.set(code, { url, views: await fetchPageViews(url).catch(() => null) })
+      await new Promise((r) => setTimeout(r, 300)) // Wikimedia asks clients to go slowly
+    }
+    log(`Wikipedia: ${wiki.size} series with an article`)
+  } catch (error) {
+    // Keep last run's numbers when Wikidata is down
+    log(`Wikipedia skipped: ${(error as Error).message}`)
+    const stored = await prisma.inducksPublication.findMany({ where: { country, wikiUrl: { not: null } }, select: { code: true, wikiUrl: true, wikiViews: true } })
+    wiki = new Map(stored.map((s: { code: string; wikiUrl: string | null; wikiViews: number | null }) => [s.code, { url: s.wikiUrl!, views: s.wikiViews }]))
+  }
+
+  // Distinct users per series, through the ready-made list their collection came from
+  const lists = await prisma.recommendedCollection.findMany({ where: { inducksCode: { not: null } }, select: { id: true, inducksCode: true } })
+  const codeOfList = new Map<string, string>(lists.map((l: { id: string; inducksCode: string | null }) => [l.id, l.inducksCode!]))
+  const owners = await prisma.collection.findMany({
+    where: { recommendedCollectionId: { in: [...codeOfList.keys()] } },
+    select: { userId: true, recommendedCollectionId: true },
+  })
+  const users = new Map<string, Set<string>>()
+  for (const o of owners as { userId: string; recommendedCollectionId: string | null }[]) {
+    const code = codeOfList.get(o.recommendedCollectionId!)
+    if (!code) continue
+    const set = users.get(code) ?? new Set<string>()
+    set.add(o.userId)
+    users.set(code, set)
+  }
+
+  for (const p of pubData) {
+    const w = wiki.get(p.code)
+    const collectors = users.get(p.code)?.size ?? 0
+    await prisma.inducksPublication.update({
+      where: { code: p.code },
+      data: {
+        wikiUrl: w?.url ?? null,
+        wikiViews: w?.views ?? null,
+        collectors,
+        popularity: popularityScore({ ...p, wikiViews: w?.views ?? null, collectors }),
+      },
+    })
+  }
+}
+
+type IssueRow = {
+  code: string
+  number: string
+  baseNumber: string | null
+  variant: string | null
+  sortNumber: number | null
+  position: number
+  title: string | null
+  date: string | null
+  pages: number | null
+  price: string | null
+}
+
+/** Issues of one publication, cover variants folded into one entry per number */
+export function groupVariants<T extends IssueRow>(issues: T[]): { base: string; issues: T[] }[] {
+  const groups = new Map<string, T[]>()
+  for (const issue of issues) {
+    const base = issue.baseNumber ?? issue.number
+    const list = groups.get(base) ?? []
+    list.push(issue)
+    groups.set(base, list)
+  }
+  return [...groups.entries()].map(([base, list]) => ({
+    base,
+    // the regular issue first: no letter, then A, B, C
+    issues: list.sort((a, b) => (a.variant ?? '').localeCompare(b.variant ?? '')),
+  }))
+}
+
+function itemFromGroup(group: { base: string; issues: IssueRow[] }, pubCode: string, seriesTitle: string, publisher: string | null) {
+  const main = group.issues[0]
+  const plain = /^\d+$/.test(group.base)
+  const name = main.title || `${seriesTitle} ${group.base}`
+  const letters = group.issues.map((i) => i.variant).filter(Boolean)
   return {
-    name: plain ? name : `${name} (${issue.number})`,
-    number: plain ? issue.sortNumber : issue.sortNumber ?? issue.position,
-    sourceUrl: `inducks:${issue.code}`,
+    name: plain ? name : `${name} (${group.base})`,
+    number: plain ? Number(group.base) : main.sortNumber ?? main.position,
+    notes: group.issues.length > 1 ? `Cover-Varianten: ${group.issues.map((i) => i.variant ?? '–').join(', ')}` : null,
+    sourceUrl: `inducks:${pubCode}#${group.base}`,
     customFields: JSON.stringify({
       ...(publisher ? { publisher } : {}),
-      ...(issue.date && /^\d{4}-\d{2}-\d{2}$/.test(issue.date) ? { releaseDate: issue.date } : {}),
-      inducks: issue.code,
+      ...(main.date && /^\d{4}-\d{2}-\d{2}$/.test(main.date) ? { releaseDate: main.date } : {}),
+      ...(letters.length ? { variants: letters.join(', ') } : {}),
+      inducks: `${pubCode} ${group.base}`,
     }),
   }
 }
@@ -251,13 +381,13 @@ async function addMissingIssues(recId: string, code: string, today: string): Pro
   const have = new Set(
     (await prisma.recommendedItem.findMany({ where: { recommendedCollectionId: recId }, select: { sourceUrl: true } })).map((i: { sourceUrl: string | null }) => i.sourceUrl)
   )
-  const fresh = (pub.issues as IssueRow[]).filter((i) => isReleased(i.date, today) && !have.has(`inducks:${i.code}`))
-  if (!fresh.length) return 0
+  const groups = groupVariants(pub.issues as IssueRow[]).filter((g) => isReleased(g.issues[0].date, today) && !have.has(`inducks:${code}#${g.base}`))
+  if (!groups.length) return 0
   await prisma.recommendedItem.createMany({
-    data: fresh.map((i) => ({ recommendedCollectionId: recId, ...itemFromIssue(i, pub.title, pub.publisher) })),
+    data: groups.map((g) => ({ recommendedCollectionId: recId, ...itemFromGroup(g, code, pub.title, pub.publisher) })),
     skipDuplicates: true,
   })
-  return fresh.length
+  return groups.length
 }
 
 /**

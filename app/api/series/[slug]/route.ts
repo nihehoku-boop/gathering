@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server'
 import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth-config'
 import { prisma } from '@/lib/prisma'
-import { slugToCode } from '@/lib/inducks'
+import { slugToCode, groupVariants } from '@/lib/inducks'
 
 export const dynamic = 'force-dynamic'
 
@@ -39,14 +39,23 @@ export async function GET(_request: Request, { params }: { params: Promise<{ slu
     listId: list?.id ?? null,
     coverImage: list?.coverImage ?? null,
     myCollectionId: mine?.id ?? null,
-    issues: pub.issues.map((i: { code: string; number: string; sortNumber: number | null; title: string | null; date: string | null; pages: number | null; price: string | null }) => ({
-      code: i.code,
-      number: i.number,
-      title: i.title,
-      date: i.date,
-      pages: i.pages,
-      price: i.price,
-      cover: /^\d+$/.test(i.number) && i.sortNumber !== null ? coverByNumber.get(i.sortNumber) ?? null : null,
+    issues: groupVariants(pub.issues as Parameters<typeof groupVariants>[0]).map((g) => ({
+      base: g.base,
+      cover: /^\d+$/.test(g.base) ? coverByNumber.get(Number(g.base)) ?? null : null,
+      variants: g.issues.map((i) => {
+        const full = i as typeof i & { comment: string | null; printRun: string | null }
+        return {
+          code: i.code,
+          number: i.number,
+          variant: i.variant,
+          title: i.title,
+          date: i.date,
+          pages: i.pages,
+          price: i.price,
+          comment: full.comment,
+          printRun: full.printRun,
+        }
+      }),
     })),
   })
 }

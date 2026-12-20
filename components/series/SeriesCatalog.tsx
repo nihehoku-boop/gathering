@@ -11,7 +11,7 @@ import InducksCredit from './InducksCredit'
 import type { SeriesSummary } from '@/app/api/series/route'
 
 type Kind = 'all' | 'pocket' | 'magazine' | 'album' | 'oneshot' | 'other'
-type Sort = 'title' | 'issues' | 'newest'
+type Sort = 'popular' | 'title' | 'issues' | 'newest'
 
 const normalize = (s: string) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
 
@@ -24,7 +24,7 @@ export default function SeriesCatalog() {
   const [query, setQuery] = useState('')
   const [kind, setKind] = useState<Kind>('all')
   const [runningOnly, setRunningOnly] = useState(false)
-  const [sort, setSort] = useState<Sort>('issues')
+  const [sort, setSort] = useState<Sort>('popular')
 
   const load = () => {
     setLoading(true)
@@ -49,6 +49,7 @@ export default function SeriesCatalog() {
       (s) => (kind === 'all' || s.kind === kind) && (!runningOnly || s.active) && (!q || normalize(s.title).includes(q) || normalize(s.publisher ?? '').includes(q))
     )
     return list.sort((a, b) => {
+      if (sort === 'popular') return b.popularity - a.popularity || b.issueCount - a.issueCount
       if (sort === 'issues') return b.issueCount - a.issueCount
       if (sort === 'newest') return (b.lastYear ?? '').localeCompare(a.lastYear ?? '') || b.issueCount - a.issueCount
       return a.title.localeCompare(b.title, 'de')
@@ -74,7 +75,7 @@ export default function SeriesCatalog() {
           {S.runningOnly}
         </label>
         <div className="ml-auto">
-          <SortSelect<Sort> value={sort} onChange={setSort} options={(['issues', 'newest', 'title'] as Sort[]).map((v) => ({ value: v, label: S.sort[v] }))} />
+          <SortSelect<Sort> value={sort} onChange={setSort} options={(['popular', 'issues', 'newest', 'title'] as Sort[]).map((v) => ({ value: v, label: S.sort[v] }))} />
         </div>
       </div>
 
