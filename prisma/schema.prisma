@@ -436,12 +436,14 @@ model InducksPerson {
 }
 
 model InducksCharacter {
-  code       String @id // e.g. "DD"
+  code       String  @id // e.g. "DD"
   name       String
-  storyCount Int    @default(0)
+  nameDe     String? // "Onkel Dagobert" for US
+  storyCount Int     @default(0)
 
   @@index([storyCount])
   @@index([name])
+  @@index([nameDe])
 }
 
 model InducksCredit {

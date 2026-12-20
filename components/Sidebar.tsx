@@ -5,7 +5,7 @@ import { useEffect, useState, useMemo, useCallback, useRef } from 'react'
 import { useRouter, usePathname } from 'next/navigation'
 import Link from 'next/link'
 import { useSession } from 'next-auth/react'
-import { Award, BarChart3, Trophy, Star, Users, ListChecks, Library, BookOpen, ChevronRight, ChevronDown, X, Heart, Folder, FolderPlus, Trash2, Edit, GripVertical, Plus, Bug, Coffee } from 'lucide-react'
+import { Palette, Smile, Award, BarChart3, Trophy, Star, Users, ListChecks, Library, BookOpen, ChevronRight, ChevronDown, X, Heart, Folder, FolderPlus, Trash2, Edit, GripVertical, Plus, Bug, Coffee } from 'lucide-react'
 import LogoIcon from './LogoIcon'
 import { cn } from '@/lib/utils'
 import { Progress } from '@/components/ui/progress'
@@ -882,6 +882,40 @@ export default function Sidebar() {
             >
               <BookOpen className="h-[18px] w-[18px]" strokeWidth={2} />
               <span className="font-medium">{t('series.nav')}</span>
+            </button>
+
+            <button
+              onMouseEnter={() => router.prefetch('/people')}
+              onClick={() => {
+                router.push('/people')
+                setIsSidebarOpen(false)
+              }}
+              className={cn(
+                "w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-left smooth-transition",
+                pathname?.startsWith('/people')
+                  ? "bg-[var(--bg-secondary)] text-[var(--text-primary)]"
+                  : "text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-primary)]"
+              )}
+            >
+              <Palette className="h-[18px] w-[18px]" strokeWidth={2} />
+              <span className="font-medium">{t('stories.peopleNav')}</span>
+            </button>
+
+            <button
+              onMouseEnter={() => router.prefetch('/characters')}
+              onClick={() => {
+                router.push('/characters')
+                setIsSidebarOpen(false)
+              }}
+              className={cn(
+                "w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-left smooth-transition",
+                pathname?.startsWith('/characters')
+                  ? "bg-[var(--bg-secondary)] text-[var(--text-primary)]"
+                  : "text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-primary)]"
+              )}
+            >
+              <Smile className="h-[18px] w-[18px]" strokeWidth={2} />
+              <span className="font-medium">{t('stories.charactersNav')}</span>
             </button>
 
             {/* Recommended */}

@@ -111,7 +111,12 @@ export async function importInducksStories({
   log('Reading stories')
   const stories: { code: string; kind: string; title: string | null; originalTitle: string | null; firstDate: string | null; pages: number | null; germanCount: number }[] = []
   const storyMeta = new Map<string, { kind: string; pages: number | null }>()
-  for (const v of versionInfo.values()) if (!storyMeta.has(v.story)) storyMeta.set(v.story, { kind: v.kind, pages: v.pages })
+  for (const v of versionInfo.values()) {
+    // Versions can be parts or shortened prints; the longest one is the story
+    const m = storyMeta.get(v.story)
+    if (!m) storyMeta.set(v.story, { kind: v.kind, pages: v.pages })
+    else if ((v.pages ?? 0) > (m.pages ?? 0)) m.pages = v.pages
+  }
   for await (const r of rows('story', source)) {
     const meta = storyMeta.get(r[0])
     if (!meta) continue
@@ -159,10 +164,14 @@ export async function importInducksStories({
     const set = personStories.get(r[0])
     if (set) people.push({ code: r[0], name: r[2]?.trim() || r[0], country: r[1] || null, storyCount: set.size })
   }
-  const characters: { code: string; name: string; storyCount: number }[] = []
+  const germanName = new Map<string, string>()
+  for await (const r of rows('charactername', source)) {
+    if (r[1] === 'de' && characterStories.has(r[0]) && (r[3] === 'Y' || !germanName.has(r[0])) && r[2]?.trim()) germanName.set(r[0], r[2].trim())
+  }
+  const characters: { code: string; name: string; nameDe: string | null; storyCount: number }[] = []
   for await (const r of rows('character', source)) {
     const n = characterStories.get(r[0])
-    if (n) characters.push({ code: r[0], name: r[1]?.trim() || r[0], storyCount: n })
+    if (n) characters.push({ code: r[0], name: r[1]?.trim() || r[0], nameDe: germanName.get(r[0]) ?? null, storyCount: n })
   }
 
   // 6. Replace the stored data
