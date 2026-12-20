@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
+import { autoWishlistEntries, mergeWishlist } from '@/lib/wishlist-auto'
 
 // GET - Get shared wishlist by token
 export async function GET(
@@ -41,7 +42,7 @@ export async function GET(
       )
     }
 
-    return NextResponse.json(wishlist)
+    return NextResponse.json({ ...wishlist, items: mergeWishlist(wishlist.items, await autoWishlistEntries(wishlist.user.id)) })
   } catch (error) {
     console.error('Error fetching shared wishlist:', error)
     return NextResponse.json(

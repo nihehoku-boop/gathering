@@ -57,6 +57,7 @@ async function getCollectionHandler(
           lastSyncedAt: true,
           shareToken: true,
           isPublic: true,
+          autoWishlist: true,
           createdAt: true,
           updatedAt: true,
           _count: {

@@ -61,7 +61,7 @@ export async function GET(
           id: collectionId,
           userId: session.user.id,
         },
-        select: { id: true },
+        select: { id: true, autoWishlist: true },
       }),
       prisma.item.count({
         where: itemWhere,
@@ -153,7 +153,8 @@ export async function GET(
     // Add isInWishlist field to each item
     const itemsWithWishlist = items.map((item: { id: string }) => ({
       ...item,
-      isInWishlist: wishlistItemIds.has(item.id),
+      // With the automatic wishlist every missing item is on it
+      isInWishlist: wishlistItemIds.has(item.id) || (collection.autoWishlist && !(item as { isOwned?: boolean }).isOwned),
     }))
 
     const pagination = {
