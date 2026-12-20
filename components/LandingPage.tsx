@@ -172,12 +172,12 @@ export default function LandingPage({ data }: { data: LandingData }) {
 
       {/* Stories, artists and characters */}
       <section className="container mx-auto max-w-7xl px-4 pb-16 sm:px-6 lg:px-20 lg:pb-24">
-        <div className="rounded-[28px] bg-[var(--bg-secondary)] p-6 sm:p-10 lg:grid lg:grid-cols-[1fr_1.3fr] lg:gap-12">
-          <div className="mb-8 lg:mb-0">
+        <div className="rounded-[28px] bg-[var(--bg-secondary)] p-6 sm:p-10">
+          <div className="mb-8 max-w-2xl">
             <h2 className="text-3xl font-bold tracking-[-0.02em] sm:text-4xl">{L.discoverTitle}</h2>
             <p className="mt-3 text-[var(--text-secondary)] leading-relaxed">{L.discoverBody}</p>
           </div>
-          <div className="space-y-6">
+          <div className="space-y-7">
             <NameGroup label={L.peopleLabel} hrefBase="/people" names={data.people.map((p) => ({ code: p.code, name: p.name, count: p.storyCount }))} unit={L.stories} fmt={fmt} />
             <NameGroup
               label={L.charactersLabel}
@@ -380,7 +380,7 @@ function CoverWall({ covers, missing }: { covers: LandingCover[]; missing: strin
         {shown.map((c, i) => (
           <div
             key={c.image}
-            className={`relative aspect-[2/3] overflow-hidden rounded-lg smooth-transition hover:-translate-y-1 hover:rotate-1 ${i % 2 ? 'translate-y-4' : ''} ${
+            className={`relative aspect-[2/3] overflow-hidden rounded-lg smooth-transition hover:-translate-y-1 hover:rotate-1 ${i % 2 ? 'translate-y-4' : ''} ${i >= 8 ? 'hidden sm:block' : ''} ${
               gaps.has(i) ? 'border-2 border-dashed border-[var(--border-hover)]' : 'shadow-[0_14px_30px_rgba(0,0,0,0.35)]'
             }`}
           >

@@ -28,7 +28,7 @@ const WALL: [string, number][] = [
   ['de/LTBE', 2],
   ['de/TGDD', 1],
 ]
-const PEOPLE = ['CB', 'DR', 'RS', 'FG', 'GC']
+const PEOPLE = ['CB', 'DR', 'RSc', 'GCa', 'FG']
 const CHARACTERS = ['DD', 'US', 'MM', 'HDL', 'GO', 'GY']
 
 async function load(): Promise<LandingData> {
@@ -44,10 +44,21 @@ async function load(): Promise<LandingData> {
     where: { code: { in: SERIES } },
     select: { code: true, title: true, issueCount: true },
   })) as { code: string; title: string; issueCount: number }[]
-  const series = SERIES.flatMap((code) => {
+  const series: LandingSeries[] = []
+  for (const code of SERIES) {
     const pub = pubs.find((p) => p.code === code)
-    return pub ? [{ slug: codeToSlug(code), title: pub.title, issueCount: pub.issueCount, cover: listFor.get(code)?.coverImage ?? null }] : []
-  })
+    if (!pub) continue
+    const list = listFor.get(code)
+    // The newest cover; the list's own picture is often only a logo
+    const newest = list
+      ? ((await prisma.recommendedItem.findFirst({
+          where: { recommendedCollectionId: list.id, image: { not: null } },
+          orderBy: { number: 'desc' },
+          select: { image: true },
+        })) as { image: string } | null)
+      : null
+    series.push({ slug: codeToSlug(code), title: pub.title, issueCount: pub.issueCount, cover: newest?.image ?? list?.coverImage ?? null })
+  }
 
   const covers: LandingCover[] = []
   for (const [code, take] of WALL) {
@@ -88,4 +99,4 @@ function hash(s: string) {
   return h
 }
 
-export const landingData = unstable_cache(load, ['landing-data-v1'], { revalidate: 86400, tags: ['inducks'] })
+export const landingData = unstable_cache(load, ['landing-data-v2'], { revalidate: 86400, tags: ['inducks'] })
