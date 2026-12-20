@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { searchStories, type Scope } from '@/lib/inducks-profile'
+import { cachedSearchStories, type Scope } from '@/lib/inducks-profile'
 
 /** Filtered stories of one person or character: ?person=CB or ?character=US, plus role, decade, series, q, sort, page */
 export async function GET(request: NextRequest) {
@@ -10,7 +10,7 @@ export async function GET(request: NextRequest) {
   const scope: Scope = person ? { person: person.slice(0, 40) } : { character: character!.slice(0, 60) }
   const role = p.get('role')
   const sort = p.get('sort')
-  const result = await searchStories({
+  const result = await cachedSearchStories({
     scope,
     role: role && ['w', 'p', 'a', 'i'].includes(role) ? role : null,
     decade: p.get('decade'),

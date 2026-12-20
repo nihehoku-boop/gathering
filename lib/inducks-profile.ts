@@ -4,6 +4,7 @@
  */
 import { Prisma } from '@prisma/client'
 import { prisma } from '@/lib/prisma'
+import { unstable_cache } from 'next/cache'
 import { creditsFor } from '@/lib/inducks-queries'
 
 export type Scope = { person: string } | { character: string }
@@ -23,20 +24,18 @@ const num = (rows: { code: string; n: bigint | number }[]): Count[] => rows.map(
 
 export async function profile(scope: Scope) {
   const inScope = scopeSql(scope)
-  const [decades, series] = await Promise.all([
-    prisma.$queryRaw<{ code: string; n: bigint }[]>`
+  const decades = await prisma.$queryRaw<{ code: string; n: bigint }[]>`
       SELECT substr(s."firstDate", 1, 3) || '0' AS code, count(*) AS n
       FROM "InducksStory" s
       WHERE ${inScope} AND s."firstDate" ~ '^[0-9]{4}'
-      GROUP BY 1 ORDER BY 1`,
-    prisma.$queryRaw<{ code: string; n: bigint }[]>`
+      GROUP BY 1 ORDER BY 1`
+  const series = await prisma.$queryRaw<{ code: string; n: bigint }[]>`
       SELECT i."publicationCode" AS code, count(DISTINCT e."issueCode") AS n
       FROM "InducksStory" s
       JOIN "InducksEntry" e ON e."storyCode" = s.code
       JOIN "InducksIssue" i ON i.code = e."issueCode"
       WHERE ${inScope}
-      GROUP BY 1 ORDER BY 2 DESC LIMIT 8`,
-  ])
+      GROUP BY 1 ORDER BY 2 DESC LIMIT 8`
   const span = (await prisma.$queryRaw<{ min: string | null; max: string | null }[]>`
     SELECT min(substr(s."firstDate", 1, 4)) AS min, max(substr(s."firstDate", 1, 4)) AS max
     FROM "InducksStory" s WHERE ${inScope} AND s."firstDate" ~ '^[0-9]{4}'`) as { min: string | null; max: string | null }[]
@@ -112,7 +111,10 @@ async function withNames(rows: Count[], kind: 'person' | 'character') {
 
 async function storiesByCode(codes: string[]) {
   if (!codes.length) return []
-  const stories = (await prisma.inducksStory.findMany({ where: { code: { in: codes } } })) as {
+  const stories = (await prisma.inducksStory.findMany({
+    where: { code: { in: codes } },
+    select: { code: true, kind: true, title: true, originalTitle: true, firstDate: true, pages: true, germanCount: true },
+  })) as {
     code: string
     kind: string
     title: string | null
@@ -160,9 +162,40 @@ export async function searchStories({ scope, role, decade, series, q, sort = 'pr
         ? Prisma.sql`s."firstDate" DESC NULLS LAST, s.code`
         : Prisma.sql`s."germanCount" DESC, s."firstDate" ASC NULLS LAST, s.code`
   const offset = Math.max(0, page) * PAGE_SIZE
-  const [rows, total] = await Promise.all([
-    prisma.$queryRaw<{ code: string }[]>`SELECT s.code FROM "InducksStory" s WHERE ${where} ORDER BY ${order} LIMIT ${PAGE_SIZE} OFFSET ${offset}`,
-    prisma.$queryRaw<{ n: bigint }[]>`SELECT count(*) AS n FROM "InducksStory" s WHERE ${where}`,
-  ])
+  const rows = await prisma.$queryRaw<{ code: string }[]>`SELECT s.code FROM "InducksStory" s WHERE ${where} ORDER BY ${order} LIMIT ${PAGE_SIZE} OFFSET ${offset}`
+  const total = await prisma.$queryRaw<{ n: bigint }[]>`SELECT count(*) AS n FROM "InducksStory" s WHERE ${where}`
   return { stories: await storiesByCode((rows as { code: string }[]).map((r) => r.code)), total: Number((total as { n: bigint }[])[0]?.n ?? 0) }
 }
+
+/**
+ * Everything a person or character page shows above the list. Inducks data
+ * changes once a week, so it is cached for a day; the queries run one after
+ * another so a page view holds at most one database connection.
+ */
+export const personPageData = unstable_cache(
+  async (code: string) => {
+    const roleRows = (await prisma.inducksCredit.groupBy({ by: ['role'], where: { personCode: code }, _count: { _all: true } })) as { role: string; _count: { _all: number } }[]
+    const data = await profile({ person: code })
+    const partners = await partnersOf(code)
+    const characters = await charactersWith({ person: code })
+    return { roles: roleRows.map((r) => ({ code: r.role, n: r._count._all })), data, partners, characters }
+  },
+  ['inducks-person-page-v1'],
+  { revalidate: 86400, tags: ['inducks'] }
+)
+
+export const characterPageData = unstable_cache(
+  async (code: string) => {
+    const data = await profile({ character: code })
+    const others = await charactersWith({ character: code })
+    const artists = await artistsOf(code)
+    return { data, others, artists }
+  },
+  ['inducks-character-page-v1'],
+  { revalidate: 86400, tags: ['inducks'] }
+)
+
+export const cachedSearchStories = unstable_cache(async (query: StoryQuery) => searchStories(query), ['inducks-story-search-v1'], {
+  revalidate: 86400,
+  tags: ['inducks'],
+})

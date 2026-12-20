@@ -9,7 +9,7 @@ import ProfileChips from '@/components/series/ProfileChips'
 import InducksCredit from '@/components/series/InducksCredit'
 import { prisma } from '@/lib/prisma'
 import { countryName } from '@/lib/inducks-queries'
-import { charactersWith, partnersOf, profile } from '@/lib/inducks-profile'
+import { personPageData } from '@/lib/inducks-profile'
 import { ROLE_ORDER, characterHref, characterName, codeToSlug, personHref } from '@/lib/inducks-shared'
 import { getLocale } from '@/lib/i18n/server'
 import { getMessages } from '@/lib/i18n/messages'
@@ -32,12 +32,8 @@ export default async function PersonPage({ params }: Props) {
   const T = messages.stories
   const P = T.profile
 
-  const roleRows = await prisma.inducksCredit.groupBy({ by: ['role'], where: { personCode: person.code }, _count: { _all: true } })
-  const [data, partners, characters] = await Promise.all([profile({ person: person.code }), partnersOf(person.code), charactersWith({ person: person.code })])
-  const roles = ROLE_ORDER.map((role) => ({
-    code: role,
-    n: (roleRows as { role: string; _count: { _all: number } }[]).find((r) => r.role === role)?._count._all ?? 0,
-  })).filter((r) => r.n)
+  const { roles: roleRows, data, partners, characters } = await personPageData(person.code)
+  const roles = ROLE_ORDER.map((role) => ({ code: role, n: roleRows.find((r) => r.code === role)?.n ?? 0 })).filter((r) => r.n)
   const { from, to } = data.years
 
   return (
