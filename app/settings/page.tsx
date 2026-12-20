@@ -19,6 +19,7 @@ import { cn } from '@/lib/utils'
 const SECTIONS = [
   { id: 'appearance', label: 'Appearance' },
   { id: 'collections', label: 'Collections' },
+  { id: 'notifications', label: 'Notifications' },
   { id: 'account', label: 'Account' },
   { id: 'data', label: 'Your data' },
   { id: 'danger', label: 'Delete account' },
@@ -45,6 +46,8 @@ interface Prefs {
   enableGoldenAccents: boolean
   autoRemoveFromWishlist: boolean
   spotlightCollectionId: string | null
+  notifyNewVolumes: boolean
+  emailNewVolumes: boolean
 }
 
 export default function SettingsPage() {
@@ -89,6 +92,8 @@ export default function SettingsPage() {
         enableGoldenAccents: data.enableGoldenAccents !== false,
         autoRemoveFromWishlist: data.autoRemoveFromWishlist !== false,
         spotlightCollectionId: data.spotlightCollectionId || null,
+        notifyNewVolumes: data.notifyNewVolumes !== false,
+        emailNewVolumes: data.emailNewVolumes === true,
       })
       if (collectionsRes.ok) {
         const list = await collectionsRes.json()
@@ -194,6 +199,8 @@ export default function SettingsPage() {
           enableGoldenAccents: true,
           autoRemoveFromWishlist: true,
           spotlightCollectionId: null,
+          notifyNewVolumes: true,
+          emailNewVolumes: false,
         }),
       })
       if (!res.ok) throw new Error()
@@ -201,7 +208,7 @@ export default function SettingsPage() {
       setShowProgressInSidebar(true)
       setTheme('dark')
       applyAccent(DEFAULT_ACCENT)
-      setPrefs({ accentColor: DEFAULT_ACCENT, enableGoldenAccents: true, autoRemoveFromWishlist: true, spotlightCollectionId: null })
+      setPrefs({ accentColor: DEFAULT_ACCENT, enableGoldenAccents: true, autoRemoveFromWishlist: true, spotlightCollectionId: null, notifyNewVolumes: true, emailNewVolumes: false })
       window.dispatchEvent(new CustomEvent('settings-updated', { detail: {} }))
       update()
       toast.success('Preferences reset')
@@ -436,6 +443,32 @@ export default function SettingsPage() {
                   <button type="button" className={btn.ghost} onClick={restartTour}>
                     <Sparkles className="h-4 w-4" aria-hidden="true" /> Start the tour
                   </button>
+                </SettingRow>
+              </SettingsSection>
+
+              <SettingsSection
+                id="notifications"
+                title="Notifications"
+                description="Ready-made lists such as Lustiges Taschenbuch add new volumes to your collection on their own. Choose how you hear about it."
+              >
+                <SettingRow title="Bell in the top bar" help="A note for every collection that got new volumes.">
+                  <Switch
+                    label="Bell in the top bar"
+                    checked={prefs.notifyNewVolumes}
+                    disabled={pending === 'notifyNewVolumes'}
+                    onChange={(v) => savePref('notifyNewVolumes', v, v ? 'New volumes show up in the bell' : 'No more bell notes for new volumes')}
+                  />
+                </SettingRow>
+                <SettingRow
+                  title="Email me too"
+                  help={verified ? `One short email per collection, sent to ${session?.user?.email}.` : 'Confirm your email address first, under Account.'}
+                >
+                  <Switch
+                    label="Email me too"
+                    checked={prefs.emailNewVolumes && verified}
+                    disabled={!verified || pending === 'emailNewVolumes'}
+                    onChange={(v) => savePref('emailNewVolumes', v, v ? 'You will get an email about new volumes' : 'No more emails about new volumes')}
+                  />
                 </SettingRow>
               </SettingsSection>
 

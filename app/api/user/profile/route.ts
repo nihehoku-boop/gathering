@@ -47,6 +47,8 @@ export async function GET() {
           spotlightCollectionId: true,
           enableGoldenAccents: true,
           autoRemoveFromWishlist: true,
+          notifyNewVolumes: true,
+          emailNewVolumes: true,
           createdAt: true,
           _count: {
             select: {
@@ -108,6 +110,8 @@ const profilePatchSchema = z
     spotlightCollectionId: z.string().max(64).nullable().optional(),
     enableGoldenAccents: z.boolean().optional(),
     autoRemoveFromWishlist: z.boolean().optional(),
+    notifyNewVolumes: z.boolean().optional(),
+    emailNewVolumes: z.boolean().optional(),
   })
   .strict()
 
@@ -126,6 +130,8 @@ const userSelect = {
   spotlightCollectionId: true,
   enableGoldenAccents: true,
   autoRemoveFromWishlist: true,
+  notifyNewVolumes: true,
+  emailNewVolumes: true,
 } as const
 
 async function updateProfileHandler(request: NextRequest) {
@@ -157,6 +163,8 @@ async function updateProfileHandler(request: NextRequest) {
     if (body.themeMode !== undefined) data.themeMode = body.themeMode
     if (body.enableGoldenAccents !== undefined) data.enableGoldenAccents = body.enableGoldenAccents
     if (body.autoRemoveFromWishlist !== undefined) data.autoRemoveFromWishlist = body.autoRemoveFromWishlist
+    if (body.notifyNewVolumes !== undefined) data.notifyNewVolumes = body.notifyNewVolumes
+    if (body.emailNewVolumes !== undefined) data.emailNewVolumes = body.emailNewVolumes
 
     if (body.accentColor !== undefined) {
       const accent = normalizeAccent(body.accentColor)

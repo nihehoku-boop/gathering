@@ -55,6 +55,7 @@ export default function AdminDashboard() {
   const [showImportDialog, setShowImportDialog] = useState(false)
   const [showConvertDialog, setShowConvertDialog] = useState(false)
   const [generatingCovers, setGeneratingCovers] = useState(false)
+  const [ltbStatus, setLtbStatus] = useState<string | null>(null)
   const [migratingCategories, setMigratingCategories] = useState(false)
   const { alertDialog, showAlert, showConfirm, closeAlert } = useAlert()
 
@@ -370,6 +371,44 @@ export default function AdminDashboard() {
           >
             <Database className="mr-2 h-4 w-4" />
             Seed Euro Coins
+          </Button>
+          <Button
+            onClick={async () => {
+              // Runs in rounds of 40 volumes until the publisher has nothing new
+              let total = 0
+              const created: string[] = []
+              try {
+                for (let round = 1; round <= 40; round++) {
+                  setLtbStatus(`Checking… ${total} added`)
+                  const res = await fetch('/api/admin/ltb-import', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ full: true }),
+                  })
+                  const data = await res.json()
+                  if (!res.ok) throw new Error(data.error || 'Import failed')
+                  total += data.added
+                  created.push(...data.created)
+                  if (!data.more) break
+                }
+                showAlert({
+                  title: 'LTB lists up to date',
+                  message: `${total} volumes added${created.length ? `, new lists: ${created.join(', ')}` : ''}. Collections made from these lists got the new volumes too.`,
+                  type: 'success',
+                })
+                if (total) fetchCollections()
+              } catch (error) {
+                showAlert({ title: 'Error', message: error instanceof Error ? error.message : 'Import failed', type: 'error' })
+              } finally {
+                setLtbStatus(null)
+              }
+            }}
+            disabled={ltbStatus !== null}
+            variant="outline"
+            className="border-[var(--border-hover)] text-[var(--text-primary)] hover:bg-[var(--bg-tertiary)] smooth-transition"
+          >
+            <Download className="mr-2 h-4 w-4" />
+            {ltbStatus ?? 'Check LTB releases'}
           </Button>
           <Button onClick={() => setShowCreateDialog(true)}>
             <Plus className="mr-2 h-4 w-4" />

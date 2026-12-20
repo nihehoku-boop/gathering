@@ -451,3 +451,39 @@ This link will expire in 24 hours. If you didn't create an account, you can safe
   }
 }
 
+
+function escapeHtml(text: string) {
+  return text.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!)
+}
+
+/** Short mail when a ready-made list added volumes to one of the user's collections */
+export async function sendNewVolumesEmail(
+  email: string,
+  details: { userName?: string | null; collectionName: string; collectionUrl: string; volumes: string[]; total: number },
+) {
+  try {
+    const client = getResendClient()
+    if (!client) return { success: false, error: 'Email service not configured' }
+    const fromEmail = normalizeFromEmail(process.env.RESEND_FROM_EMAIL)
+    const appUrl = process.env.NEXTAUTH_URL || 'https://www.colletro.com'
+    const more = details.total - details.volumes.length
+    const list = details.volumes.map((v) => `<li style="margin:4px 0">${escapeHtml(v)}</li>`).join('')
+    const { data, error } = await client.emails.send({
+      from: fromEmail,
+      to: email,
+      subject: `${details.total === 1 ? 'A new volume' : `${details.total} new volumes`} in ${details.collectionName}`,
+      html: `
+        <div style="font-family:Arial,Helvetica,sans-serif;max-width:520px;margin:0 auto;padding:24px;color:#1d1d22">
+          <p style="margin:0 0 12px">Hi${details.userName ? ` ${escapeHtml(details.userName)}` : ''},</p>
+          <p style="margin:0 0 12px"><strong>${escapeHtml(details.collectionName)}</strong> has ${details.total === 1 ? 'a new volume' : `${details.total} new volumes`}. We added ${details.total === 1 ? 'it' : 'them'} to your collection as missing:</p>
+          <ul style="margin:0 0 12px;padding-left:20px">${list}${more > 0 ? `<li style="margin:4px 0">and ${more} more</li>` : ''}</ul>
+          <p style="margin:20px 0"><a href="${details.collectionUrl}" style="background:#FFD45C;color:#1d1d22;padding:10px 18px;border-radius:999px;text-decoration:none;font-weight:bold">Open collection</a></p>
+          <p style="margin:24px 0 0;font-size:12px;color:#777">You get this because new-volume emails are on. Turn them off in <a href="${appUrl}/settings#notifications" style="color:#777">Settings</a>.</p>
+        </div>`,
+    })
+    if (error) return { success: false, error: error.message }
+    return { success: true, data }
+  } catch (error) {
+    return { success: false, error: error instanceof Error ? error.message : 'Unknown error' }
+  }
+}
