@@ -3,6 +3,7 @@ import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth-config'
 import { prisma } from '@/lib/prisma'
 import { slugToCode, groupVariants } from '@/lib/inducks'
+import { COVER_CREDITS } from '@/lib/cover-credits'
 
 export const dynamic = 'force-dynamic'
 
@@ -17,9 +18,15 @@ export async function GET(_request: Request, { params }: { params: Promise<{ slu
     orderBy: { createdAt: 'asc' },
     select: { id: true, coverImage: true, items: { select: { sourceUrl: true, number: true, image: true } } },
   })
-  // Covers from our LTB lists, matched by number
+  // Covers from the list: items made from Inducks know their issue, our LTB lists match by number
   const coverByNumber = new Map<number, string>()
-  for (const item of list?.items ?? []) if (item.number !== null && item.image) coverByNumber.set(item.number, item.image)
+  const coverByBase = new Map<string, string>()
+  const prefix = `inducks:${code}#`
+  for (const item of list?.items ?? []) {
+    if (!item.image) continue
+    if (item.sourceUrl?.startsWith(prefix)) coverByBase.set(item.sourceUrl.slice(prefix.length), item.image)
+    else if (item.number !== null) coverByNumber.set(item.number, item.image)
+  }
 
   const session = await getServerSession(authOptions)
   const mine = session?.user?.id && list
@@ -39,9 +46,10 @@ export async function GET(_request: Request, { params }: { params: Promise<{ slu
     listId: list?.id ?? null,
     coverImage: list?.coverImage ?? null,
     myCollectionId: mine?.id ?? null,
+    coverCredit: COVER_CREDITS[code] ?? null,
     issues: groupVariants(pub.issues as Parameters<typeof groupVariants>[0]).map((g) => ({
       base: g.base,
-      cover: /^\d+$/.test(g.base) ? coverByNumber.get(Number(g.base)) ?? null : null,
+      cover: coverByBase.get(g.base) ?? (/^\d+$/.test(g.base) ? coverByNumber.get(Number(g.base)) ?? null : null),
       variants: g.issues.map((i) => {
         const full = i as typeof i & { comment: string | null; printRun: string | null }
         return {

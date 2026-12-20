@@ -1020,6 +1020,7 @@ export default function CollectionDetail({ collectionId }: { collectionId: strin
     src.startsWith('/ltbcover/') ||
     src.includes('localhost') ||
     src.includes('tcgdx') ||
+    src.includes('comicvine') ||
     src.includes('tcgdex') ||
     src.toLowerCase().includes('ygoprodeck')
 
@@ -1723,6 +1724,15 @@ export default function CollectionDetail({ collectionId }: { collectionId: strin
             </>
           )}
           </div>
+          {items.some((i) => (i.image ?? '').includes('comicvine')) && (
+            <p className="mt-10 text-sm text-[var(--cv-muted)]">
+              Some covers are shown from{' '}
+              <a href="https://comicvine.gamespot.com" target="_blank" rel="noopener noreferrer" className="underline underline-offset-2 hover:text-[var(--cv-ink)]">
+                Comic Vine
+              </a>
+              . © Egmont Ehapa Media.
+            </p>
+          )}
         </div>
       </div>
       <CollectionSyncDialog

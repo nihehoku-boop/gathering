@@ -34,6 +34,11 @@ const nextConfig = {
         hostname: '*.cloudinary.com',
       },
       {
+        // Comic Vine covers are linked, not copied; components skip optimisation for them
+        protocol: 'https',
+        hostname: 'comicvine.gamespot.com',
+      },
+      {
         protocol: 'https',
         hostname: 'images.unsplash.com',
       },
