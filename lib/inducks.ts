@@ -57,6 +57,10 @@ export const LTB_TO_INDUCKS: Record<string, string> = {
   'ltb-geschenk': 'de/LTBG',
   'ltb-sommerspiele': 'de/LTBSS',
   'ltb-sonderband': 'de/LTBSBM',
+  'ltb-freizeit': 'de/LTBBA',
+  'ltb-kleine-helden': 'de/LTBKH',
+  'ltb-musical': 'de/LTBMUS',
+  'ltb-heavy-metal': 'de/LTBHM',
 }
 
 export type SeriesKind = 'pocket' | 'magazine' | 'album' | 'oneshot' | 'other'
