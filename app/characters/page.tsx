@@ -28,7 +28,7 @@ export default async function CharactersPage({ searchParams }: Props) {
     <AppShell>
       <PageHeader eyebrow={T.explore} title={T.charactersTitle} description={T.charactersDescription} />
       <NameDirectory
-        items={people.map((p) => ({ code: p.code, storyCount: p.storyCount, name: characterName(p, locale), sub: characterName(p, locale) !== p.name ? p.name : null }))}
+        items={people.map((p) => ({ code: p.code, storyCount: p.storyCount, name: characterName(p, locale), sub: p.name }))}
         hrefOf={characterHref}
         countLabel={T.storyCount}
         query={q}

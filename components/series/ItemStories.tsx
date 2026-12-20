@@ -1,64 +1,181 @@
-'use client'
+"use client";
 
-import { useEffect, useState } from 'react'
-import Link from 'next/link'
-import { useI18n } from '@/lib/i18n/client'
-import { storyHref } from '@/lib/inducks-shared'
-import type { IssueContent } from '@/lib/inducks-queries'
-import CreditLine from './CreditLine'
+import { useEffect, useState } from "react";
+import Link from "next/link";
+import { useI18n } from "@/lib/i18n/client";
+import { storyHref } from "@/lib/inducks-shared";
+import type { IssueContent } from "@/lib/inducks-queries";
+import CreditLine from "./CreditLine";
 
-const FIRST = 8
+type CoverVariant = {
+  code: string;
+  variant: string | null;
+  comment: string | null;
+};
+
+const FIRST = 8;
 
 /** "Inhalt" in the item panel of a collection: the stories in this comic, from Inducks */
-export default function ItemStories({ itemId }: { itemId: string }) {
-  const { messages } = useI18n()
-  const T = messages.stories
-  const [data, setData] = useState<{ issue: { series: string; number: string } | null; contents: IssueContent[] } | null>(null)
-  const [showAll, setShowAll] = useState(false)
+export default function ItemStories({
+  itemId,
+  onFieldsChange,
+}: {
+  itemId: string;
+  onFieldsChange?: (customFields: string) => void;
+}) {
+  const { messages } = useI18n();
+  const T = messages.stories;
+  const V = messages.series.coverPick;
+  const [data, setData] = useState<{
+    issue: { series: string; number: string } | null;
+    contents: IssueContent[];
+    variants?: CoverVariant[];
+    ownedVariant?: string | null;
+  } | null>(null);
+  const [owned, setOwned] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [showAll, setShowAll] = useState(false);
 
   useEffect(() => {
-    let cancelled = false
-    setData(null)
-    setShowAll(false)
+    let cancelled = false;
+    setData(null);
+    setShowAll(false);
     fetch(`/api/items/${itemId}/stories`)
       .then((r) => (r.ok ? r.json() : null))
-      .then((d) => !cancelled && setData(d ?? { issue: null, contents: [] }))
-      .catch(() => !cancelled && setData({ issue: null, contents: [] }))
+      .then((d) => {
+        if (cancelled) return;
+        setData(d ?? { issue: null, contents: [] });
+        setOwned(d?.ownedVariant ?? null);
+      })
+      .catch(() => !cancelled && setData({ issue: null, contents: [] }));
     return () => {
-      cancelled = true
-    }
-  }, [itemId])
+      cancelled = true;
+    };
+  }, [itemId]);
 
-  if (!data) return <div className="mt-5 h-20 animate-pulse rounded-xl bg-[var(--cv-line)]" aria-busy="true" />
+  if (!data)
+    return (
+      <div
+        className="mt-5 h-20 animate-pulse rounded-xl bg-[var(--cv-line)]"
+        aria-busy="true"
+      />
+    );
   // Nothing to show for items we cannot match to an Inducks issue
-  if (!data.issue || !data.contents.length) return null
+  if (!data.issue) return null;
 
-  const stories = data.contents.filter((c) => c.story.kind === 'n')
-  const shown = showAll ? stories : stories.slice(0, FIRST)
-  return (
+  const variants = data.variants ?? [];
+  const pickVariant = async (code: string) => {
+    const next = owned === code ? null : code; // a second click clears the choice
+    const before = owned;
+    setOwned(next);
+    setSaving(true);
+    try {
+      const res = await fetch(`/api/items/${itemId}/variant`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ code: next }),
+      });
+      if (!res.ok) throw new Error();
+      const saved = (await res.json()) as { customFields: string };
+      onFieldsChange?.(saved.customFields);
+    } catch {
+      setOwned(before);
+    } finally {
+      setSaving(false);
+    }
+  };
+  const ownedComment = variants.find((v) => v.code === owned)?.comment;
+  const variantBlock = variants.length > 0 && (
     <section className="mt-5 border-t border-[var(--cv-line)] pt-[11px]">
-      <div className="mb-2 flex items-baseline justify-between gap-3">
-        <h3 className="text-[var(--cv-muted)]">{T.contents}</h3>
-        <Link href={`/series/${data.issue.series}`} className="text-xs text-[var(--cv-muted)] underline-offset-2 hover:underline">
-          {T.inCatalog}
-        </Link>
+      <h3 className="text-[var(--cv-muted)]">{V.yourCover}</h3>
+      <div
+        role="group"
+        aria-label={V.yourCover}
+        className="mt-2 flex flex-wrap gap-1.5"
+        aria-busy={saving}
+      >
+        {variants.map((v) => {
+          const active = owned === v.code;
+          return (
+            <button
+              key={v.code}
+              type="button"
+              onClick={() => pickVariant(v.code)}
+              aria-pressed={active}
+              title={v.comment ?? undefined}
+              className={`min-w-9 rounded-full px-3 py-1 text-sm font-semibold transition-colors ${
+                active
+                  ? "bg-[var(--cv-accent)] text-[var(--cv-accent-ink)]"
+                  : "bg-[var(--cv-line)] text-[var(--cv-ink)] hover:bg-[color-mix(in_srgb,var(--cv-accent)_35%,var(--cv-line))]"
+              }`}
+            >
+              {v.variant ?? messages.series.regular}
+            </button>
+          );
+        })}
       </div>
-      <ol className="space-y-2.5">
-        {shown.map((item) => (
-          <li key={item.entry} className="text-sm">
-            <Link href={storyHref(item.story.code)} className="font-medium hover:underline">
-              {item.title || item.story.title || item.story.originalTitle || item.story.code}
-            </Link>
-            {item.story.pages ? <span className="ml-1.5 text-xs text-[var(--cv-muted)]">{T.pages.replace('{n}', String(item.story.pages))}</span> : null}
-            <CreditLine credits={item.credits.filter((c) => c.role === 'w' || c.role === 'a')} />
-          </li>
-        ))}
-      </ol>
-      {stories.length > FIRST && (
-        <button type="button" onClick={() => setShowAll((v) => !v)} className="mt-2 text-sm underline underline-offset-2 hover:text-[var(--cv-accent-text)]">
-          {showAll ? T.hideContents : messages.releases.more.replace('{n}', String(stories.length - FIRST))}
-        </button>
-      )}
+      <p className="mt-2 text-xs text-[var(--cv-muted)]">
+        {owned ? (ownedComment ?? V.saved) : V.pickHint}
+      </p>
     </section>
-  )
+  );
+  if (!data.contents.length) return variantBlock || null;
+
+  const stories = data.contents.filter((c) => c.story.kind === "n");
+  const shown = showAll ? stories : stories.slice(0, FIRST);
+  return (
+    <>
+      {variantBlock}
+      <section className="mt-5 border-t border-[var(--cv-line)] pt-[11px]">
+        <div className="mb-2 flex items-baseline justify-between gap-3">
+          <h3 className="text-[var(--cv-muted)]">{T.contents}</h3>
+          <Link
+            href={`/series/${data.issue.series}`}
+            className="text-xs text-[var(--cv-muted)] underline-offset-2 hover:underline"
+          >
+            {T.inCatalog}
+          </Link>
+        </div>
+        <ol className="space-y-2.5">
+          {shown.map((item) => (
+            <li key={item.entry} className="text-sm">
+              <Link
+                href={storyHref(item.story.code)}
+                className="font-medium hover:underline"
+              >
+                {item.title ||
+                  item.story.title ||
+                  item.story.originalTitle ||
+                  item.story.code}
+              </Link>
+              {item.story.pages ? (
+                <span className="ml-1.5 text-xs text-[var(--cv-muted)]">
+                  {T.pages.replace("{n}", String(item.story.pages))}
+                </span>
+              ) : null}
+              <CreditLine
+                credits={item.credits.filter(
+                  (c) => c.role === "w" || c.role === "a",
+                )}
+              />
+            </li>
+          ))}
+        </ol>
+        {stories.length > FIRST && (
+          <button
+            type="button"
+            onClick={() => setShowAll((v) => !v)}
+            className="mt-2 text-sm underline underline-offset-2 hover:text-[var(--cv-accent-text)]"
+          >
+            {showAll
+              ? T.hideContents
+              : messages.releases.more.replace(
+                  "{n}",
+                  String(stories.length - FIRST),
+                )}
+          </button>
+        )}
+      </section>
+    </>
+  );
 }

@@ -29,7 +29,7 @@ export default async function PeoplePage({ searchParams }: Props) {
     <AppShell>
       <PageHeader eyebrow={T.explore} title={T.peopleTitle} description={T.peopleDescription} />
       <NameDirectory
-        items={people.map((p) => ({ ...p, sub: countryName(p.country, locale) }))}
+        items={people.map((p) => ({ ...p, sub: countryName(p.country, locale) || T.unknownCountry }))}
         hrefOf={personHref}
         countLabel={T.storyCount}
         query={q}
