@@ -7,7 +7,7 @@ import CookieSettingsBlock from '@/components/CookieSettingsBlock'
 import BackLink from '@/components/ui/BackLink'
 
 export const metadata: Metadata = {
-  title: 'Cookie Policy - Colletro',
+  title: 'Cookie Policy',
   description: 'Cookie Policy for Colletro collection management platform',
 }
 

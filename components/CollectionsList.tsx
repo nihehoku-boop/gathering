@@ -897,7 +897,7 @@ function NewCollectionButton({ onEmpty }: { onEmpty: () => void }) {
         <ChevronDown className={cn('h-4 w-4 transition-transform', open && 'rotate-180')} />
       </button>
       {open && (
-        <div role="menu" className="absolute right-0 top-12 z-50 w-72 rounded-[20px] bg-[var(--bg-secondary)] p-2 shadow-2xl ring-1 ring-[var(--border-hover)]">
+        <div role="menu" className="absolute right-0 top-12 z-50 w-72 max-w-[calc(100vw-2rem)] rounded-[20px] bg-[var(--bg-secondary)] p-2 shadow-2xl ring-1 ring-[var(--border-hover)]">
           <Link href="/series" role="menuitem" className={choice} onClick={() => setOpen(false)}>
             <ListChecks className="mt-0.5 h-5 w-5 shrink-0 text-[var(--accent-text)]" />
             <span>

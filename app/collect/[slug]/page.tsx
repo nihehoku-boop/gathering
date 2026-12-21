@@ -19,7 +19,7 @@ export function generateStaticParams() {
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params
   const config = getCollectPageBySlug(slug)
-  if (!config) return { title: 'Collect – Colletro' }
+  if (!config) return { title: 'Sammeln' }
   return {
     title: config.title,
     description: config.description,

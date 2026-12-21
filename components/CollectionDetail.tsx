@@ -1375,7 +1375,7 @@ export default function CollectionDetail({ collectionId }: { collectionId: strin
                 {showSortMenu && (
                   <>
                     <div className="fixed inset-0 z-10" onClick={() => setShowSortMenu(false)} />
-                    <div role="menu" className="absolute right-0 top-full z-20 mt-2 w-56 overflow-hidden rounded-xl border border-[var(--cv-line)] bg-[var(--cv-panel)] py-1 shadow-lg">
+                    <div role="menu" className="absolute right-0 top-full z-20 mt-2 w-56 max-w-[calc(100vw-2rem)] overflow-hidden rounded-xl border border-[var(--cv-line)] bg-[var(--cv-panel)] py-1 shadow-lg">
                       {sortOptions.map((option) => (
                         <button
                           key={option.value}

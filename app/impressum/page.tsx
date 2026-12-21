@@ -7,7 +7,7 @@ import BackLink from '@/components/ui/BackLink'
 import { getLocale } from '@/lib/i18n/server'
 
 export const metadata: Metadata = {
-  title: 'Impressum - Colletro',
+  title: 'Impressum',
   description: 'Legal notice and provider information for Colletro',
 }
 

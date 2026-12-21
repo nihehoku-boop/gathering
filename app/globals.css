@@ -523,3 +523,9 @@
   92% { transform: rotate(8deg); }
   96% { transform: rotate(-4deg); }
 }
+
+/* Safety net for small screens: a too-wide element never makes the whole page scroll sideways */
+html,
+body {
+  overflow-x: clip;
+}

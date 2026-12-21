@@ -385,7 +385,7 @@ export default function Navbar() {
           {mobileSearch ? (
             <QuickSearch className="flex-1 sm:hidden" />
           ) : (
-            <Link href="/" className="flex flex-1 items-center gap-2 sm:flex-none lg:hidden">
+            <Link href="/" className="flex min-w-0 flex-1 items-center gap-2 sm:flex-none lg:hidden">
               <LogoIcon width={26} height={26} />
               <span className="text-xl font-extrabold tracking-[-0.02em] text-[var(--text-primary)]">Colletro</span>
             </Link>
@@ -410,12 +410,12 @@ export default function Navbar() {
             </div>
           ) : (
             status !== 'loading' && (
-              <div className="flex items-center gap-2">
+              <div className="flex shrink-0 items-center gap-1 sm:gap-2">
                 <LanguageSwitch className="hidden sm:inline-flex" />
-                <Link href="/auth/signin" className={cn(btn.ghost, 'border-transparent')}>
+                <Link href="/auth/signin" className={cn(btn.ghost, 'border-transparent px-3 sm:px-4')}>
                   {t('nav.signIn')}
                 </Link>
-                <Link href="/auth/signup" className={btn.primary}>
+                <Link href="/auth/signup" className={cn(btn.primary, 'px-4 sm:px-5')}>
                   {t('nav.getStarted')}
                 </Link>
               </div>
