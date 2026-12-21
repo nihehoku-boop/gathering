@@ -6,7 +6,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
 import { signOut, useSession } from 'next-auth/react'
-import { BadgeCheck, Bug, ChevronDown, Coffee, HelpCircle, Library, LogOut, PanelLeft, Pencil, Search, Settings, Shield, UserRound, X } from 'lucide-react'
+import { BadgeCheck, Bug, ChevronDown, CupSoda, HelpCircle, Library, LogOut, PanelLeft, Pencil, Search, Settings, Shield, UserRound, X } from 'lucide-react'
 import LogoIcon from './LogoIcon'
 import EmailVerificationBanner from './EmailVerificationBanner'
 import NotificationBell from './NotificationBell'
@@ -318,7 +318,7 @@ function AccountMenu({ isAdmin }: { isAdmin: boolean }) {
             onClick={() => setOpen(false)}
             className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-sm text-[var(--text-primary)] hover:bg-[var(--bg-tertiary)]"
           >
-            <Coffee className="h-4 w-4 text-[var(--text-secondary)]" aria-hidden="true" />
+            <CupSoda className="h-4 w-4 text-[var(--text-secondary)]" aria-hidden="true" />
             {t('nav.tip')}
           </a>
           <div className="my-1 h-px bg-[var(--border-color)]" />

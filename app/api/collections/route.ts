@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from 'next/server'
 import { getServerSession } from 'next-auth'
 import { authOptions } from "@/lib/auth-config"
 import { prisma } from '@/lib/prisma'
+import { withSeriesDescriptions } from '@/lib/series-descriptions'
+import { getLocale } from '@/lib/i18n/server'
 import { checkAllAchievements } from '@/lib/achievement-checker'
 import { withRateLimit } from '@/lib/rate-limit-middleware'
 import { rateLimitConfigs } from '@/lib/rate-limit'
@@ -21,7 +23,7 @@ async function getCollectionsHandler() {
     const cacheKey = cacheKeys.userCollections(session.user.id)
     const cachedData = serverCache.get(cacheKey)
     if (cachedData) {
-      const response = NextResponse.json(cachedData)
+      const response = NextResponse.json(await withSeriesDescriptions(cachedData as { recommendedCollectionId: string | null; description: string | null }[], await getLocale()))
       response.headers.set('Cache-Control', 'private, s-maxage=60, stale-while-revalidate=120')
       return response
     }
@@ -83,7 +85,7 @@ async function getCollectionsHandler() {
     // Cache the result (60 seconds TTL)
     serverCache.set(cacheKey, collectionsWithStats, 60 * 1000)
 
-    const response = NextResponse.json(collectionsWithStats)
+    const response = NextResponse.json(await withSeriesDescriptions(collectionsWithStats, await getLocale()))
     // Add caching headers
     response.headers.set('Cache-Control', 'private, s-maxage=60, stale-while-revalidate=120')
     return response
