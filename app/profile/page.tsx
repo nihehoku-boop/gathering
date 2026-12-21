@@ -570,9 +570,10 @@ export default function ProfileEditorPage() {
       {/* Save bar, shown only with unsaved changes */}
       <div
         className={cn(
-          'fixed inset-x-0 bottom-0 z-40 px-4 pb-4 transition-transform duration-200 lg:left-64',
-          dirty ? 'translate-y-0' : 'pointer-events-none translate-y-[140%]'
+          'fixed inset-x-0 z-40 px-4 pb-4 transition-transform duration-200 lg:left-64',
+          dirty ? 'translate-y-0' : 'pointer-events-none translate-y-[calc(100%+var(--bottom-nav-h,0px)+1rem)]'
         )}
+        style={{ bottom: 'var(--bottom-nav-h, 0px)' }}
         aria-hidden={!dirty}
       >
         <div className="mx-auto flex max-w-3xl items-center justify-between gap-3 rounded-full bg-[var(--bg-tertiary)] py-2 pl-5 pr-2 shadow-2xl ring-1 ring-[var(--border-hover)]">
