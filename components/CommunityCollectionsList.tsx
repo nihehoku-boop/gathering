@@ -288,7 +288,7 @@ export default function CommunityCollectionsList({ initialData = null }: { initi
       <CategoryChips categories={categories} value={category} onChange={setCategory} />
 
       <div className="mb-6 flex flex-wrap items-center gap-3">
-        <SearchField value={searchInput} onChange={setSearchInput} placeholder="Search community lists" label="Search community lists" className="w-full sm:w-[320px]" />
+        <SearchField value={searchInput} onChange={setSearchInput} placeholder={Tc.searchLists} label={Tc.searchLists} className="w-full sm:w-[320px]" />
         <div className="ml-auto flex items-center gap-2">
           <TagSelector selectedTags={selectedTags} onChange={setSelectedTags} label="Tags" allowCustom={false} compact />
           <SortSelect value={sortBy} onChange={setSortBy} options={SORTS.map((o) => ({ value: o.value, label: Tc[o.label] }))} />
