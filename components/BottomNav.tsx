@@ -5,7 +5,7 @@ import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
 import { useSession } from 'next-auth/react'
 import {
-  Award, BarChart3, BookOpen, Compass, FolderTree, Heart, Home, Library, LogIn, Palette, Pencil,
+  Award, BarChart3, BookOpen, Compass, ListChecks, FolderTree, Heart, Home, Library, LogIn, Palette, Pencil,
   Search, Settings, Smile, Sparkles, Trophy, UserRound, Users, X,
 } from 'lucide-react'
 import { useI18n } from '@/lib/i18n/client'
@@ -186,6 +186,16 @@ export default function BottomNav() {
     { href: '/people', label: t('stories.peopleNav'), icon: Palette },
     { href: '/characters', label: t('stories.charactersNav'), icon: Smile },
     { href: '/community', label: t('nav.community'), icon: Users },
+    { href: '/recommended', label: t('nav.readyMade'), icon: ListChecks },
+  ]
+  const Tf = messages.landing.footer
+  const infoLinks = [
+    { href: '/about', label: Tf.about },
+    { href: '/help', label: Tf.help },
+    { href: '/impressum', label: Tf.imprint },
+    { href: '/privacy', label: Tf.privacy },
+    { href: '/terms', label: Tf.terms },
+    { href: '/cookies', label: Tf.cookies },
   ]
   const user = session?.user
   const meLinks = user
@@ -276,6 +286,13 @@ export default function BottomNav() {
                   <span className="min-w-0 truncate">{l.label}</span>
                 </Link>
               ))}
+              <div className="col-span-2 mt-2 flex flex-wrap justify-center gap-x-4 gap-y-2 px-2 text-xs text-[var(--text-muted)]">
+                {infoLinks.map((l) => (
+                  <Link key={l.href} href={l.href} onClick={() => setSheet(null)} className="py-1 active:text-[var(--text-primary)]">
+                    {l.label}
+                  </Link>
+                ))}
+              </div>
             </div>
           )}
 

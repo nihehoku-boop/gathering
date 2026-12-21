@@ -55,6 +55,8 @@ interface Folder {
 
 export default function Sidebar() {
   const Tm = useI18n().messages.misc
+  const Tf = useI18n().messages.landing.footer
+  const Tt = useI18n().messages.tabs
   const { t } = useI18n()
   const router = useRouter()
   const pathname = usePathname()
@@ -1054,11 +1056,27 @@ export default function Sidebar() {
                   enableGradient={enableGoldenAccents}
                 />
                 <div className="text-xs tabular-nums text-[var(--text-muted)]">
-                  {ownedItems} of {totalItems} items
+                  {Tt.ownedOf.replace('{n}', String(ownedItems)).replace('{total}', String(totalItems))}
                 </div>
               </div>
             </div>
           )}
+
+          {/* About, help and the legal pages, reachable from every page */}
+          <div className="flex flex-wrap gap-x-3 gap-y-1 border-t border-[var(--border-color)] px-5 py-3 text-xs text-[var(--text-muted)]">
+            {[
+              { href: '/about', label: Tf.about },
+              { href: '/help', label: Tf.help },
+              { href: '/impressum', label: Tf.imprint },
+              { href: '/privacy', label: Tf.privacy },
+              { href: '/terms', label: Tf.terms },
+              { href: '/cookies', label: Tf.cookies },
+            ].map((l) => (
+              <Link key={l.href} href={l.href} onClick={() => setIsSidebarOpen(false)} className="hover:text-[var(--text-primary)]">
+                {l.label}
+              </Link>
+            ))}
+          </div>
         </div>
       </aside>
 
