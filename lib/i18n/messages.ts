@@ -1091,6 +1091,7 @@ const en = {
     importN: "Import {n} items",
   },
   comm: {
+    searchLists: "Search community lists",
     signInSep: " ",
     sortLiked: "Most liked",
     sortNew: "Newest first",
@@ -2553,6 +2554,7 @@ const de: Messages = {
     importN: "{n} Einträge importieren",
   },
   comm: {
+    searchLists: "Community-Listen durchsuchen",
     signInSep: ", ",
     sortLiked: "Meiste Likes",
     sortNew: "Neueste zuerst",
