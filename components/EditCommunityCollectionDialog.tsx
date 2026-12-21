@@ -1,5 +1,6 @@
 'use client'
 
+import { useI18n } from '@/lib/i18n/client'
 import { useState, useEffect } from 'react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -16,7 +17,7 @@ import {
 import { parseTags, stringifyTags } from '@/lib/tags'
 import { AVAILABLE_CATEGORIES, normalizeCategory } from '@/lib/categories'
 import TagSelector from '@/components/TagSelector'
-import { ITEM_TEMPLATES } from '@/lib/item-templates'
+import { templatesFor } from '@/lib/item-templates'
 import { X, Maximize2, Minimize2 } from 'lucide-react'
 
 interface CommunityCollection {
@@ -43,6 +44,7 @@ export default function EditCommunityCollectionDialog({
   collection,
   onSuccess,
 }: EditCommunityCollectionDialogProps) {
+  const { messages: { comm: Tc }, locale } = useI18n()
   const [name, setName] = useState('')
   const [description, setDescription] = useState('')
   const [category, setCategory] = useState('')
@@ -94,11 +96,11 @@ export default function EditCommunityCollectionDialog({
         onSuccess()
       } else {
         const error = await res.json()
-        alert(`Error: ${error.error || 'Failed to update collection'}`)
+        alert(`Error: ${error.error || Tc.updateFailed}`)
       }
     } catch (error) {
       console.error('Error updating collection:', error)
-      alert('Failed to update collection')
+      alert(Tc.updateFailed)
     } finally {
       setLoading(false)
     }
@@ -116,15 +118,15 @@ export default function EditCommunityCollectionDialog({
     <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
       <Card className="w-full max-w-md max-h-[90vh] bg-[var(--bg-secondary)] border-[var(--border-color)] flex flex-col">
         <CardHeader className="flex-shrink-0">
-          <CardTitle className="text-[var(--text-primary)]">Edit Community Collection</CardTitle>
+          <CardTitle className="text-[var(--text-primary)]">{Tc.editTitle}</CardTitle>
           <CardDescription className="text-[var(--text-secondary)]">
-            Update your community collection details
+            {Tc.editDesc}
           </CardDescription>
         </CardHeader>
         <form onSubmit={handleSubmit} className="flex flex-col flex-1 min-h-0">
           <CardContent className="space-y-4 overflow-y-auto flex-1">
             <div className="space-y-2">
-              <Label htmlFor="name" className="text-[var(--text-primary)]">Collection Name *</Label>
+              <Label htmlFor="name" className="text-[var(--text-primary)]">{Tc.nameLabel}</Label>
               <Input
                 id="name"
                 value={name}
@@ -134,14 +136,14 @@ export default function EditCommunityCollectionDialog({
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="category" className="text-[var(--text-primary)]">Category</Label>
+              <Label htmlFor="category" className="text-[var(--text-primary)]">{Tc.category}</Label>
               <select
                 id="category"
                 value={category}
                 onChange={(e) => setCategory(e.target.value)}
                 className="w-full px-3 py-2 bg-[var(--bg-tertiary)] border border-[var(--border-hover)] rounded-md text-[var(--text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-color)] smooth-transition"
               >
-                <option value="">Select a category</option>
+                <option value="">{Tc.pickCategory}</option>
                 {AVAILABLE_CATEGORIES.map((cat) => (
                   <option key={cat} value={cat}>
                     {cat}
@@ -150,25 +152,25 @@ export default function EditCommunityCollectionDialog({
               </select>
             </div>
             <div className="space-y-2">
-              <Label htmlFor="template" className="text-[var(--text-primary)]">Item Template</Label>
+              <Label htmlFor="template" className="text-[var(--text-primary)]">{Tc.templateLabel}</Label>
               <select
                 id="template"
                 value={template}
                 onChange={(e) => setTemplate(e.target.value)}
                 className="w-full px-3 py-2 bg-[var(--bg-tertiary)] border border-[var(--border-hover)] rounded-md text-[var(--text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-color)]"
               >
-                {ITEM_TEMPLATES.map((t) => (
+                {templatesFor(locale).map((t) => (
                   <option key={t.id} value={t.id}>
                     {t.icon} {t.name} - {t.description}
                   </option>
                 ))}
               </select>
               <p className="text-xs text-[var(--text-muted)]">
-                Choose a template to customize the fields available when editing items in this collection.
+                {Tc.templateHint}
               </p>
             </div>
             <div className="space-y-2">
-              <Label htmlFor="coverImage" className="text-[var(--text-primary)]">Cover Image URL</Label>
+              <Label htmlFor="coverImage" className="text-[var(--text-primary)]">{Tc.coverUrl}</Label>
               <Input
                 id="coverImage"
                 type="url"
@@ -191,7 +193,7 @@ export default function EditCommunityCollectionDialog({
                       type="button"
                       onClick={() => setCoverImageFit(coverImageFit === 'cover' ? 'contain' : 'cover')}
                       className="absolute top-2 right-2 bg-black/70 hover:bg-black/90 text-white p-2 rounded-full smooth-transition opacity-0 group-hover:opacity-100"
-                      title={coverImageFit === 'cover' ? 'Switch to Fit (Contain)' : 'Switch to Fill (Cover)'}
+                      title={coverImageFit === 'cover' ? Tc.toFit : Tc.toFill}
                     >
                       {coverImageFit === 'cover' ? (
                         <Minimize2 className="h-4 w-4" />
@@ -201,13 +203,13 @@ export default function EditCommunityCollectionDialog({
                     </button>
                   </div>
                   <p className="text-xs text-[var(--text-muted)] mt-1 text-center">
-                    {coverImageFit === 'cover' ? 'Fill (Cover) - Image fills box, may crop' : 'Fit (Contain) - Image fits in box, may have empty space'}
+                    {coverImageFit === 'cover' ? Tc.fillHint : Tc.fitHint}
                   </p>
                 </div>
               )}
             </div>
             <div className="space-y-2">
-              <Label htmlFor="description" className="text-[var(--text-primary)]">Description</Label>
+              <Label htmlFor="description" className="text-[var(--text-primary)]">{Tc.description}</Label>
               <Textarea
                 id="description"
                 value={description}
@@ -230,14 +232,14 @@ export default function EditCommunityCollectionDialog({
               onClick={() => onOpenChange(false)}
               className="border-[var(--border-hover)] text-[var(--text-primary)] hover:bg-[var(--bg-tertiary)] smooth-transition"
             >
-              Cancel
+              {Tc.cancel}
             </Button>
             <Button 
               type="submit" 
               disabled={loading}
               className="accent-button text-white smooth-transition"
             >
-              {loading ? 'Saving...' : 'Save Changes'}
+              {loading ? Tc.saving : Tc.save}
             </Button>
           </CardFooter>
         </form>

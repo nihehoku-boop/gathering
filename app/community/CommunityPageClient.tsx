@@ -3,6 +3,7 @@
 import AppShell from '@/components/AppShell'
 import { PageHeader } from '@/components/ui/page-header'
 import CommunityCollectionsList from '@/components/CommunityCollectionsList'
+import { useI18n } from '@/lib/i18n/client'
 
 export type InitialCommunityData = {
   collections: Array<{
@@ -42,9 +43,10 @@ export default function CommunityPageClient({
 }: {
   initialData: InitialCommunityData | null
 }) {
+  const Tm = useI18n().messages.misc
   return (
     <AppShell>
-      <PageHeader eyebrow="Explore" title="Community" />
+      <PageHeader eyebrow={Tm.exploreEyebrow} title={Tm.communityTitle} />
       <CommunityCollectionsList initialData={initialData} />
     </AppShell>
   )

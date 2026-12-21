@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useId, useRef, useState } from 'react'
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 
 export type ActionEntry =
   | {
@@ -37,6 +37,22 @@ export default function ActionMenu({
   const wrapRef = useRef<HTMLDivElement>(null)
   const triggerRef = useRef<HTMLButtonElement>(null)
   const menuId = useId()
+  const menuRef = useRef<HTMLDivElement>(null)
+  const [shift, setShift] = useState(0)
+
+  // Keep the open menu on screen: on a phone a right-aligned menu under a
+  // button near the left edge would otherwise open past the edge.
+  useLayoutEffect(() => {
+    if (!open) {
+      setShift(0)
+      return
+    }
+    const r = menuRef.current?.getBoundingClientRect()
+    if (!r) return
+    const pad = 8
+    if (r.left < pad) setShift(pad - r.left)
+    else if (r.right > window.innerWidth - pad) setShift(window.innerWidth - pad - r.right)
+  }, [open])
 
   useEffect(() => {
     if (!open) return
@@ -85,6 +101,8 @@ export default function ActionMenu({
       {open && (
         <div
           id={menuId}
+          ref={menuRef}
+          style={shift ? { transform: `translateX(${shift}px)` } : undefined}
           role="menu"
           onKeyDown={onMenuKey}
           className={`absolute top-full z-30 mt-2 max-w-[calc(100vw-2rem)] overflow-hidden rounded-xl border border-[var(--cv-line,var(--border-color))] bg-[var(--cv-panel,var(--bg-secondary))] py-1 shadow-xl ${

@@ -6,23 +6,26 @@ import RecommendedCollectionsList from '@/components/RecommendedCollectionsList'
 import AppShell from '@/components/AppShell'
 import { PageHeader } from '@/components/ui/page-header'
 import BackLink from '@/components/ui/BackLink'
+import { getLocale } from '@/lib/i18n/server'
+import { getMessages } from '@/lib/i18n/messages'
 
-export const metadata: Metadata = {
-  title: 'Ready-made lists',
-  description: 'Complete checklists for book series, comics, films, cards and more. Add one and start ticking off what you own.',
+export async function generateMetadata(): Promise<Metadata> {
+  const M = getMessages(await getLocale()).misc
+  return { title: M.recTitle, description: M.recMeta }
 }
 
 export default async function RecommendedPage() {
   const session = await getServerSession(authOptions)
   if (!session) redirect('/auth/signin')
+  const M = getMessages(await getLocale()).misc
 
   return (
     <AppShell>
       <BackLink />
       <PageHeader
-        eyebrow="Explore"
-        title="Ready-made lists"
-        description="Complete checklists for series, sets and editions, kept up to date. Add one and you only have to tick off what you own."
+        eyebrow={M.exploreEyebrow}
+        title={M.recTitle}
+        description={M.recDesc}
       />
       <RecommendedCollectionsList />
     </AppShell>

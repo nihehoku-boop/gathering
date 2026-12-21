@@ -49,9 +49,9 @@ export default function CookieConsentBanner() {
     >
       <div className="max-w-4xl mx-auto rounded-xl border border-[var(--border-color)] bg-[var(--bg-secondary)] shadow-lg p-4 sm:p-5 text-[var(--text-primary)]">
         <p className="text-sm sm:text-base text-[var(--text-secondary)] mb-4">
-          We use cookies and similar technologies for essential functionality, analytics, and to improve the service. By clicking &quot;Accept all&quot; you consent to analytics and error monitoring. You can choose &quot;Essential only&quot; to use only strictly necessary cookies.{' '}
+          {T2.cookieText}{' '}
           <Link href="/cookies" className="text-[var(--accent-text)] hover:underline">
-            Cookie Policy
+            {T2.cookiePolicy}
           </Link>
         </p>
         <div className="flex flex-wrap gap-2 sm:gap-3">
