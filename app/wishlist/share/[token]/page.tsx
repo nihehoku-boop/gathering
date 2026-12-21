@@ -1,5 +1,6 @@
 'use client'
 
+import { useI18n } from '@/lib/i18n/client'
 import { useEffect, useState } from 'react'
 import { useParams, useRouter } from 'next/navigation'
 import Navbar from '@/components/Navbar'
@@ -32,6 +33,7 @@ interface SharedWishlist {
 }
 
 export default function SharedWishlistPage() {
+  const Tm = useI18n().messages.misc
   const params = useParams()
   const router = useRouter()
   const [wishlist, setWishlist] = useState<SharedWishlist | null>(null)
@@ -53,11 +55,11 @@ export default function SharedWishlistPage() {
         setWishlist(data)
       } else {
         const errorData = await res.json()
-        setError(errorData.error || 'Wishlist not found')
+        setError(errorData.error || Tm.wishMissing)
       }
     } catch (error) {
       console.error('Error fetching shared wishlist:', error)
-      setError('Failed to load wishlist')
+      setError(Tm.wishFailed)
     } finally {
       setLoading(false)
     }
@@ -69,7 +71,7 @@ export default function SharedWishlistPage() {
         <Sidebar />
         <Navbar />
         <div className="min-h-screen bg-[var(--bg-primary)] lg:ml-64 flex items-center justify-center">
-          <div className="text-center text-[var(--text-secondary)]">Loading wishlist...</div>
+          <div className="text-center text-[var(--text-secondary)]">{Tm.wishLoading}</div>
         </div>
       </>
     )
@@ -82,14 +84,14 @@ export default function SharedWishlistPage() {
         <Navbar />
         <div className="min-h-screen bg-[var(--bg-primary)] lg:ml-64 flex items-center justify-center">
           <div className="text-center">
-            <p className="text-[var(--danger-color)] mb-4">{error || 'Wishlist not found'}</p>
+            <p className="text-[var(--danger-color)] mb-4">{error || Tm.wishMissing}</p>
             <Button
               variant="outline"
               onClick={() => router.push('/')}
               className="border-[var(--border-hover)] text-[var(--text-primary)] hover:bg-[var(--bg-tertiary)] smooth-transition rounded-full"
             >
               <ArrowLeft className="mr-2 h-4 w-4" />
-              Go Home
+              {Tm.goHome}
             </Button>
           </div>
         </div>
@@ -108,7 +110,7 @@ export default function SharedWishlistPage() {
             <div className="flex items-center gap-2 sm:gap-3 mb-3 sm:mb-4">
               <Heart className="h-6 w-6 sm:h-8 sm:w-8 text-[var(--danger-color)]" />
               <h1 className="text-[34px] font-extrabold leading-[1.02] tracking-[-0.03em] text-[var(--text-primary)] sm:text-[46px]">
-                {wishlist.name || 'Wishlist'}
+                {wishlist.name || Tm.wishlist}
               </h1>
             </div>
             {wishlist.description && (
@@ -122,7 +124,7 @@ export default function SharedWishlistPage() {
                   {wishlist.user.badge && (
                     <span className="text-base">{getBadgeEmoji(wishlist.user.badge) || wishlist.user.badge}</span>
                   )}
-                  {wishlist.user.name || 'Collector'}
+                  {wishlist.user.name || Tm.collector}
                 </span>
               </span>
             </div>
@@ -133,7 +135,7 @@ export default function SharedWishlistPage() {
               <CardContent className="py-16 text-center">
                 <Heart className="mx-auto h-16 w-16 text-[var(--text-muted)] mb-6" />
                 <h3 className="text-xl font-semibold text-[var(--text-primary)] mb-3">
-                  This wishlist trove is empty
+                  {Tm.wishEmpty}
                 </h3>
               </CardContent>
             </Card>

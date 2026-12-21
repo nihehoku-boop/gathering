@@ -1,5 +1,6 @@
 'use client'
 
+import { useI18n } from '@/lib/i18n/client'
 import { useState, useRef } from 'react'
 import { Button } from '@/components/ui/button'
 import { Upload, X, FileText, FileJson, Loader2, Check } from 'lucide-react'
@@ -26,6 +27,7 @@ export default function ImportCollectionDialog({
   onOpenChange,
   onSuccess,
 }: ImportCollectionDialogProps) {
+  const Tm = useI18n().messages.misc
   const [file, setFile] = useState<File | null>(null)
   const [format, setFormat] = useState<'json' | 'csv' | 'auto'>('auto')
   const [uploading, setUploading] = useState(false)
@@ -82,15 +84,15 @@ export default function ImportCollectionDialog({
             setFormat('csv')
           } else {
             showAlert({
-              title: 'Invalid CSV',
-              message: 'The CSV file appears to be empty or invalid.',
+              title: Tm.invalidCsv,
+              message: Tm.invalidCsvBody,
               type: 'error',
             })
           }
         } catch (error) {
           showAlert({
-            title: 'Error Reading CSV',
-            message: 'Failed to read the CSV file. Please check the file format.',
+            title: Tm.readCsvError,
+            message: Tm.readCsvErrorBody,
             type: 'error',
           })
         }
@@ -137,14 +139,14 @@ export default function ImportCollectionDialog({
 
       if (!res.ok) {
         const errorData = await res.json()
-        throw new Error(errorData.error || 'Failed to create collection')
+        throw new Error(errorData.error || Tm.createFailed)
       }
 
       const data = await res.json()
       
       showAlert({
-        title: 'Import Successful!',
-        message: `Successfully imported collection "${config.collectionName}" with ${config.previewItems.length} items.`,
+        title: Tm.importDone,
+        message: Tm.importedOne.replace('{name}', config.collectionName).replace('{n}', String(config.previewItems.length)),
         type: 'success',
       })
 
@@ -162,8 +164,8 @@ export default function ImportCollectionDialog({
     } catch (error) {
       console.error('Import error:', error)
       showAlert({
-        title: 'Import Failed',
-        message: error instanceof Error ? error.message : 'Failed to import collection.',
+        title: Tm.importFailed,
+        message: error instanceof Error ? error.message : Tm.importFailedBody,
         type: 'error',
       })
     } finally {
@@ -174,8 +176,8 @@ export default function ImportCollectionDialog({
   const handleImport = async () => {
     if (!file) {
       showAlert({
-        title: 'No File Selected',
-        message: 'Please select a file to import.',
+        title: Tm.noFile,
+        message: Tm.noFileBody,
         type: 'error',
       })
       return
@@ -199,13 +201,13 @@ export default function ImportCollectionDialog({
       })
 
       if (!res.ok) {
-        let errorMessage = 'Import failed'
+        let errorMessage = Tm.importFailedShort
         try {
           const errorData = await res.json()
-          errorMessage = errorData.error || errorData.details || `Import failed with status ${res.status}`
+          errorMessage = errorData.error || errorData.details || Tm.importStatus.replace('{status}', String(res.status))
           console.error('Import API error:', errorData)
         } catch (e) {
-          errorMessage = `Import failed with status ${res.status}`
+          errorMessage = Tm.importStatus.replace('{status}', String(res.status))
         }
         throw new Error(errorMessage)
       }
@@ -213,8 +215,8 @@ export default function ImportCollectionDialog({
       const data = await res.json()
       
       showAlert({
-        title: 'Import Successful!',
-        message: `Successfully imported ${data.count} collection(s) with ${data.totalItems} total items.`,
+        title: Tm.importDone,
+        message: Tm.importedMany.replace('{n}', String(data.count)).replace('{total}', String(data.totalItems)),
         type: 'success',
       })
 
@@ -230,7 +232,7 @@ export default function ImportCollectionDialog({
     } catch (error) {
       console.error('Import error:', error)
       showAlert({
-        title: 'Import Failed',
+        title: Tm.importFailed,
         message: error instanceof Error ? error.message : 'Failed to import collections. Please check the file format.',
         type: 'error',
       })
@@ -255,9 +257,9 @@ export default function ImportCollectionDialog({
           <CardHeader>
             <div className="flex justify-between items-start">
               <div>
-                <CardTitle className="text-2xl font-semibold text-[var(--text-primary)]">Import Collections</CardTitle>
+                <CardTitle className="text-2xl font-semibold text-[var(--text-primary)]">{Tm.importTitle}</CardTitle>
                 <CardDescription className="text-[var(--text-secondary)] mt-2">
-                  Import collections from a previously exported JSON or CSV file
+                  {Tm.importLead}
                 </CardDescription>
               </div>
               <Button
@@ -272,7 +274,7 @@ export default function ImportCollectionDialog({
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="space-y-2">
-              <label className="text-sm font-medium text-[var(--text-primary)]">Select File</label>
+              <label className="text-sm font-medium text-[var(--text-primary)]">{Tm.selectFile}</label>
               <div className="flex items-center gap-2">
                 <input
                   ref={fileInputRef}
@@ -290,7 +292,7 @@ export default function ImportCollectionDialog({
                   className="border-[var(--border-hover)] text-[var(--text-primary)] hover:bg-[var(--bg-tertiary)] smooth-transition"
                 >
                   <Upload className="mr-2 h-4 w-4" />
-                  Choose File
+                  {Tm.chooseFile}
                 </Button>
                 {file && (
                   <div className="flex items-center gap-2 flex-1">
@@ -321,7 +323,7 @@ export default function ImportCollectionDialog({
             </div>
 
             <div className="space-y-2">
-              <label className="text-sm font-medium text-[var(--text-primary)]">File Format</label>
+              <label className="text-sm font-medium text-[var(--text-primary)]">{Tm.fileFormat}</label>
               <div className="flex gap-2">
                 <Button
                   type="button"
@@ -330,7 +332,7 @@ export default function ImportCollectionDialog({
                   disabled={uploading}
                   className={format === 'auto' ? 'accent-button' : 'border-[var(--border-hover)] text-[var(--text-primary)] hover:bg-[var(--bg-tertiary)]'}
                 >
-                  Auto-detect
+                  {Tm.autoDetect}
                 </Button>
                 <Button
                   type="button"
@@ -354,11 +356,11 @@ export default function ImportCollectionDialog({
             </div>
 
             <div className="bg-[var(--bg-tertiary)] border border-[var(--border-hover)] rounded-lg p-4 space-y-2">
-              <p className="text-sm font-medium text-[var(--text-primary)]">Supported Formats:</p>
+              <p className="text-sm font-medium text-[var(--text-primary)]">{Tm.formats}</p>
               <ul className="text-xs text-[var(--text-secondary)] space-y-1 list-disc list-inside">
-                <li>JSON files exported from Colletro</li>
-                <li>CSV files exported from Colletro</li>
-                <li>Files must match the export format structure</li>
+                <li>{Tm.fmtJson}</li>
+                <li>{Tm.fmtCsv}</li>
+                <li>{Tm.fmtMatch}</li>
               </ul>
             </div>
           </CardContent>
@@ -369,7 +371,7 @@ export default function ImportCollectionDialog({
               disabled={uploading}
               className="border-[var(--border-hover)] text-[var(--text-primary)] hover:bg-[var(--bg-tertiary)] smooth-transition"
             >
-              Cancel
+              {Tm.cancel}
             </Button>
             <Button
               onClick={handleImport}
@@ -379,12 +381,12 @@ export default function ImportCollectionDialog({
               {uploading ? (
                 <>
                   <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  Importing...
+                  {Tm.importing}
                 </>
               ) : (
                 <>
                   <Upload className="mr-2 h-4 w-4" />
-                  {format === 'csv' ? 'Configure CSV...' : 'Import Collections'}
+                  {format === 'csv' ? Tm.configureCsv : Tm.importTitle}
                 </>
               )}
             </Button>

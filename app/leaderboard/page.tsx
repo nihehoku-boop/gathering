@@ -1,5 +1,6 @@
 'use client'
 
+import { useI18n } from '@/lib/i18n/client'
 import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { useSession } from 'next-auth/react'
@@ -21,6 +22,7 @@ interface LeaderboardEntry {
 }
 
 export default function LeaderboardPage() {
+  const Tm = useI18n().messages.misc
   const router = useRouter()
   const { data: session } = useSession()
   const [leaderboard, setLeaderboard] = useState<LeaderboardEntry[]>([])
@@ -88,21 +90,21 @@ export default function LeaderboardPage() {
                 className="border-[var(--border-hover)] text-[var(--text-primary)] hover:bg-[var(--bg-tertiary)] smooth-transition min-h-[44px] min-w-[44px]"
               >
                 <ArrowLeft className="mr-2 h-4 w-4" />
-                <span className="hidden sm:inline">Back</span>
+                <span className="hidden sm:inline">{Tm.back}</span>
               </Button>
             </div>
             <div className="flex items-center gap-2 sm:gap-3 mb-2 sm:mb-3">
-              <h1 className="text-[34px] font-extrabold leading-[1.02] tracking-[-0.03em] text-[var(--text-primary)] sm:text-[46px]">Leaderboard</h1>
+              <h1 className="text-[34px] font-extrabold leading-[1.02] tracking-[-0.03em] text-[var(--text-primary)] sm:text-[46px]">{Tm.leaderboard}</h1>
             </div>
             <p className="text-sm sm:text-base lg:text-lg text-[var(--text-secondary)] mb-6 sm:mb-10">
-              Top collectors ranked by total owned items
+              {Tm.leaderLead}
             </p>
           </div>
 
           {loading ? (
             <Card className="bg-[var(--bg-secondary)] border-[var(--border-color)]">
               <CardContent className="py-16 text-center">
-                <div className="text-[var(--text-secondary)]">Loading leaderboard...</div>
+                <div className="text-[var(--text-secondary)]">{Tm.leaderLoading}</div>
               </CardContent>
             </Card>
           ) : leaderboard.length === 0 ? (
@@ -110,10 +112,10 @@ export default function LeaderboardPage() {
               <CardContent className="py-16 text-center">
                 <Trophy className="mx-auto mb-6 h-14 w-14 text-[var(--text-muted)]" />
                 <h3 className="text-xl font-semibold text-[var(--text-primary)] mb-3">
-                  No rankings yet
+                  {Tm.noRankings}
                 </h3>
                 <p className="text-[var(--text-secondary)]">
-                  Start building your trove to appear on the leaderboard!
+                  {Tm.noRankingsBody}
                 </p>
               </CardContent>
             </Card>
@@ -124,7 +126,7 @@ export default function LeaderboardPage() {
                   <CardHeader>
                     <CardTitle className="text-[var(--text-primary)] flex items-center gap-2">
                       <Award className="h-5 w-5 text-[var(--accent-text)]" />
-                      Your Ranking
+                      {Tm.yourRank}
                     </CardTitle>
                   </CardHeader>
                   <CardContent>
@@ -136,13 +138,13 @@ export default function LeaderboardPage() {
                         <div className="font-semibold text-[var(--text-primary)] text-lg flex items-center gap-2">
                           {leaderboard[currentUserRank - 1].name}
                           {leaderboard[currentUserRank - 1].isVerified && (
-                            <span title="Verified account">
+                            <span title={Tm.verified}>
                               <CheckCircle2 className="h-5 w-5 text-[var(--info-color)] flex-shrink-0" />
                             </span>
                           )}
                         </div>
                         <div className="text-sm text-[var(--text-secondary)]">
-                          {leaderboard[currentUserRank - 1].ownedItems} / {leaderboard[currentUserRank - 1].totalItems} items owned
+                          {Tm.itemsOwned.replace('{owned}', String(leaderboard[currentUserRank - 1].ownedItems)).replace('{total}', String(leaderboard[currentUserRank - 1].totalItems))}
                         </div>
                       </div>
                       <div className="text-right">
@@ -157,9 +159,9 @@ export default function LeaderboardPage() {
 
               <Card className="bg-[var(--bg-secondary)] border-[var(--border-color)]">
                 <CardHeader>
-                  <CardTitle className="text-[var(--text-primary)]">Top Collectors</CardTitle>
+                  <CardTitle className="text-[var(--text-primary)]">{Tm.topCollectors}</CardTitle>
                   <CardDescription className="text-[var(--text-secondary)]">
-                    Ranked by total owned items across all collections
+                    {Tm.rankedBy}
                   </CardDescription>
                 </CardHeader>
                 <CardContent>
@@ -211,17 +213,17 @@ export default function LeaderboardPage() {
                                   {entry.name}
                                 </button>
                                 {entry.isVerified && (
-                                  <span title="Verified account">
+                                  <span title={Tm.verified}>
                                     <CheckCircle2 className="h-4 w-4 text-[var(--info-color)] flex-shrink-0" />
                                   </span>
                                 )}
                                 {isCurrentUser && (
-                                  <span className="ml-2 text-xs text-[var(--text-secondary)]">(You)</span>
+                                  <span className="ml-2 text-xs text-[var(--text-secondary)]">{Tm.you}</span>
                                 )}
                               </div>
                             </div>
                             <div className="text-sm text-[var(--text-secondary)]">
-                              {entry.ownedItems} / {entry.totalItems} items owned
+                              {Tm.itemsOwned.replace('{owned}', String(entry.ownedItems)).replace('{total}', String(entry.totalItems))}
                             </div>
                             <div className="mt-1 w-full bg-[var(--bg-tertiary)] rounded-full h-1.5 overflow-hidden">
                               <div

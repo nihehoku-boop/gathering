@@ -1,5 +1,6 @@
 'use client'
 
+import { useI18n } from '@/lib/i18n/client'
 import { useEffect, useState } from 'react'
 import { useParams } from 'next/navigation'
 import Navbar from '@/components/Navbar'
@@ -35,6 +36,7 @@ interface Collection {
 }
 
 export default function SharedCollectionPage() {
+  const Tm = useI18n().messages.misc
   const params = useParams()
   const token = params.token as string
   const [collection, setCollection] = useState<Collection | null>(null)
@@ -57,11 +59,11 @@ export default function SharedCollectionPage() {
         setCollection(data)
       } else {
         const errorData = await res.json()
-        setError(errorData.error || 'Failed to fetch shared collection.')
+        setError(errorData.error || Tm.sharedFailed)
       }
     } catch (err) {
       console.error('Error fetching shared collection:', err)
-      setError('An unexpected error occurred.')
+      setError(Tm.unexpected)
     } finally {
       setLoading(false)
     }
@@ -73,7 +75,7 @@ export default function SharedCollectionPage() {
         <Sidebar />
         <Navbar />
         <div className="min-h-screen bg-[var(--bg-primary)] lg:ml-64 flex items-center justify-center">
-          <div className="text-center text-[var(--text-secondary)]">Loading shared collection...</div>
+          <div className="text-center text-[var(--text-secondary)]">{Tm.sharedLoading}</div>
         </div>
       </>
     )
@@ -97,7 +99,7 @@ export default function SharedCollectionPage() {
         <Sidebar />
         <Navbar />
         <div className="min-h-screen bg-[var(--bg-primary)] lg:ml-64 flex items-center justify-center">
-          <div className="text-center text-[var(--text-secondary)]">Collection not found or not public.</div>
+          <div className="text-center text-[var(--text-secondary)]">{Tm.sharedMissing}</div>
         </div>
       </>
     )
@@ -127,12 +129,12 @@ export default function SharedCollectionPage() {
                     </CardDescription>
                   )}
                   <div className="mt-4 flex items-center gap-2 text-sm text-[var(--text-secondary)]">
-                    <span>Shared by:</span>
+                    <span>{Tm.sharedBy}</span>
                     <span className="inline-flex items-center gap-1.5 text-[var(--text-primary)]">
                       {collection.user.badge && (
                         <span className="text-xl">{getBadgeEmoji(collection.user.badge) || collection.user.badge}</span>
                       )}
-                      {collection.user.name || 'Anonymous'}
+                      {collection.user.name || Tm.anonymous}
                     </span>
                   </div>
                   {collection.category && (
@@ -172,12 +174,12 @@ export default function SharedCollectionPage() {
             <CardContent>
               <div className="space-y-2">
                 <div className="flex justify-between text-sm">
-                  <span className="text-[var(--text-secondary)]">Collection Progress</span>
+                  <span className="text-[var(--text-secondary)]">{Tm.progress}</span>
                   <span className="font-semibold text-lg text-[var(--text-primary)]">{progress}%</span>
                 </div>
                 <Progress value={progress} className="h-3" />
                 <p className="text-sm text-[var(--text-secondary)]">
-                  {ownedItems} of {totalItems} items collected
+                  {Tm.ownedOfTotal.replace('{owned}', String(ownedItems)).replace('{total}', String(totalItems))}
                 </p>
               </div>
             </CardContent>
@@ -222,7 +224,7 @@ export default function SharedCollectionPage() {
                     {item.name}
                   </div>
                   {item.isOwned && (
-                    <div className="mt-1 text-xs text-[var(--accent-text)]">✓ Owned</div>
+                    <div className="mt-1 text-xs text-[var(--accent-text)]">{Tm.ownedMark}</div>
                   )}
                 </div>
               </Card>
@@ -232,7 +234,7 @@ export default function SharedCollectionPage() {
           {collection.items.length === 0 && (
             <Card className="bg-[var(--bg-secondary)] border-[var(--border-color)]">
               <CardContent className="py-16 text-center">
-                <p className="text-[var(--text-secondary)]">This collection has no items yet.</p>
+                <p className="text-[var(--text-secondary)]">{Tm.sharedEmpty}</p>
               </CardContent>
             </Card>
           )}
