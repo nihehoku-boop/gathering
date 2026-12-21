@@ -46,6 +46,7 @@ export function CatalogCard({
   onOpen,
   onTagClick,
 }: CatalogCardProps) {
+  const T2 = useI18n().messages.misc2
   const tagList = tags ? parseTags(tags) : []
   return (
     <article
@@ -70,7 +71,7 @@ export function CatalogCard({
       <div className="flex flex-1 flex-col p-5">
         <h2 className="line-clamp-2 font-display text-[21px] font-bold leading-[1.15] tracking-[-0.02em] text-[var(--text-primary)]">{name}</h2>
         <p className="mt-1 text-sm text-[var(--text-muted)]">
-          {itemCount.toLocaleString()} {itemCount === 1 ? 'item' : 'items'}
+          {itemCount === 1 ? T2.itemOne : T2.itemsN.replace('{n}', itemCount.toLocaleString())}
         </p>
         {byline && <div className="mt-3">{byline}</div>}
         {description && <p className="mt-3 line-clamp-2 text-sm text-[var(--text-secondary)]">{description}</p>}

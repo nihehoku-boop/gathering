@@ -1,5 +1,6 @@
 'use client'
 
+import { useI18n } from '@/lib/i18n/client'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { useSession } from 'next-auth/react'
@@ -45,14 +46,14 @@ interface CommunityCollection {
 
 type SortOption = 'popular' | 'newest' | 'oldest' | 'mostItems' | 'leastItems' | 'alphabetical'
 
-const SORTS: Array<{ value: SortOption; label: string }> = [
-  { value: 'popular', label: 'Most liked' },
-  { value: 'newest', label: 'Newest first' },
-  { value: 'alphabetical', label: 'Name, A to Z' },
-  { value: 'mostItems', label: 'Most items' },
-  { value: 'leastItems', label: 'Fewest items' },
-  { value: 'oldest', label: 'Oldest first' },
-]
+const SORTS = [
+  { value: 'popular', label: 'sortLiked' },
+  { value: 'newest', label: 'sortNew' },
+  { value: 'alphabetical', label: 'sortName' },
+  { value: 'mostItems', label: 'sortMost' },
+  { value: 'leastItems', label: 'sortFewest' },
+  { value: 'oldest', label: 'sortOld' },
+] as const satisfies ReadonlyArray<{ value: SortOption; label: string }>
 
 const PAGE_SIZE = 24
 
@@ -62,6 +63,7 @@ export type CommunityListInitialData = {
 }
 
 export default function CommunityCollectionsList({ initialData = null }: { initialData?: CommunityListInitialData | null } = {}) {
+  const Tc = useI18n().messages.comm
   const router = useRouter()
   const pathname = usePathname()
   const searchParams = useSearchParams()
@@ -191,7 +193,7 @@ export default function CommunityCollectionsList({ initialData = null }: { initi
 
   const handleVote = async (c: CommunityCollection) => {
     if (!session) {
-      showAlert({ title: 'Sign in to like lists', message: 'Likes help others find the good ones.', type: 'info' })
+      showAlert({ title: Tc.signInLike, message: Tc.likesHelp, type: 'info' })
       return
     }
     setVoting(c.id)
@@ -211,7 +213,7 @@ export default function CommunityCollectionsList({ initialData = null }: { initi
       setCollections((prev) => prev.map((x) => (x.id === c.id ? { ...x, upvotes: data.upvotes, score: data.score, userVote: data.userVote } : x)))
     } catch (error) {
       setCollections((prev) => prev.map((x) => (x.id === c.id ? { ...x, userVote: c.userVote, upvotes: c.upvotes } : x)))
-      showAlert({ title: 'Like not saved', message: (error as Error)?.message || 'Please try again.', type: 'error' })
+      showAlert({ title: Tc.likeFailed, message: (error as Error)?.message || Tc.tryAgainMsg, type: 'error' })
     } finally {
       setVoting(null)
     }
@@ -228,16 +230,16 @@ export default function CommunityCollectionsList({ initialData = null }: { initi
       window.dispatchEvent(new CustomEvent('collectionsUpdated'))
       const unlocked = data.newlyUnlockedAchievements?.length || 0
       showAlert({
-        title: 'Added to your collections',
-        message: `“${data.name || 'The list'}” is ready.${unlocked ? ` You also unlocked ${unlocked} ${unlocked === 1 ? 'achievement' : 'achievements'}.` : ''}`,
+        title: Tc.added,
+        message: Tc.addedMsg.replace('{name}', data.name || Tc.theList) + (unlocked ? (unlocked === 1 ? Tc.unlockedOne : Tc.unlockedN.replace('{n}', String(unlocked))) : ''),
         type: 'success',
-        confirmText: data.id ? 'Open it' : 'OK',
+        confirmText: data.id ? Tc.openIt : 'OK',
         showCancel: Boolean(data.id),
-        cancelText: 'Keep browsing',
+        cancelText: Tc.keepBrowsing,
         onConfirm: () => data.id && router.push(`/collections/${data.id}`),
       })
     } catch (error) {
-      showAlert({ title: 'Not added', message: (error as Error)?.message || 'The list could not be added. Please try again.', type: 'error' })
+      showAlert({ title: Tc.notAdded, message: (error as Error)?.message || Tc.addFailed, type: 'error' })
     } finally {
       setAdding(false)
     }
@@ -245,11 +247,11 @@ export default function CommunityCollectionsList({ initialData = null }: { initi
 
   const handleDelete = async (c: CommunityCollection) => {
     const ok = await showConfirm({
-      title: 'Delete this community list?',
-      message: `“${c.name}” will no longer be visible to anyone. Collections people already added stay in their accounts.`,
+      title: Tc.delTitle,
+      message: Tc.delMsg.replace('{name}', c.name),
       type: 'warning',
-      confirmText: 'Delete',
-      cancelText: 'Cancel',
+      confirmText: Tc.delete,
+      cancelText: Tc.cancel,
     })
     if (!ok) return
     const previous = collections
@@ -261,7 +263,7 @@ export default function CommunityCollectionsList({ initialData = null }: { initi
     } catch (error) {
       setCollections(previous)
       setTotal((t) => t + 1)
-      showAlert({ title: 'Not deleted', message: (error as Error)?.message || 'Please try again.', type: 'error' })
+      showAlert({ title: Tc.notDeleted, message: (error as Error)?.message || Tc.tryAgainMsg, type: 'error' })
     }
   }
 
@@ -274,11 +276,11 @@ export default function CommunityCollectionsList({ initialData = null }: { initi
   return (
     <div>
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
-        <p className="text-sm text-[var(--text-secondary)]">Lists other collectors made and shared. Like the good ones so more people find them.</p>
+        <p className="text-sm text-[var(--text-secondary)]">{Tc.lead}</p>
         {session && (
           <button type="button" className={btn.primary} onClick={() => setShowShareDialog(true)}>
             <Users className="h-4 w-4" />
-            Share one of yours
+            {Tc.shareYours}
           </button>
         )}
       </div>
@@ -289,7 +291,7 @@ export default function CommunityCollectionsList({ initialData = null }: { initi
         <SearchField value={searchInput} onChange={setSearchInput} placeholder="Search community lists" label="Search community lists" className="w-full sm:w-[320px]" />
         <div className="ml-auto flex items-center gap-2">
           <TagSelector selectedTags={selectedTags} onChange={setSelectedTags} label="Tags" allowCustom={false} compact />
-          <SortSelect value={sortBy} onChange={setSortBy} options={SORTS} />
+          <SortSelect value={sortBy} onChange={setSortBy} options={SORTS.map((o) => ({ value: o.value, label: Tc[o.label] }))} />
         </div>
       </div>
 
@@ -299,34 +301,34 @@ export default function CommunityCollectionsList({ initialData = null }: { initi
         </div>
       ) : failed ? (
         <EmptyState
-          title="The community lists did not load"
+          title={Tc.loadFailed}
           actions={
             <button type="button" className={btn.ghost} onClick={reload}>
-              Try again
+              {Tc.retry}
             </button>
           }
         >
-          Check your connection and try again.
+          {Tc.checkConn}
         </EmptyState>
       ) : collections.length === 0 ? (
         <EmptyState
           icon={<Users className="h-6 w-6" />}
-          title={searchQuery || category || selectedTags.length ? 'No list matches' : 'No community lists yet'}
+          title={searchQuery || category || selectedTags.length ? Tc.noMatch : Tc.noneYet}
           actions={
             searchQuery || category || selectedTags.length ? (
               <button type="button" className={btn.ghost} onClick={clearFilters}>
-                Clear filters
+                {Tc.clearFilters}
               </button>
             ) : (
               session && (
                 <button type="button" className={btn.primary} onClick={() => setShowShareDialog(true)}>
-                  Share the first one
+                  {Tc.shareFirst}
                 </button>
               )
             )
           }
         >
-          {searchQuery || category || selectedTags.length ? 'Try another word or another category.' : 'Share one of your collections and others can add it with one click.'}
+          {searchQuery || category || selectedTags.length ? Tc.tryOther : Tc.shareHint}
         </EmptyState>
       ) : (
         <>
@@ -355,7 +357,7 @@ export default function CommunityCollectionsList({ initialData = null }: { initi
                       {session && !isOwner && (
                         <button type="button" className={btn.primary} onClick={() => setPreviewId(c.id)}>
                           <Plus className="h-4 w-4" />
-                          Add
+                          {Tc.add}
                         </button>
                       )}
                       <button
@@ -363,7 +365,7 @@ export default function CommunityCollectionsList({ initialData = null }: { initi
                         onClick={() => handleVote(c)}
                         disabled={voting === c.id}
                         aria-pressed={liked}
-                        aria-label={liked ? `Unlike ${c.name}` : `Like ${c.name}`}
+                        aria-label={(liked ? Tc.unlike : Tc.like).replace('{name}', c.name)}
                         className={cn(btn.ghost, 'px-3.5', liked && 'border-[var(--info-color)] text-[var(--info-color)]')}
                       >
                         <Heart className={cn('h-4 w-4', liked && 'fill-current')} />
@@ -371,14 +373,14 @@ export default function CommunityCollectionsList({ initialData = null }: { initi
                       </button>
                       <OverflowMenu
                         entries={[
-                          { label: 'See all items', icon: List, onClick: () => setViewingItemsId(c.id) },
+                          { label: Tc.seeAll, icon: List, onClick: () => setViewingItemsId(c.id) },
                           ...(isOwner
                             ? [
-                                { label: 'Edit details', icon: Edit, onClick: () => setEditing(c) },
-                                { label: 'Delete from Community', icon: Trash2, onClick: () => handleDelete(c), danger: true },
+                                { label: Tc.editDetails, icon: Edit, onClick: () => setEditing(c) },
+                                { label: Tc.delFromComm, icon: Trash2, onClick: () => handleDelete(c), danger: true },
                               ]
                             : session
-                              ? [{ label: 'Report this list', icon: Flag, onClick: () => setReporting({ id: c.id, name: c.name }) }]
+                              ? [{ label: Tc.report, icon: Flag, onClick: () => setReporting({ id: c.id, name: c.name }) }]
                               : []),
                         ]}
                       />
@@ -392,10 +394,10 @@ export default function CommunityCollectionsList({ initialData = null }: { initi
           <div ref={sentinelRef} className="flex justify-center py-8 text-sm text-[var(--text-muted)]">
             {hasMore ? (
               <button type="button" className={btn.ghost} onClick={() => fetchPage(page + 1)} disabled={loadingMore}>
-                {loadingMore ? 'Loading more…' : 'Show more'}
+                {loadingMore ? Tc.loadingMore : Tc.showMore}
               </button>
             ) : (
-              collections.length > PAGE_SIZE && `All ${total.toLocaleString()} lists shown`
+              collections.length > PAGE_SIZE && Tc.allShown.replace('{n}', total.toLocaleString())
             )}
           </div>
         </>
@@ -404,9 +406,9 @@ export default function CommunityCollectionsList({ initialData = null }: { initi
       {!session && (
         <p className="mt-2 text-center text-sm text-[var(--text-secondary)]">
           <Link href="/auth/signin" className="font-semibold text-[var(--text-primary)] underline underline-offset-4">
-            Sign in
-          </Link>{' '}
-          to add lists to your account and like them.
+            {Tc.signIn}
+          </Link>{Tc.signInSep}
+          {Tc.signInRest}
         </p>
       )}
 
@@ -458,7 +460,8 @@ export default function CommunityCollectionsList({ initialData = null }: { initi
 }
 
 function Author({ user }: { user: CommunityCollection['user'] }) {
-  const name = user.name || 'A collector'
+  const Tc = useI18n().messages.comm
+  const name = user.name || Tc.aCollector
   return (
     <Link
       href={`/profile/${user.id}`}

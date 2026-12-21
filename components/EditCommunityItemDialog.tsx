@@ -1,5 +1,6 @@
 'use client'
 
+import { useI18n } from '@/lib/i18n/client'
 import { useState, useEffect } from 'react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -43,6 +44,7 @@ export default function EditCommunityItemDialog({
   customFieldDefinitions,
   onSave,
 }: EditCommunityItemDialogProps) {
+  const { messages: { comm: Tc }, locale } = useI18n()
   const [name, setName] = useState('')
   const [number, setNumber] = useState('')
   const [notes, setNotes] = useState('')
@@ -63,7 +65,7 @@ export default function EditCommunityItemDialog({
           return []
         }
       })()
-    : getTemplateFields(collectionTemplate)
+    : getTemplateFields(collectionTemplate, locale)
 
   useEffect(() => {
     if (item) {
@@ -101,11 +103,11 @@ export default function EditCommunityItemDialog({
         image: image.trim() || null,
         customFields: Object.keys(customFields).length > 0 ? customFields : undefined,
       })
-      toast.success('Item updated successfully!')
+      toast.success(Tc.itemSaved)
       onOpenChange(false)
     } catch (error) {
       console.error('Error saving item:', error)
-      toast.error('Failed to save item')
+      toast.error(Tc.itemFailed)
     } finally {
       setLoading(false)
     }
@@ -124,33 +126,33 @@ export default function EditCommunityItemDialog({
     <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
       <Card className="w-full max-w-2xl max-h-[90vh] bg-[var(--bg-secondary)] border-[var(--border-color)] flex flex-col">
         <CardHeader className="flex-shrink-0">
-          <CardTitle className="text-[var(--text-primary)]">Edit Item</CardTitle>
+          <CardTitle className="text-[var(--text-primary)]">{Tc.editItem}</CardTitle>
           <CardDescription className="text-[var(--text-secondary)]">
-            Update item details
+            {Tc.editItemDesc}
           </CardDescription>
         </CardHeader>
         <form onSubmit={handleSubmit} className="flex flex-col flex-1 min-h-0">
           <CardContent className="space-y-4 overflow-y-auto flex-1 min-h-0">
             <div className="space-y-2">
-              <Label htmlFor="name" className="text-[var(--text-primary)]">Name *</Label>
+              <Label htmlFor="name" className="text-[var(--text-primary)]">{Tc.nameReq}</Label>
               <Input
                 id="name"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                placeholder="Item name"
+                placeholder={Tc.itemNamePh}
                 required
                 className="bg-[var(--bg-tertiary)] border-[var(--border-hover)] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent-color)] smooth-transition"
               />
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="number" className="text-[var(--text-primary)]">Number</Label>
+              <Label htmlFor="number" className="text-[var(--text-primary)]">{Tc.number}</Label>
               <Input
                 id="number"
                 type="number"
                 value={number}
                 onChange={(e) => setNumber(e.target.value)}
-                placeholder="Item number (optional)"
+                placeholder={Tc.numberPh}
                 className="bg-[var(--bg-tertiary)] border-[var(--border-hover)] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent-color)] smooth-transition"
               />
             </div>
@@ -159,11 +161,11 @@ export default function EditCommunityItemDialog({
               <ImageUpload
                 value={image || null}
                 onChange={(url) => setImage(url || '')}
-                label="Image"
+                label={Tc.image}
                 maxSize={10}
               />
               <div className="mt-2">
-                <Label htmlFor="image-url" className="text-sm text-[var(--text-secondary)]">Or enter URL manually</Label>
+                <Label htmlFor="image-url" className="text-sm text-[var(--text-secondary)]">{Tc.orUrl}</Label>
                 <Input
                   id="image-url"
                   type="url"
@@ -176,12 +178,12 @@ export default function EditCommunityItemDialog({
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="notes" className="text-[var(--text-primary)]">Notes</Label>
+              <Label htmlFor="notes" className="text-[var(--text-primary)]">{Tc.notes}</Label>
               <Textarea
                 id="notes"
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
-                placeholder="Additional notes about this item"
+                placeholder={Tc.notesPh}
                 rows={3}
                 className="bg-[var(--bg-tertiary)] border-[var(--border-hover)] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent-color)] smooth-transition"
               />
@@ -189,7 +191,7 @@ export default function EditCommunityItemDialog({
 
             {templateFields.length > 0 && (
               <div className="space-y-4 pt-4 border-t border-[var(--border-color)]">
-                <Label className="text-[var(--text-primary)]">Template Fields</Label>
+                <Label className="text-[var(--text-primary)]">{Tc.templateFields}</Label>
                 {templateFields.map((field) => {
                   const fieldValue = customFields[field.id] || ''
 
@@ -307,14 +309,14 @@ export default function EditCommunityItemDialog({
               onClick={() => onOpenChange(false)}
               className="border-[var(--border-hover)] text-[var(--text-primary)] hover:bg-[var(--bg-tertiary)] smooth-transition"
             >
-              Cancel
+              {Tc.cancel}
             </Button>
             <Button
               type="submit"
               disabled={loading}
               className="accent-button text-white smooth-transition"
             >
-              {loading ? 'Saving...' : 'Save Changes'}
+              {loading ? Tc.saving : Tc.save}
             </Button>
           </CardFooter>
         </form>

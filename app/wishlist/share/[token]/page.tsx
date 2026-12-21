@@ -110,7 +110,7 @@ export default function SharedWishlistPage() {
             <div className="flex items-center gap-2 sm:gap-3 mb-3 sm:mb-4">
               <Heart className="h-6 w-6 sm:h-8 sm:w-8 text-[var(--danger-color)]" />
               <h1 className="text-[34px] font-extrabold leading-[1.02] tracking-[-0.03em] text-[var(--text-primary)] sm:text-[46px]">
-                {wishlist.name || Tm.wishlist}
+                {!wishlist.name || wishlist.name === 'My Wishlist' ? Tm.wishlist : wishlist.name}
               </h1>
             </div>
             {wishlist.description && (

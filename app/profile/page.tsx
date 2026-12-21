@@ -211,7 +211,7 @@ export default function ProfileEditorPage() {
 
   // Badges: basic ones are always open; achievement badges need the achievement
   const badges = useMemo(() => {
-    const basic = BASIC_BADGES.map((b) => ({ id: b.id, emoji: b.emoji, name: b.name, hint: E.free, locked: false, rarity: 'common' as const }))
+    const basic = BASIC_BADGES.map((b) => ({ id: b.id, emoji: b.emoji, name: E[b.id as keyof typeof E] ?? b.name, hint: E.free, locked: false, rarity: 'common' as const }))
     const earned = ACHIEVEMENTS.map((a) => ({
       id: `achievement_${a.id}`,
       emoji: a.badge,
@@ -255,7 +255,7 @@ export default function ProfileEditorPage() {
         actions={
           publicUrl && (
             <Link href={publicUrl} className={btn.ghost}>
-              <ExternalLink className="h-4 w-4" aria-hidden="true" /> View public profile
+              <ExternalLink className="h-4 w-4" aria-hidden="true" /> {E.viewPublic}
             </Link>
           )
         }
@@ -299,7 +299,7 @@ export default function ProfileEditorPage() {
                   </div>
                   <input ref={avatarInput} type="file" accept="image/*" className="hidden" onChange={(e) => onPickFile('image', e.target.files?.[0])} />
                   <button type="button" className={btn.ghost} disabled={uploading === 'image'} onClick={() => avatarInput.current?.click()}>
-                    <Camera className="h-4 w-4" aria-hidden="true" /> {uploading === 'image' ? E.uploading : draft.image ? 'Change' : 'Upload'}
+                    <Camera className="h-4 w-4" aria-hidden="true" /> {uploading === 'image' ? E.uploading : draft.image ? E.changeImg : E.uploadImg}
                   </button>
                   {draft.image && (
                     <button type="button" className={btn.icon} aria-label={E.removePicture} onClick={() => set('image', '')}>
@@ -355,7 +355,7 @@ export default function ProfileEditorPage() {
                   </button>
                   {draft.bannerImage && (
                     <button type="button" className={btn.ghost} onClick={() => set('bannerImage', '')}>
-                      <X className="h-4 w-4" aria-hidden="true" /> Use a backdrop instead
+                      <X className="h-4 w-4" aria-hidden="true" /> {E.useBackdrop}
                     </button>
                   )}
                 </div>
@@ -383,7 +383,7 @@ export default function ProfileEditorPage() {
                             </span>
                           )}
                         </span>
-                        <span className="block bg-[var(--bg-primary)] px-2.5 py-1.5 text-xs font-medium text-[var(--text-secondary)]">{b.name}</span>
+                        <span className="block bg-[var(--bg-primary)] px-2.5 py-1.5 text-xs font-medium text-[var(--text-secondary)]">{E[`bd_${b.id}` as keyof typeof E] ?? b.name}</span>
                       </button>
                     )
                   })}
@@ -437,8 +437,8 @@ export default function ProfileEditorPage() {
                               disabled={b.locked}
                               onClick={() => set('badge', b.id)}
                               aria-pressed={selected}
-                              aria-label={`${b.name}${b.locked ? ', locked' : ''}`}
-                              title={b.locked ? `Locked: ${b.hint}` : `${b.name}: ${b.hint}`}
+                              aria-label={`${b.name}${b.locked ? E.lockedSuffix : ''}`}
+                              title={b.locked ? `${E.lockedPrefix}${b.hint}` : `${b.name}: ${b.hint}`}
                               className={cn(
                                 'relative flex aspect-square items-center justify-center rounded-2xl text-2xl transition',
                                 selected ? 'bg-[var(--accent-color)] ring-2 ring-[var(--accent-color)] ring-offset-2 ring-offset-[var(--bg-secondary)]' : 'bg-[var(--bg-primary)] hover:bg-[var(--bg-tertiary)]',

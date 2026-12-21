@@ -1,5 +1,6 @@
 'use client'
 
+import { useI18n } from '@/lib/i18n/client'
 import { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
@@ -14,10 +15,10 @@ interface ReportCollectionDialogProps {
 }
 
 const REPORT_REASONS = [
-  { value: 'spam', label: 'Spam or Scam' },
-  { value: 'inappropriate', label: 'Inappropriate Content' },
-  { value: 'copyright', label: 'Copyright Violation' },
-  { value: 'other', label: 'Other' },
+  { value: 'spam', label: 'rSpam' },
+  { value: 'inappropriate', label: 'rInapp' },
+  { value: 'copyright', label: 'rCopy' },
+  { value: 'other', label: 'rOther' },
 ] as const
 
 export default function ReportCollectionDialog({
@@ -27,6 +28,7 @@ export default function ReportCollectionDialog({
   collectionName,
   onReported,
 }: ReportCollectionDialogProps) {
+  const Tc = useI18n().messages.comm
   const [reason, setReason] = useState<string>('')
   const [description, setDescription] = useState('')
   const [loading, setLoading] = useState(false)
@@ -38,7 +40,7 @@ export default function ReportCollectionDialog({
     setError('')
 
     if (!reason) {
-      setError('Please select a reason for reporting')
+      setError(Tc.pickReason)
       return
     }
 
@@ -70,11 +72,11 @@ export default function ReportCollectionDialog({
           }
         }, 2000)
       } else {
-        setError(data.error || 'Failed to submit report')
+        setError(data.error || Tc.reportFailed)
       }
     } catch (error) {
       console.error('Error reporting collection:', error)
-      setError('An error occurred. Please try again.')
+      setError(Tc.errorRetry)
     } finally {
       setLoading(false)
     }
@@ -89,7 +91,7 @@ export default function ReportCollectionDialog({
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
               <AlertTriangle className="h-5 w-5 text-orange-500" />
-              <CardTitle className="text-[var(--text-primary)]">Report Collection</CardTitle>
+              <CardTitle className="text-[var(--text-primary)]">{Tc.reportTitle}</CardTitle>
             </div>
             <Button
               variant="ghost"
@@ -101,16 +103,16 @@ export default function ReportCollectionDialog({
             </Button>
           </div>
           <CardDescription className="text-[var(--text-secondary)]">
-            Report "{collectionName}" for review
+            {Tc.reportDesc.replace('{name}', collectionName)}
           </CardDescription>
         </CardHeader>
         <CardContent>
           {success ? (
             <div className="text-center py-4">
               <div className="text-[var(--accent-text)] mb-2">✓</div>
-              <p className="text-[var(--text-primary)]">Report submitted successfully</p>
+              <p className="text-[var(--text-primary)]">{Tc.reported}</p>
               <p className="text-sm text-[var(--text-secondary)] mt-1">
-                Our team will review this collection
+                {Tc.reviewNote}
               </p>
             </div>
           ) : (
@@ -123,7 +125,7 @@ export default function ReportCollectionDialog({
 
               <div className="space-y-2">
                 <label className="text-sm font-medium text-[var(--text-primary)]">
-                  Reason for reporting *
+                  {Tc.reasonLabel}
                 </label>
                 <div className="space-y-2">
                   {REPORT_REASONS.map((reportReason) => (
@@ -140,7 +142,7 @@ export default function ReportCollectionDialog({
                         className="accent-[var(--accent-color)]"
                       />
                       <span className="text-sm text-[var(--text-primary)]">
-                        {reportReason.label}
+                        {Tc[reportReason.label]}
                       </span>
                     </label>
                   ))}
@@ -149,13 +151,13 @@ export default function ReportCollectionDialog({
 
               <div className="space-y-2">
                 <label htmlFor="description" className="text-sm font-medium text-[var(--text-primary)]">
-                  Additional details (optional)
+                  {Tc.details}
                 </label>
                 <textarea
                   id="description"
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
-                  placeholder="Please provide any additional information..."
+                  placeholder={Tc.detailsPh}
                   maxLength={1000}
                   rows={4}
                   className="w-full bg-[var(--bg-tertiary)] border border-[var(--border-hover)] text-[var(--text-primary)] rounded-lg px-3 py-2 text-sm focus:border-[var(--accent-color)] focus:outline-none resize-none"
@@ -173,14 +175,14 @@ export default function ReportCollectionDialog({
                   disabled={loading}
                   className="flex-1 border-[var(--border-hover)] text-[var(--text-primary)] hover:bg-[var(--bg-tertiary)]"
                 >
-                  Cancel
+                  {Tc.cancel}
                 </Button>
                 <Button
                   type="submit"
                   disabled={loading || !reason}
                   className="flex-1 bg-orange-500 hover:bg-orange-600 text-white"
                 >
-                  {loading ? 'Submitting...' : 'Submit Report'}
+                  {loading ? Tc.submitting : Tc.submit}
                 </Button>
               </div>
             </form>

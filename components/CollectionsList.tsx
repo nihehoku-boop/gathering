@@ -416,7 +416,7 @@ export default function CollectionsList() {
   const handleDelete = (c: Collection) =>
     confirm(
       L.deleteTitle,
-      `“${c.name}” and its ${c._count.items.toLocaleString()} items will be deleted. You cannot undo this.`,
+      L.deleteBody.replace('{name}', c.name).replace('{n}', c._count.items.toLocaleString()),
       L.deleteCollection,
       'warning',
       () => {
@@ -543,7 +543,7 @@ export default function CollectionsList() {
         description={
           collections.length > 0 ? (
             <>
-              {collections.length} {collections.length === 1 ? 'collection' : 'collections'} with {totals.items.toLocaleString()} items.
+              {(collections.length === 1 ? L.summaryOne : L.summaryN).replace('{n}', String(collections.length)).replace('{items}', totals.items.toLocaleString())}
             </>
           ) : undefined
         }
@@ -739,7 +739,7 @@ export default function CollectionsList() {
                       className="flex items-center gap-3 rounded-xl px-3 py-2 transition-colors hover:bg-[var(--bg-tertiary)]"
                     >
                       {item.number != null && (
-                        <span className="w-14 shrink-0 font-display text-sm font-bold tabular-nums text-[var(--text-secondary)]">No. {item.number}</span>
+                        <span className="w-14 shrink-0 font-display text-sm font-bold tabular-nums text-[var(--text-secondary)]">{L.numAbbr} {item.number}</span>
                       )}
                       <span className="min-w-0 flex-1 truncate text-[var(--text-primary)]">{item.name}</span>
                       <span className="max-w-[40%] shrink-0 truncate text-sm text-[var(--text-muted)]">{item.collectionName}</span>
@@ -1089,7 +1089,7 @@ function CollectionCard({
         </div>
         <p className="mb-4 truncate text-sm text-[var(--text-muted)]">
           {c.folder ? `${c.folder.name}, ` : ''}
-          {c._count.items.toLocaleString()} {c._count.items === 1 ? 'item' : 'items'}
+          {c._count.items === 1 ? L.itemOne : L.itemsN.replace('{n}', c._count.items.toLocaleString())}
         </p>
 
         {tags.length > 0 && (

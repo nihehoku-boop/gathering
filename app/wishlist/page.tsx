@@ -40,6 +40,8 @@ type SortKey = 'recent' | 'collection'
 
 export default function WishlistPage() {
   const W = useI18n().messages.wishlistPage
+  // The stored default name is English; show it in the reader's language
+  const wishName = (name?: string | null) => (!name || name === 'My Wishlist' ? W.defaultName : name)
   const { status } = useSession()
   const router = useRouter()
   const [wishlist, setWishlist] = useState<Wishlist | null>(null)
@@ -64,7 +66,7 @@ export default function WishlistPage() {
       if (!res.ok) throw new Error(String(res.status))
       const data: Wishlist = await res.json()
       setWishlist(data)
-      setNameDraft(data.name || 'My Wishlist')
+      setNameDraft(wishName(data.name))
       setLoadFailed(false)
     } catch {
       setLoadFailed(true)
@@ -114,7 +116,7 @@ export default function WishlistPage() {
     const name = nameDraft.trim()
     if (!name || name === wishlist?.name) {
       setEditingName(false)
-      setNameDraft(wishlist?.name || 'My Wishlist')
+      setNameDraft(wishName(wishlist?.name))
       return
     }
     if (await saveSettings({ name })) setEditingName(false)
@@ -316,7 +318,7 @@ export default function WishlistPage() {
   return (
     <AppShell>
       <PageHeader
-        eyebrow={count > 0 ? `${count} ${count === 1 ? 'item' : 'items'} to hunt for` : undefined}
+        eyebrow={count > 0 ? (count === 1 ? W.huntOne : W.huntN.replace('{n}', String(count))) : undefined}
         title={
           editingName ? (
             <form
@@ -337,7 +339,7 @@ export default function WishlistPage() {
                 onKeyDown={(e) => {
                   if (e.key === 'Escape') {
                     setEditingName(false)
-                    setNameDraft(wishlist.name || 'My Wishlist')
+                    setNameDraft(wishName(wishlist.name))
                   }
                 }}
                 autoFocus
@@ -349,7 +351,7 @@ export default function WishlistPage() {
             </form>
           ) : (
             <span className="inline-flex items-center gap-3">
-              {wishlist.name || 'My Wishlist'}
+              {wishName(wishlist.name)}
               <button
                 type="button"
                 onClick={() => setEditingName(true)}
@@ -430,7 +432,7 @@ export default function WishlistPage() {
                 />
                 <button type="button" className={btn.ghost} onClick={copyShareLink}>
                   {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
-                  {copied ? 'Copied' : 'Copy'}
+                  {copied ? W.copiedBtn : W.copyBtn}
                 </button>
               </div>
             )}
@@ -647,7 +649,7 @@ function WishTile({
       </div>
       <div className="mt-2.5 flex items-start gap-2 px-0.5">
         <p className="min-w-0 flex-1 line-clamp-2 text-sm font-medium leading-snug text-[var(--text-primary)]">{entry.itemName}</p>
-        {entry.itemNumber != null && <span className="shrink-0 text-sm tabular-nums text-[var(--text-muted)]">No. {entry.itemNumber}</span>}
+        {entry.itemNumber != null && <span className="shrink-0 text-sm tabular-nums text-[var(--text-muted)]">{W.numAbbr} {entry.itemNumber}</span>}
       </div>
       {entry.notes && <p className="mt-0.5 line-clamp-1 px-0.5 text-xs text-[var(--text-muted)]">{entry.notes}</p>}
     </div>

@@ -1225,7 +1225,7 @@ export default function CollectionDetail({ collectionId }: { collectionId: strin
               <div className="relative">
                 <button type="button" onClick={() => setShowShareMenu(!showShareMenu)} className={ghostBtn} aria-expanded={showShareMenu} aria-haspopup="dialog">
                   {isPublic ? <LinkIcon className="h-4 w-4" /> : <Share2 className="h-4 w-4" />}
-                  {isPublic ? 'Public' : 'Share'}
+                  {isPublic ? C.publicBtn : C.shareBtn}
                 </button>
                 {showShareMenu && (
                   <>
@@ -1318,11 +1318,11 @@ export default function CollectionDetail({ collectionId }: { collectionId: strin
                 <strong className="font-semibold text-[var(--cv-ink)]">{C.ownedOfTotal.replace('{owned}', String(ownedCount)).replace('{total}', String(totalCount))}</strong>{C.shelfMissing.replace('{missing}', String(missingCount))}
               </div>
               {tickCount > 0 && (
-                <div aria-hidden="true" className="mt-2 flex gap-[2px]">
+                <div aria-hidden="true" className="mt-2 flex gap-px overflow-hidden sm:gap-[2px]">
                   {Array.from({ length: tickCount }).map((_, i) => (
                     <span
                       key={i}
-                      className="h-3.5 min-w-[2px] flex-1 rounded-[1px]"
+                      className="h-3.5 min-w-px flex-1 rounded-[1px]"
                       style={{ background: i < ownedTicks ? 'var(--cv-accent)' : 'var(--cv-track)' }}
                     />
                   ))}
@@ -1483,7 +1483,7 @@ export default function CollectionDetail({ collectionId }: { collectionId: strin
                         onClick={(e) => handleItemClick(item.id, e)}
                         onMouseDown={(e) => e.shiftKey && e.preventDefault()}
                         aria-pressed={isSelectionMode ? isChecked : isSelected}
-                        aria-label={`${item.number !== null ? `No. ${item.number}, ` : ''}${item.name}, ${item.isOwned ? 'on your shelf' : 'missing'}`}
+                        aria-label={`${item.number !== null ? `${C.numAbbr} ${item.number}, ` : ''}${item.name}, ${item.isOwned ? C.onShelf : C.missingWord}`}
                         className="flex w-full flex-col gap-2 text-left focus-visible:outline-none"
                       >
                         <span
@@ -1543,7 +1543,7 @@ export default function CollectionDetail({ collectionId }: { collectionId: strin
                         </span>
                         <span className="flex justify-between gap-2 text-[13px] text-[var(--cv-muted)]">
                           <span className="line-clamp-2 min-w-0 break-words">{item.name}</span>
-                          {item.number !== null && <span className="shrink-0">No. {item.number}</span>}
+                          {item.number !== null && <span className="shrink-0">{C.numAbbr} {item.number}</span>}
                         </span>
                       </button>
                       {isSelectionMode ? (
@@ -1625,7 +1625,7 @@ export default function CollectionDetail({ collectionId }: { collectionId: strin
                         className="min-w-0 flex-1 text-left after:absolute after:inset-0 focus-visible:outline-none"
                       >
                         <span className={`block truncate font-medium ${item.isOwned ? '' : 'text-[var(--cv-ink-2)]'}`}>
-                          {item.number !== null && <span className="mr-2 text-[var(--cv-muted)]">No. {item.number}</span>}
+                          {item.number !== null && <span className="mr-2 text-[var(--cv-muted)]">{C.numAbbr} {item.number}</span>}
                           {item.name}
                         </span>
                         {item.notes && <span className="block truncate text-sm text-[var(--cv-muted)]">{item.notes}</span>}

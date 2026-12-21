@@ -215,7 +215,7 @@ export default function RecommendedCollectionsList() {
       ) : (
         <>
           <p className="mb-4 text-sm text-[var(--text-muted)]">
-            {visible.length === collections.length ? `${collections.length} lists` : `${visible.length} of ${collections.length} lists`}
+            {visible.length === collections.length ? Tm.listsN.replace('{n}', String(collections.length)) : Tm.listsOf.replace('{v}', String(visible.length)).replace('{n}', String(collections.length))}
           </p>
           <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
             {visible.map((c) => {

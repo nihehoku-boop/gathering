@@ -1,5 +1,6 @@
 'use client'
 
+import { useI18n } from '@/lib/i18n/client'
 import { useState, useEffect } from 'react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -39,6 +40,7 @@ export default function ShareToCommunityDialog({
   onOpenChange,
   onSuccess,
 }: ShareToCommunityDialogProps) {
+  const Tc = useI18n().messages.comm
   const [collections, setCollections] = useState<Collection[]>([])
   const [loading, setLoading] = useState(false)
   const [searchQuery, setSearchQuery] = useState('')
@@ -85,7 +87,7 @@ export default function ShareToCommunityDialog({
 
       if (res.ok) {
         const data = await res.json()
-        toast.success(`"${data.name}" shared to community successfully!`)
+        toast.success(Tc.sharedOk.replace('{name}', data.name))
         onSuccess()
         // Refresh collections to update sharedToCommunityId
         fetchCollections()
@@ -94,11 +96,11 @@ export default function ShareToCommunityDialog({
         window.dispatchEvent(new CustomEvent('collectionsUpdated'))
       } else {
         const error = await res.json()
-        toast.error(error.error || 'Failed to share collection')
+        toast.error(error.error || Tc.shareFailed)
       }
     } catch (error) {
       console.error('Error sharing collection:', error)
-      toast.error('Failed to share collection')
+      toast.error(Tc.shareFailed)
     } finally {
       setSharingCollectionId(null)
     }
@@ -124,9 +126,9 @@ export default function ShareToCommunityDialog({
         <CardHeader className="flex-shrink-0">
           <div className="flex items-center justify-between">
             <div>
-              <CardTitle className="text-[var(--text-primary)]">Add Collection to Community</CardTitle>
+              <CardTitle className="text-[var(--text-primary)]">{Tc.shareTitle}</CardTitle>
               <CardDescription className="text-[var(--text-secondary)]">
-                Select one of your collections to share with the community
+                {Tc.shareDesc}
               </CardDescription>
             </div>
             <Button
@@ -145,7 +147,7 @@ export default function ShareToCommunityDialog({
             <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-[var(--text-secondary)]" />
             <Input
               type="text"
-              placeholder="Search collections..."
+              placeholder={Tc.searchCols}
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               className="pl-10 bg-[var(--bg-primary)] border-[var(--border-color)] text-[var(--text-primary)] placeholder:text-[var(--text-secondary)] focus:border-[var(--accent-color)]"
@@ -160,7 +162,7 @@ export default function ShareToCommunityDialog({
               </div>
             ) : filteredCollections.length === 0 ? (
               <div className="text-center py-8 text-[var(--text-secondary)]">
-                {searchQuery ? 'No collections found' : 'No collections available'}
+                {searchQuery ? Tc.noColsFound : Tc.noCols}
               </div>
             ) : (
               filteredCollections.map((collection) => (
@@ -186,7 +188,7 @@ export default function ShareToCommunityDialog({
                         {collection.sharedToCommunityId && (
                           <span className="px-2 py-0.5 text-xs bg-green-500/20 text-[var(--accent-text)] rounded border border-green-500/30 flex items-center gap-1 flex-shrink-0">
                             <Users className="h-3 w-3" />
-                            Shared
+                            {Tc.shared}
                           </span>
                         )}
                         {collection.category && (
@@ -201,7 +203,7 @@ export default function ShareToCommunityDialog({
                         </p>
                       )}
                       <div className="text-xs text-[var(--text-secondary)] mb-2">
-                        {collection._count.items} items
+                        {Tc.itemsN.replace('{n}', String(collection._count.items))}
                       </div>
                       {!collection.sharedToCommunityId && (
                         <Button
@@ -213,12 +215,12 @@ export default function ShareToCommunityDialog({
                           {sharingCollectionId === collection.id ? (
                             <>
                               <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                              Sharing...
+                              {Tc.sharing}
                             </>
                           ) : (
                             <>
                               <Users className="mr-2 h-4 w-4" />
-                              Share to Community
+                              {Tc.shareToComm}
                             </>
                           )}
                         </Button>
@@ -237,7 +239,7 @@ export default function ShareToCommunityDialog({
             onClick={() => onOpenChange(false)}
             className="border-[var(--border-hover)] text-[var(--text-primary)] hover:bg-[var(--bg-tertiary)] smooth-transition"
           >
-            Close
+            {Tc.close}
           </Button>
         </CardFooter>
       </Card>

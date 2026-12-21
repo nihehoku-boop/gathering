@@ -7,6 +7,8 @@ import LandingFAQSchema from '@/components/LandingFAQSchema'
 import OnboardingTour from '@/components/OnboardingTour'
 import { getBadgeEmoji } from '@/lib/badges'
 import { landingData } from '@/lib/landing-data'
+import { getLocale } from '@/lib/i18n/server'
+import { getMessages } from '@/lib/i18n/messages'
 
 export default async function Home() {
   const session = await getServerSession(authOptions)
@@ -21,13 +23,15 @@ export default async function Home() {
     )
   }
 
+  const L = getMessages(await getLocale()).colList
+
   return (
     <>
       <AppShell>
         <p className="mb-2 flex flex-wrap items-center gap-1.5 text-sm text-[var(--text-secondary)]">
-          <span>Welcome back,</span>
+          <span>{L.welcome}</span>
           {session.user?.badge && <span className="flex-shrink-0">{getBadgeEmoji(session.user.badge) || session.user.badge}</span>}
-          <span className="break-words font-medium text-[var(--text-primary)]">{session.user?.name || 'collector'}</span>
+          <span className="break-words font-medium text-[var(--text-primary)]">{session.user?.name || L.collectorFallback}</span>
         </p>
         <CollectionsList />
       </AppShell>
