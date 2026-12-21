@@ -1,5 +1,6 @@
 'use client'
 
+import { useI18n } from '@/lib/i18n/client'
 import { useState, useEffect } from 'react'
 import { Button } from '@/components/ui/button'
 import { Progress } from '@/components/ui/progress'
@@ -28,6 +29,7 @@ export default function MissingImagesDialog({
   isCommunityCollection = false,
   onImagesFilled,
 }: MissingImagesDialogProps) {
+  const Tx = useI18n().messages.dlg2
   const [missingImages, setMissingImages] = useState<MissingImageItem[]>([])
   const [loading, setLoading] = useState(false)
   const [filling, setFilling] = useState(false)
@@ -60,12 +62,12 @@ export default function MissingImagesDialog({
         setMissingImages(data.missingImages || [])
         setSelectedItems(new Set(data.missingImages?.map((item: MissingImageItem) => item.id) || []))
       } else {
-        const errorData = await res.json().catch(() => ({ error: 'Failed to fetch missing images' }))
-        toast.error(errorData.error || 'Failed to fetch missing images')
+        const errorData = await res.json().catch(() => ({ error: Tx.fetchFailed }))
+        toast.error(errorData.error || Tx.fetchFailed)
       }
     } catch (error) {
       console.error('Error fetching missing images:', error)
-      toast.error('An error occurred while fetching missing images')
+      toast.error(Tx.fetchError)
     } finally {
       setLoading(false)
     }
@@ -73,7 +75,7 @@ export default function MissingImagesDialog({
 
   const handleFillImages = async () => {
     if (selectedItems.size === 0) {
-      toast.error('Please select at least one item')
+      toast.error(Tx.selectOne)
       return
     }
 
@@ -87,7 +89,7 @@ export default function MissingImagesDialog({
         : `/api/collections/${collectionId}/fill-images`
       const itemIdsArray = Array.from(selectedItems)
       if (itemIdsArray.length === 0) {
-        toast.error('Please select at least one item')
+        toast.error(Tx.selectOne)
         return
       }
 
@@ -116,7 +118,7 @@ export default function MissingImagesDialog({
         setFillProgress(100)
 
         if (data.filled > 0) {
-          toast.success(`Successfully filled ${data.filled} image${data.filled > 1 ? 's' : ''}`)
+          toast.success(Tx.filledN.replace('{n}', String(data.filled)))
           // Refresh missing images list
           await fetchMissingImages()
           // Notify parent component
@@ -126,25 +128,25 @@ export default function MissingImagesDialog({
         }
 
         if (data.failed > 0) {
-          toast.error(`Failed to fill ${data.failed} image${data.failed > 1 ? 's' : ''}`)
+          toast.error(Tx.failedN.replace('{n}', String(data.failed)))
         }
       } else {
         const errorData = await res.json().catch(() => ({ error: `HTTP ${res.status}: ${res.statusText}` }))
         console.error('Fill images error:', res.status, errorData)
         
         if (res.status === 401) {
-          toast.error('Unauthorized - Please sign in again')
+          toast.error(Tx.unauthorized)
         } else if (res.status === 403) {
-          toast.error('Forbidden - Admin access required')
+          toast.error(Tx.forbidden)
         } else if (res.status === 400) {
           toast.error(errorData.error || 'Invalid request - Please try again')
         } else {
-          toast.error(errorData.error || `Failed to fill images (${res.status})`)
+          toast.error(errorData.error || Tx.fillFailedStatus.replace('{status}', String(res.status)))
         }
       }
     } catch (error) {
       console.error('Error filling images:', error)
-      toast.error('An error occurred while filling images')
+      toast.error(Tx.fillError)
     } finally {
       setFilling(false)
     }
@@ -179,10 +181,10 @@ export default function MissingImagesDialog({
         <CardHeader>
           <CardTitle className="text-[var(--text-primary)] flex items-center gap-2">
             <ImageIcon className="h-5 w-5" />
-            Missing Images
+            {Tx.missingTitle}
           </CardTitle>
           <CardDescription className="text-[var(--text-secondary)]">
-            Items without images in this collection
+            {Tx.missingLead}
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -194,8 +196,8 @@ export default function MissingImagesDialog({
         ) : missingImages.length === 0 ? (
           <div className="text-center py-8">
             <CheckCircle className="h-12 w-12 text-[var(--accent-text)] mx-auto mb-4" />
-            <p className="text-[var(--text-primary)] text-lg font-medium">All items have images!</p>
-            <p className="text-[var(--text-secondary)] text-sm mt-2">No missing images found in this collection.</p>
+            <p className="text-[var(--text-primary)] text-lg font-medium">{Tx.allHave}</p>
+            <p className="text-[var(--text-secondary)] text-sm mt-2">{Tx.noneMissing}</p>
           </div>
         ) : (
           <div className="space-y-4">
@@ -210,7 +212,7 @@ export default function MissingImagesDialog({
                   onClick={selectAll}
                   className="text-[var(--text-primary)] border-[var(--border-color)] hover:bg-[var(--bg-tertiary)]"
                 >
-                  Select All
+                  {Tx.selectAll}
                 </Button>
                 <Button
                   variant="outline"
@@ -218,7 +220,7 @@ export default function MissingImagesDialog({
                   onClick={deselectAll}
                   className="text-[var(--text-primary)] border-[var(--border-color)] hover:bg-[var(--bg-tertiary)]"
                 >
-                  Deselect All
+                  {Tx.deselectAll}
                 </Button>
               </div>
             </div>
@@ -261,7 +263,7 @@ export default function MissingImagesDialog({
             {filling && (
               <div className="space-y-2">
                 <div className="flex items-center justify-between text-sm">
-                  <span className="text-[var(--text-secondary)]">Filling images...</span>
+                  <span className="text-[var(--text-secondary)]">{Tx.filling}</span>
                   <span className="text-[var(--text-primary)]">{fillProgress}%</span>
                 </div>
                 <Progress value={fillProgress} className="h-2" />
@@ -305,7 +307,7 @@ export default function MissingImagesDialog({
                 onClick={() => onOpenChange(false)}
                 className="text-[var(--text-primary)] border-[var(--border-color)] hover:bg-[var(--bg-tertiary)]"
               >
-                Close
+                {Tx.close}
               </Button>
               <Button
                 onClick={handleFillImages}
@@ -315,7 +317,7 @@ export default function MissingImagesDialog({
                 {filling ? (
                   <>
                     <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                    Filling...
+                    {Tx.fillingShort}
                   </>
                 ) : (
                   <>

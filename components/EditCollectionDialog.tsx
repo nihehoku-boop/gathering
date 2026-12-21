@@ -1,5 +1,6 @@
 'use client'
 
+import { useI18n } from '@/lib/i18n/client'
 import { useState, useEffect } from 'react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -17,7 +18,7 @@ import {
 } from '@/components/ui/card'
 import { stringifyTags, parseTags, LANGUAGE_REGION_TAGS, getTagColor } from '@/lib/tags'
 import TagSelector from '@/components/TagSelector'
-import { ITEM_TEMPLATES, TemplateField } from '@/lib/item-templates'
+import { templatesFor, TemplateField } from '@/lib/item-templates'
 import { AVAILABLE_CATEGORIES, normalizeCategory } from '@/lib/categories'
 import { X, Plus, Trash2, GripVertical } from 'lucide-react'
 import ImageUpload from './ImageUpload'
@@ -68,6 +69,8 @@ export default function EditCollectionDialog({
   collection,
   onSuccess,
 }: EditCollectionDialogProps) {
+  const { locale } = useI18n()
+  const D = useI18n().messages.dlg
   const [name, setName] = useState('')
   const [description, setDescription] = useState('')
   const [category, setCategory] = useState('')
@@ -130,7 +133,7 @@ export default function EditCollectionDialog({
           <>
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-2">
-                <Label className="text-[var(--text-primary)] text-sm">Field Label *</Label>
+                <Label className="text-[var(--text-primary)] text-sm">{D.fieldLabel}</Label>
                 <Input
                   value={newField.label || ''}
                   onChange={(e) => setNewField({ ...newField, label: e.target.value })}
@@ -139,24 +142,24 @@ export default function EditCollectionDialog({
                 />
               </div>
               <div className="space-y-2">
-                <Label className="text-[var(--text-primary)] text-sm">Field Type *</Label>
+                <Label className="text-[var(--text-primary)] text-sm">{D.fieldType}</Label>
                 <select
                   value={newField.type || 'text'}
                   onChange={(e) => setNewField({ ...newField, type: e.target.value as TemplateField['type'] })}
                   className="w-full px-3 py-2 bg-[var(--bg-secondary)] border border-[var(--border-hover)] rounded-md text-[var(--text-primary)] text-sm"
                 >
-                  <option value="text">Text</option>
-                  <option value="number">Number</option>
-                  <option value="date">Date</option>
-                  <option value="select">Select (Dropdown)</option>
-                  <option value="textarea">Textarea</option>
+                  <option value="text">{D.typeText}</option>
+                  <option value="number">{D.number}</option>
+                  <option value="date">{D.typeDate}</option>
+                  <option value="select">{D.typeSelect}</option>
+                  <option value="textarea">{D.typeTextarea}</option>
                 </select>
               </div>
             </div>
             
             {newField.type === 'select' && (
               <div className="space-y-2">
-                <Label className="text-[var(--text-primary)] text-sm">Options (comma-separated)</Label>
+                <Label className="text-[var(--text-primary)] text-sm">{D.fieldOptions}</Label>
                 <Input
                   value={newField.options?.join(', ') || ''}
                   onChange={(e) => {
@@ -171,11 +174,11 @@ export default function EditCollectionDialog({
             
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-2">
-                <Label className="text-[var(--text-primary)] text-sm">Placeholder</Label>
+                <Label className="text-[var(--text-primary)] text-sm">{D.placeholder}</Label>
                 <Input
                   value={newField.placeholder || ''}
                   onChange={(e) => setNewField({ ...newField, placeholder: e.target.value })}
-                  placeholder="Optional placeholder text"
+                  placeholder={D.placeholderHint}
                   className="bg-[var(--bg-secondary)] border-[var(--border-hover)] text-[var(--text-primary)] text-sm"
                 />
               </div>
@@ -188,7 +191,7 @@ export default function EditCollectionDialog({
                   className="w-4 h-4"
                 />
                 <Label htmlFor={`required-${index}`} className="text-[var(--text-primary)] text-sm cursor-pointer">
-                  Required
+                  {D.required}
                 </Label>
               </div>
             </div>
@@ -219,7 +222,7 @@ export default function EditCollectionDialog({
                 disabled={!newField.label || !newField.type}
                 className="border-[var(--border-hover)] text-[var(--text-primary)] hover:bg-[var(--bg-tertiary)] text-sm"
               >
-                Save
+                {D.save}
               </Button>
               <Button
                 type="button"
@@ -231,7 +234,7 @@ export default function EditCollectionDialog({
                 }}
                 className="border-[var(--border-hover)] text-[var(--text-primary)] hover:bg-[var(--bg-tertiary)] text-sm"
               >
-                Cancel
+                {D.cancel}
               </Button>
             </div>
           </>
@@ -242,7 +245,7 @@ export default function EditCollectionDialog({
                 {...attributes}
                 {...listeners}
                 className="cursor-grab active:cursor-grabbing text-[var(--text-muted)] hover:text-[var(--text-primary)] p-1"
-                title="Drag to reorder"
+                title={D.dragToReorder}
               >
                 <GripVertical className="h-4 w-4" />
               </button>
@@ -266,7 +269,7 @@ export default function EditCollectionDialog({
                 }}
                 className="text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-secondary)]"
               >
-                Edit
+                {D.edit}
               </Button>
               <Button
                 type="button"
@@ -288,12 +291,12 @@ export default function EditCollectionDialog({
   const { alertDialog, showAlert, closeAlert } = useAlert()
 
   const aspectRatios = [
-    { value: '1:1', label: '1:1 (Square)' },
-    { value: '3:4', label: '3:4 (Portrait)' },
-    { value: '2:3', label: '2:3 (Portrait)' },
-    { value: '9:16', label: '9:16 (Tall)' },
-    { value: '16:9', label: '16:9 (Wide)' },
-    { value: '4:3', label: '4:3 (Landscape)' },
+    { value: '1:1', label: '1:1' },
+    { value: '3:4', label: '3:4' },
+    { value: '2:3', label: '2:3' },
+    { value: '9:16', label: '9:16' },
+    { value: '16:9', label: '16:9' },
+    { value: '4:3', label: '4:3' },
   ]
 
   useEffect(() => {
@@ -382,9 +385,9 @@ export default function EditCollectionDialog({
         console.error('Error status:', res.status)
         console.error('Full error object:', JSON.stringify(responseData, null, 2))
         console.error('Request body was:', JSON.stringify(requestBody, null, 2))
-        const errorMessage = responseData.error || responseData.details || responseData.message || 'Failed to update collection'
+        const errorMessage = responseData.error || responseData.details || responseData.message || D.updateFailed
         showAlert({
-          title: 'Error',
+          title: D.error,
           message: `${errorMessage}\n\nCheck console for details.`,
           type: 'error',
         })
@@ -392,8 +395,8 @@ export default function EditCollectionDialog({
     } catch (error) {
       console.error('Error updating collection:', error)
       showAlert({
-        title: 'Error',
-        message: 'Failed to update collection. Check console for details.',
+        title: D.error,
+        message: D.updateFailedLong,
         type: 'error',
       })
     } finally {
@@ -413,15 +416,15 @@ export default function EditCollectionDialog({
     <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4 overflow-y-auto animate-fade-in">
       <Card className="w-full max-w-md bg-[var(--bg-secondary)] border-[var(--border-color)] my-8 max-h-[90vh] flex flex-col animate-scale-in">
         <CardHeader className="flex-shrink-0">
-          <CardTitle className="text-[var(--text-primary)]">Edit Collection</CardTitle>
+          <CardTitle className="text-[var(--text-primary)]">{D.editTitle}</CardTitle>
           <CardDescription className="text-[var(--text-secondary)]">
-            Update collection details and tags
+            {D.editLead}
           </CardDescription>
         </CardHeader>
         <form onSubmit={handleSubmit} className="flex flex-col flex-1 min-h-0">
           <CardContent className="space-y-4 overflow-y-auto flex-1">
             <div className="space-y-2">
-              <Label htmlFor="name" className="text-[var(--text-primary)]">Collection Name *</Label>
+              <Label htmlFor="name" className="text-[var(--text-primary)]">{D.collectionName}</Label>
               <Input
                 id="name"
                 value={name}
@@ -433,14 +436,14 @@ export default function EditCollectionDialog({
             </div>
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
-                <Label htmlFor="folder" className="text-[var(--text-primary)]">Folder</Label>
+                <Label htmlFor="folder" className="text-[var(--text-primary)]">{D.folder}</Label>
                 <select
                   id="folder"
                   value={folderId}
                   onChange={(e) => setFolderId(e.target.value)}
                   className="w-full px-3 py-2 bg-[var(--bg-tertiary)] border border-[var(--border-hover)] rounded-md text-[var(--text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-color)]"
                 >
-                  <option value="">No Folder</option>
+                  <option value="">{D.noFolder}</option>
                   {folders.map((folder) => (
                     <option key={folder.id} value={folder.id}>
                       {folder.name}
@@ -450,7 +453,7 @@ export default function EditCollectionDialog({
               </div>
             </div>
             <div className="space-y-2">
-              <Label htmlFor="template" className="text-[var(--text-primary)]">Item Template</Label>
+              <Label htmlFor="template" className="text-[var(--text-primary)]">{D.template}</Label>
               <select
                 id="template"
                 value={template}
@@ -461,14 +464,14 @@ export default function EditCollectionDialog({
                 disabled={loading}
                 className="w-full px-3 py-2 bg-[var(--bg-tertiary)] border border-[var(--border-hover)] rounded-md text-[var(--text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-color)] disabled:opacity-50 disabled:cursor-not-allowed"
               >
-                {ITEM_TEMPLATES.map((t) => (
+                {templatesFor(locale).map((t) => (
                   <option key={t.id} value={t.id}>
                     {t.icon} {t.name} - {t.description}
                   </option>
                 ))}
               </select>
               <p className="text-xs text-[var(--text-muted)]">
-                Choose a template to customize the fields available when editing items in this collection.
+                {D.templateHintEdit}
               </p>
             </div>
             
@@ -476,7 +479,7 @@ export default function EditCollectionDialog({
             {template === 'custom' && (
               <div className="space-y-4 pt-4 border-t border-[var(--border-color)]">
                 <div className="flex items-center justify-between">
-                  <Label className="text-[var(--text-primary)]">Custom Fields</Label>
+                  <Label className="text-[var(--text-primary)]">{D.customFields}</Label>
                   <Button
                     type="button"
                     variant="outline"
@@ -497,13 +500,13 @@ export default function EditCollectionDialog({
                     className="border-[var(--border-hover)] text-[var(--text-primary)] hover:bg-[var(--bg-tertiary)] smooth-transition"
                   >
                     <Plus className="h-4 w-4 mr-1" />
-                    Add Field
+                    {D.addField}
                   </Button>
                 </div>
                 
                 {customFieldDefinitions.length === 0 && (
                   <p className="text-sm text-[var(--text-muted)] italic">
-                    No custom fields defined. Click "Add Field" to create custom fields for items in this collection.
+                    {D.noCustomFields}
                   </p>
                 )}
                 
@@ -527,12 +530,12 @@ export default function EditCollectionDialog({
             )}
             
             <div className="space-y-2">
-              <Label htmlFor="description" className="text-[var(--text-primary)]">Description</Label>
+              <Label htmlFor="description" className="text-[var(--text-primary)]">{D.description}</Label>
               <Textarea
                 id="description"
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
-                placeholder="Optional description of your collection"
+                placeholder={D.descriptionPlaceholder}
                 rows={3}
                 className="bg-[var(--bg-tertiary)] border-[var(--border-hover)] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--info-color)] smooth-transition"
               />
@@ -541,12 +544,12 @@ export default function EditCollectionDialog({
               <ImageUpload
                 value={coverImage || null}
                 onChange={(url) => setCoverImage(url || '')}
-                label="Cover Image"
+                label={D.coverImage}
                 aspectRatio="2/3"
                 maxSize={10}
               />
               <div className="mt-2">
-                <Label htmlFor="coverImage-url" className="text-sm text-[var(--text-secondary)]">Or enter URL manually</Label>
+                <Label htmlFor="coverImage-url" className="text-sm text-[var(--text-secondary)]">{D.orUrl}</Label>
                 <Input
                   id="coverImage-url"
                   type="url"
@@ -557,23 +560,23 @@ export default function EditCollectionDialog({
                 />
               </div>
               <div className="mt-2">
-                <Label htmlFor="coverImageFit" className="text-sm text-[var(--text-primary)]">Cover Image Fit</Label>
+                <Label htmlFor="coverImageFit" className="text-sm text-[var(--text-primary)]">{D.coverImageFit}</Label>
                 <select
                   id="coverImageFit"
                   value={coverImageFit}
                   onChange={(e) => setCoverImageFit(e.target.value)}
                   className="w-full px-3 py-2 bg-[var(--bg-tertiary)] border border-[var(--border-hover)] rounded-md text-[var(--text-primary)] text-sm focus:outline-none focus:ring-2 focus:ring-[var(--accent-color)] mt-1"
                 >
-                  <option value="cover">Fill (Cover) - Image fills the entire box, may be cropped</option>
-                  <option value="contain">Fit (Contain) - Image fits within box, may have empty space</option>
+                  <option value="cover">{D.fitCover}</option>
+                  <option value="contain">{D.fitContain}</option>
                 </select>
                 <p className="text-xs text-[var(--text-muted)] mt-1">
-                  Choose how the cover image should be displayed in collection cards.
+                  {D.fitHint}
                 </p>
               </div>
             </div>
             <div className="space-y-2">
-              <Label className="text-[var(--text-primary)]">Item Image Aspect Ratio (Cover View)</Label>
+              <Label className="text-[var(--text-primary)]">{D.aspect}</Label>
               <div className="flex flex-wrap gap-2">
                 {aspectRatios.map((ratio) => (
                   <button
@@ -591,11 +594,11 @@ export default function EditCollectionDialog({
                 ))}
               </div>
               <p className="text-xs text-[var(--text-secondary)]">
-                Select the aspect ratio for item images in cover view (does not affect collection cover image)
+                {D.aspectHint}
               </p>
             </div>
             <div className="space-y-2">
-              <Label className="text-[var(--text-primary)]">Language/Region</Label>
+              <Label className="text-[var(--text-primary)]">{D.language}</Label>
               <div className="flex flex-wrap gap-2">
                 {LANGUAGE_REGION_TAGS.map((tag) => {
                   const isSelected = selectedTags.includes(tag)
@@ -622,13 +625,13 @@ export default function EditCollectionDialog({
                 })}
               </div>
               <p className="text-xs text-[var(--text-muted)]">
-                Quick-select language/region tags for this collection.
+                {D.languageHint}
               </p>
             </div>
             <TagSelector
               selectedTags={selectedTags}
               onChange={setSelectedTags}
-              label="Tags"
+              label={D.tags}
               allowCustom={true}
             />
           </CardContent>
@@ -639,14 +642,14 @@ export default function EditCollectionDialog({
               onClick={() => onOpenChange(false)}
               className="border-[var(--border-hover)] text-[var(--text-primary)] hover:bg-[var(--bg-tertiary)] smooth-transition rounded-full"
             >
-              Cancel
+              {D.cancel}
             </Button>
             <Button 
               type="submit" 
               disabled={loading}
               className="accent-button text-white smooth-transition rounded-full"
             >
-              {loading ? 'Saving...' : 'Save Changes'}
+              {loading ? D.saving : D.saveChanges}
             </Button>
           </CardFooter>
         </form>

@@ -1,6 +1,7 @@
 import { MetadataRoute } from 'next'
 import { prisma } from '@/lib/prisma'
 import { getAllCollectSlugs } from '@/lib/collect-pages'
+import { codeToSlug } from '@/lib/inducks-shared'
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const baseUrl = process.env.NEXTAUTH_URL || 'https://colletro.com'
@@ -14,18 +15,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       lastModified: new Date(),
       changeFrequency: 'daily',
       priority: 1,
-    },
-    {
-      url: `${baseUrl}/auth/signin`,
-      lastModified: new Date(),
-      changeFrequency: 'monthly',
-      priority: 0.8,
-    },
-    {
-      url: `${baseUrl}/auth/signup`,
-      lastModified: new Date(),
-      changeFrequency: 'monthly',
-      priority: 0.8,
     },
     {
       url: `${baseUrl}/about`,
@@ -100,6 +89,29 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     // If DB unavailable at build/crawl time, still return static URLs
   }
 
-  return [...staticUrls, ...collectUrls, ...blogUrls]
+  // Every German series has its own public page: the biggest part of what search engines can find
+  let seriesUrls: MetadataRoute.Sitemap = []
+  try {
+    const series = await prisma.inducksPublication.findMany({
+      where: { country: 'de', issueCount: { gt: 0 } },
+      select: { code: true, popularity: true },
+      orderBy: { popularity: 'desc' },
+    })
+    seriesUrls = [
+      { url: `${baseUrl}/series`, changeFrequency: 'weekly', priority: 0.9 },
+      { url: `${baseUrl}/releases`, changeFrequency: 'weekly', priority: 0.7 },
+      { url: `${baseUrl}/characters`, changeFrequency: 'monthly', priority: 0.6 },
+      { url: `${baseUrl}/people`, changeFrequency: 'monthly', priority: 0.6 },
+      ...series.map((s: { code: string }, i: number) => ({
+        url: `${baseUrl}/series/${codeToSlug(s.code)}`,
+        changeFrequency: 'weekly' as const,
+        priority: i < 50 ? 0.8 : 0.5,
+      })),
+    ]
+  } catch {
+    // Database not reachable at build time: the static part is still useful
+  }
+
+  return [...staticUrls, ...collectUrls, ...seriesUrls, ...blogUrls]
 }
 

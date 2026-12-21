@@ -7,7 +7,7 @@ import Sidebar from '@/components/Sidebar'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 
 export const metadata: Metadata = {
-  title: 'Blog - Colletro',
+  title: 'Blog',
   description: 'Collection management tips, guides, and updates from Colletro',
   openGraph: {
     title: 'Blog - Colletro',

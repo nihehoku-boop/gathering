@@ -1,5 +1,6 @@
 'use client'
 
+import { useI18n } from '@/lib/i18n/client'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
@@ -10,7 +11,7 @@ import { PageHeader } from '@/components/ui/page-header'
 import { Segmented, SettingRow, SettingsSection, Switch, btn } from '@/components/ui/controls'
 import { ProfileHero, ShowcaseGrid, type ShowcaseCollection } from '@/components/profile/ProfileHero'
 import { useToast } from '@/components/Toaster'
-import { ACHIEVEMENTS, currentAchievements } from '@/lib/achievements'
+import { ACHIEVEMENTS, currentAchievements, localDescription, localName } from '@/lib/achievements'
 import { BASIC_BADGES } from '@/lib/badges'
 import { BACKDROPS, MAX_SHOWCASE, normalizeProfileTheme, type ProfileTheme } from '@/lib/profile-theme'
 import { cn } from '@/lib/utils'
@@ -39,7 +40,7 @@ const RARITY_ORDER = ['common', 'uncommon', 'rare', 'epic', 'legendary'] as cons
 
 async function uploadImage(file: File): Promise<string> {
   if (!file.type.startsWith('image/')) throw new Error('Pick an image file (JPG, PNG, WebP or GIF).')
-  if (file.size > UPLOAD_MAX_MB * 1024 * 1024) throw new Error(`Images can be up to ${UPLOAD_MAX_MB} MB.`)
+  if (file.size > UPLOAD_MAX_MB * 1024 * 1024) throw new Error('too-big')
   const form = new FormData()
   form.append('file', file)
   const res = await fetch('/api/upload', { method: 'POST', body: form })
@@ -49,6 +50,8 @@ async function uploadImage(file: File): Promise<string> {
 }
 
 export default function ProfileEditorPage() {
+  const E = useI18n().messages.profileEditor
+  const { locale } = useI18n()
   const router = useRouter()
   const { data: session, status, update } = useSession()
   const toast = useToast()
@@ -148,7 +151,7 @@ export default function ProfileEditorPage() {
       const url = await uploadImage(file)
       set(field, url)
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'The upload did not work.')
+      toast.error(error instanceof Error && error.message === 'too-big' ? E.tooBig.replace('{n}', String(UPLOAD_MAX_MB)) : error instanceof Error ? error.message : E.uploadFailed)
     } finally {
       setUploading(null)
       if (avatarInput.current) avatarInput.current.value = ''
@@ -160,7 +163,7 @@ export default function ProfileEditorPage() {
     if (!draft) return
     const has = draft.theme.showcase.includes(id)
     if (!has && draft.theme.showcase.length >= MAX_SHOWCASE) {
-      toast.error(`You can showcase up to ${MAX_SHOWCASE} collections. Remove one first.`)
+      toast.error(E.showcaseFull.replace('{n}', String(MAX_SHOWCASE)))
       return
     }
     setTheme({ showcase: has ? draft.theme.showcase.filter((x) => x !== id) : [...draft.theme.showcase, id] })
@@ -184,7 +187,7 @@ export default function ProfileEditorPage() {
         }),
       })
       const data = await res.json().catch(() => ({}))
-      if (!res.ok) throw new Error(data.error || data.message || 'Your profile was not saved.')
+      if (!res.ok) throw new Error(data.error || data.message || E.notSaved)
       const next: Draft = {
         name: data.name || '',
         bio: data.bio || '',
@@ -198,9 +201,9 @@ export default function ProfileEditorPage() {
       setDraft(next)
       await update() // the session reloads name, picture and badge from the database
       window.dispatchEvent(new CustomEvent('profile-updated'))
-      toast.success('Profile saved')
+      toast.success(E.saved)
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'Your profile was not saved.')
+      toast.error(error instanceof Error ? error.message : E.notSaved)
     } finally {
       setSaving(false)
     }
@@ -208,17 +211,17 @@ export default function ProfileEditorPage() {
 
   // Badges: basic ones are always open; achievement badges need the achievement
   const badges = useMemo(() => {
-    const basic = BASIC_BADGES.map((b) => ({ id: b.id, emoji: b.emoji, name: b.name, hint: 'Free for everyone', locked: false, rarity: 'common' as const }))
+    const basic = BASIC_BADGES.map((b) => ({ id: b.id, emoji: b.emoji, name: b.name, hint: E.free, locked: false, rarity: 'common' as const }))
     const earned = ACHIEVEMENTS.map((a) => ({
       id: `achievement_${a.id}`,
       emoji: a.badge,
-      name: a.name,
-      hint: a.description,
+      name: localName(a, locale),
+      hint: localDescription(a, locale),
       locked: !unlocked.includes(a.id),
       rarity: a.rarity,
     })).sort((a, b) => Number(a.locked) - Number(b.locked) || RARITY_ORDER.indexOf(a.rarity) - RARITY_ORDER.indexOf(b.rarity))
     return { basic, earned }
-  }, [unlocked])
+  }, [unlocked, locale, E])
   const earnedCount = badges.earned.filter((b) => !b.locked).length
   const shownEarned = badgeFilter === 'unlocked' ? badges.earned.filter((b) => !b.locked) : badges.earned
 
@@ -231,24 +234,24 @@ export default function ProfileEditorPage() {
     const shelf = [...picked, ...rest].slice(0, 4).map((c) => ({ ...c, isShowcase: draft?.theme.showcase.includes(c.id) }))
     return {
       stats: [
-        { label: 'Collections', value: collections.length },
-        { label: 'Items owned', value: owned },
-        { label: 'Completed', value: completed },
-        { label: 'Achievements', value: currentAchievements(unlocked).length },
+        { label: E.collections, value: collections.length },
+        { label: E.owned, value: owned },
+        { label: E.completed, value: completed },
+        { label: E.achievements, value: currentAchievements(unlocked).length },
       ],
       shelf,
     }
   }, [collections, draft, unlocked])
 
-  const displayName = draft?.name.trim() || 'Collector'
+  const displayName = draft?.name.trim() || E.collector
   const publicUrl = session?.user?.id ? `/profile/${session.user.id}` : null
 
   return (
     <AppShell>
       <BackLink />
       <PageHeader
-        title="Your profile"
-        description="What other collectors see when they open your profile from the leaderboard or a shared list."
+        title={E.title}
+        description={E.lead}
         actions={
           publicUrl && (
             <Link href={publicUrl} className={btn.ghost}>
@@ -260,9 +263,9 @@ export default function ProfileEditorPage() {
 
       {loadError && (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-[22px] bg-[var(--bg-secondary)] px-5 py-4">
-          <p className="text-sm text-[var(--text-secondary)]">Your profile did not load.</p>
+          <p className="text-sm text-[var(--text-secondary)]">{E.loadFailed}</p>
           <button type="button" className={btn.ghost} onClick={load}>
-            Try again
+            {E.retry}
           </button>
         </div>
       )}
@@ -281,8 +284,8 @@ export default function ProfileEditorPage() {
       {draft && (
         <div className="grid gap-10 pb-24 xl:grid-cols-[minmax(0,1fr)_420px]">
           <div className="min-w-0 space-y-10">
-            <SettingsSection id="basics" title="About you">
-              <SettingRow title="Picture" help="Square images look best. Up to 10 MB.">
+            <SettingsSection id="basics" title={E.about}>
+              <SettingRow title={E.picture} help={E.pictureHint}>
                 <div className="flex items-center gap-3">
                   <div className="h-16 w-16 overflow-hidden rounded-full bg-[var(--bg-tertiary)]">
                     {draft.image ? (
@@ -296,23 +299,23 @@ export default function ProfileEditorPage() {
                   </div>
                   <input ref={avatarInput} type="file" accept="image/*" className="hidden" onChange={(e) => onPickFile('image', e.target.files?.[0])} />
                   <button type="button" className={btn.ghost} disabled={uploading === 'image'} onClick={() => avatarInput.current?.click()}>
-                    <Camera className="h-4 w-4" aria-hidden="true" /> {uploading === 'image' ? 'Uploading…' : draft.image ? 'Change' : 'Upload'}
+                    <Camera className="h-4 w-4" aria-hidden="true" /> {uploading === 'image' ? E.uploading : draft.image ? 'Change' : 'Upload'}
                   </button>
                   {draft.image && (
-                    <button type="button" className={btn.icon} aria-label="Remove picture" onClick={() => set('image', '')}>
+                    <button type="button" className={btn.icon} aria-label={E.removePicture} onClick={() => set('image', '')}>
                       <Trash2 className="h-4 w-4" />
                     </button>
                   )}
                 </div>
               </SettingRow>
-              <SettingRow title="Display name" help="Shown on your profile, the leaderboard and lists you share." stack>
+              <SettingRow title={E.displayName} help={E.displayNameHint} stack>
                 <div>
                   <input
                     value={draft.name}
                     maxLength={NAME_MAX}
                     onChange={(e) => set('name', e.target.value)}
-                    placeholder="How should other collectors call you?"
-                    aria-label="Display name"
+                    placeholder={E.displayNamePlaceholder}
+                    aria-label={E.displayName}
                     className={cn(fieldClass, 'h-11')}
                   />
                   <p className="mt-1.5 text-right text-xs tabular-nums text-[var(--text-muted)]">
@@ -320,15 +323,15 @@ export default function ProfileEditorPage() {
                   </p>
                 </div>
               </SettingRow>
-              <SettingRow title="Bio" help="What you collect, what you are hunting for, where to find you." stack>
+              <SettingRow title={E.bio} help={E.bioHint} stack>
                 <div>
                   <textarea
                     value={draft.bio}
                     maxLength={BIO_MAX}
                     rows={4}
                     onChange={(e) => set('bio', e.target.value)}
-                    placeholder="Hunting the last 40 Lustige Taschenbücher before 1990…"
-                    aria-label="Bio"
+                    placeholder={E.bioPlaceholder}
+                    aria-label={E.bio}
                     className={cn(fieldClass, 'resize-y py-2.5 leading-relaxed')}
                   />
                   <p className={cn('mt-1.5 text-right text-xs tabular-nums', draft.bio.length > BIO_MAX - 20 ? 'text-[var(--warning-color)]' : 'text-[var(--text-muted)]')}>
@@ -338,8 +341,8 @@ export default function ProfileEditorPage() {
               </SettingRow>
             </SettingsSection>
 
-            <SettingsSection id="look" title="Look" description="The top of your profile. A banner image wins over the backdrop.">
-              <SettingRow title="Banner image" help="Wide images work best, around 1500 × 500." stack>
+            <SettingsSection id="look" title={E.look} description={E.lookHint}>
+              <SettingRow title={E.banner} help={E.bannerHint} stack>
                 <div className="flex flex-wrap items-center gap-3">
                   <div
                     className="h-16 w-40 overflow-hidden rounded-xl bg-[var(--bg-tertiary)] bg-cover bg-center"
@@ -348,7 +351,7 @@ export default function ProfileEditorPage() {
                   />
                   <input ref={bannerInput} type="file" accept="image/*" className="hidden" onChange={(e) => onPickFile('bannerImage', e.target.files?.[0])} />
                   <button type="button" className={btn.ghost} disabled={uploading === 'bannerImage'} onClick={() => bannerInput.current?.click()}>
-                    <ImagePlus className="h-4 w-4" aria-hidden="true" /> {uploading === 'bannerImage' ? 'Uploading…' : draft.bannerImage ? 'Change banner' : 'Upload banner'}
+                    <ImagePlus className="h-4 w-4" aria-hidden="true" /> {uploading === 'bannerImage' ? E.uploading : draft.bannerImage ? E.changeBanner : E.uploadBanner}
                   </button>
                   {draft.bannerImage && (
                     <button type="button" className={btn.ghost} onClick={() => set('bannerImage', '')}>
@@ -357,8 +360,8 @@ export default function ProfileEditorPage() {
                   )}
                 </div>
               </SettingRow>
-              <SettingRow title="Backdrop" help={draft.bannerImage ? 'Shown when you remove the banner image.' : 'Pick the colours behind your picture.'} stack>
-                <div role="radiogroup" aria-label="Backdrop" className="grid grid-cols-3 gap-2.5 sm:grid-cols-6">
+              <SettingRow title={E.backdrop} help={draft.bannerImage ? E.backdropHintBanner : E.backdropHint} stack>
+                <div role="radiogroup" aria-label={E.backdrop} className="grid grid-cols-3 gap-2.5 sm:grid-cols-6">
                   {BACKDROPS.map((b) => {
                     const selected = draft.theme.backdrop === b.id
                     return (
@@ -386,15 +389,15 @@ export default function ProfileEditorPage() {
                   })}
                 </div>
               </SettingRow>
-              <SettingRow title="Show your numbers" help="Collections, owned items, completed and achievements under your name.">
-                <Switch label="Show your numbers" checked={draft.theme.showStats} onChange={(v) => setTheme({ showStats: v })} />
+              <SettingRow title={E.showStats} help={E.showStatsHint}>
+                <Switch label={E.showStats} checked={draft.theme.showStats} onChange={(v) => setTheme({ showStats: v })} />
               </SettingRow>
             </SettingsSection>
 
             <SettingsSection
               id="badge"
-              title="Badge"
-              description={`Sits next to your name everywhere. You have unlocked ${earnedCount} of ${badges.earned.length} achievement badges.`}
+              title={E.badge}
+              description={E.badgeHint.replace('{n}', String(earnedCount)).replace('{total}', String(badges.earned.length))}
             >
               <div className="space-y-5 px-5 py-5 sm:px-6">
                 <div className="flex flex-wrap items-center justify-between gap-3">
@@ -404,24 +407,24 @@ export default function ProfileEditorPage() {
                     className={cn(btn.ghost, !draft.badge && 'border-[var(--text-primary)]')}
                     aria-pressed={!draft.badge}
                   >
-                    No badge
+                    {E.noBadge}
                   </button>
                   <Segmented
-                    label="Which badges to show"
+                    label={E.badgeFilter}
                     value={badgeFilter}
                     onChange={setBadgeFilter}
                     options={[
-                      { value: 'all', label: 'All' },
-                      { value: 'unlocked', label: 'Unlocked' },
+                      { value: 'all', label: E.all },
+                      { value: 'unlocked', label: E.unlocked },
                     ]}
                   />
                 </div>
-                {[{ title: 'Everyone', list: badges.basic }, { title: 'From achievements', list: shownEarned }].map((group) => (
+                {[{ title: E.everyone, list: badges.basic }, { title: E.fromAchievements, list: shownEarned }].map((group) => (
                   <div key={group.title}>
                     <h3 className="mb-2.5 text-xs font-semibold uppercase tracking-[0.08em] text-[var(--text-muted)]">{group.title}</h3>
                     {group.list.length === 0 ? (
                       <p className="text-sm text-[var(--text-secondary)]">
-                        None yet. <Link href="/achievements" className="font-medium text-[var(--accent-text)] hover:underline">See how to earn them</Link>
+                        {E.noneYet} <Link href="/achievements" className="font-medium text-[var(--accent-text)] hover:underline">{E.howToEarn}</Link>
                       </p>
                     ) : (
                       <div className="grid grid-cols-5 gap-2 sm:grid-cols-8 lg:grid-cols-10">
@@ -456,11 +459,11 @@ export default function ProfileEditorPage() {
 
             <SettingsSection
               id="showcase"
-              title="Showcase"
-              description={`Pick up to ${MAX_SHOWCASE} collections to show first. The rest of the shelf fills up with your biggest collections.`}
+              title={E.showcase}
+              description={E.showcaseHint.replace('{n}', String(MAX_SHOWCASE))}
             >
               {collections.length === 0 ? (
-                <SettingRow title="No collections yet" help="Once you start one, you can show it off here." />
+                <SettingRow title={E.noCollections} help={E.noCollectionsHint} />
               ) : (
                 <ul className="max-h-[420px] divide-y divide-[var(--border-color)] overflow-y-auto">
                   {[...collections]
@@ -490,7 +493,7 @@ export default function ProfileEditorPage() {
                             <span className="min-w-0 flex-1">
                               <span className="block truncate font-semibold text-[var(--text-primary)]">{c.name}</span>
                               <span className="block text-xs text-[var(--text-muted)]">
-                                {c.ownedItems} of {c.totalItems}, {c.progress}%
+                                {E.ownedOf.replace('{owned}', String(c.ownedItems)).replace('{total}', String(c.totalItems)).replace('{p}', String(c.progress))}
                               </span>
                             </span>
                             <span
@@ -508,36 +511,36 @@ export default function ProfileEditorPage() {
                 </ul>
               )}
               <div className="px-5 py-3 text-xs text-[var(--text-muted)] sm:px-6">
-                Visitors can open a collection only if you share it by link from the collection page.
+                {E.visitorsHint}
               </div>
             </SettingsSection>
 
-            <SettingsSection id="visibility" title="Who can see it">
+            <SettingsSection id="visibility" title={E.who}>
               <SettingRow
-                title="Profile visibility"
+                title={E.visibility}
                 help={
                   draft.isPrivate
-                    ? 'Private: others see only your name. You are left off the leaderboard.'
-                    : 'Public: anyone with the link sees your profile, and you appear on the leaderboard.'
+                    ? E.privateHint
+                    : E.publicHint
                 }
               >
                 <Segmented
-                  label="Profile visibility"
+                  label={E.visibility}
                   value={draft.isPrivate ? 'private' : 'public'}
                   onChange={(v) => set('isPrivate', v === 'private')}
                   options={[
-                    { value: 'public', label: <span className="inline-flex items-center gap-1.5"><Globe className="h-4 w-4" aria-hidden="true" /> Public</span> },
-                    { value: 'private', label: <span className="inline-flex items-center gap-1.5"><Lock className="h-4 w-4" aria-hidden="true" /> Private</span> },
+                    { value: 'public', label: <span className="inline-flex items-center gap-1.5"><Globe className="h-4 w-4" aria-hidden="true" /> {E.public}</span> },
+                    { value: 'private', label: <span className="inline-flex items-center gap-1.5"><Lock className="h-4 w-4" aria-hidden="true" /> {E.private}</span> },
                   ]}
                 />
               </SettingRow>
             </SettingsSection>
           </div>
 
-          <aside className="min-w-0" aria-label="Preview">
+          <aside className="min-w-0" aria-label={E.preview}>
             <div className="space-y-4 xl:sticky xl:top-28">
               <div className="flex items-center justify-between">
-                <h2 className="text-sm font-semibold uppercase tracking-[0.08em] text-[var(--text-muted)]">Preview</h2>
+                <h2 className="text-sm font-semibold uppercase tracking-[0.08em] text-[var(--text-muted)]">{E.preview}</h2>
                 {draft.isPrivate && (
                   <span className="inline-flex items-center gap-1 rounded-full bg-[var(--bg-secondary)] px-2.5 py-1 text-xs text-[var(--text-secondary)]">
                     <Lock className="h-3 w-3" aria-hidden="true" /> Only you see this
@@ -573,13 +576,13 @@ export default function ProfileEditorPage() {
         aria-hidden={!dirty}
       >
         <div className="mx-auto flex max-w-3xl items-center justify-between gap-3 rounded-full bg-[var(--bg-tertiary)] py-2 pl-5 pr-2 shadow-2xl ring-1 ring-[var(--border-hover)]">
-          <p className="text-sm font-medium text-[var(--text-primary)]">You have unsaved changes</p>
+          <p className="text-sm font-medium text-[var(--text-primary)]">{E.unsaved}</p>
           <div className="flex items-center gap-2">
             <button type="button" className={btn.ghost} disabled={saving} onClick={() => saved && setDraft(saved)} tabIndex={dirty ? 0 : -1}>
-              Discard
+              {E.discard}
             </button>
             <button type="button" className={btn.primary} disabled={saving || Boolean(uploading)} onClick={save} tabIndex={dirty ? 0 : -1}>
-              {saving ? 'Saving…' : 'Save profile'}
+              {saving ? E.saving : E.save}
             </button>
           </div>
         </div>

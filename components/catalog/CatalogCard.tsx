@@ -1,5 +1,6 @@
 'use client'
 
+import { useI18n } from '@/lib/i18n/client'
 import { skipOptimization } from '@/lib/image-hosts'
 import type { ReactNode } from 'react'
 import Image from 'next/image'
@@ -214,9 +215,10 @@ export function SortSelect<T extends string>({
   onChange: (value: T) => void
   options: Array<{ value: T; label: string }>
 }) {
+  const T2 = useI18n().messages.misc2
   return (
     <label className="flex h-10 items-center rounded-full border border-[var(--border-color)] pl-4 pr-2 text-sm hover:border-[var(--border-hover)]">
-      <span className="sr-only">Sort</span>
+      <span className="sr-only">{T2.sort}</span>
       <select
         value={value}
         onChange={(e) => onChange(e.target.value as T)}

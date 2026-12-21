@@ -77,15 +77,15 @@ type SortKey = 'custom' | 'recent' | 'name-asc' | 'progress-desc' | 'progress-as
 type StatusFilter = 'all' | 'progress' | 'complete' | 'new'
 type ViewMode = 'grid' | 'list'
 
-const SORT_LABELS: Record<SortKey, string> = {
-  custom: 'Your order',
-  recent: 'Recently changed',
-  'name-asc': 'Name, A to Z',
-  'progress-desc': 'Most complete',
-  'progress-asc': 'Least complete',
-  'items-desc': 'Most items',
-  'date-new': 'Newest first',
-}
+const SORT_LABELS = {
+  custom: 'sortCustom',
+  recent: 'sortRecent',
+  'name-asc': 'sortName',
+  'progress-desc': 'sortMost',
+  'progress-asc': 'sortLeast',
+  'items-desc': 'sortItems',
+  'date-new': 'sortNew',
+} as const satisfies Record<SortKey, string>
 
 const PREFS_KEY = 'colletro:collections-view'
 
@@ -117,6 +117,7 @@ type AlertState = {
 }
 
 export default function CollectionsList() {
+  const L = useI18n().messages.colList
   const router = useRouter()
   const [collections, setCollections] = useState<Collection[]>([])
   const [loading, setLoading] = useState(true)
@@ -158,10 +159,10 @@ export default function CollectionsList() {
         setCollections(await res.json())
       } else {
         const errorData = await res.json().catch(() => ({}))
-        showAlert('Could not load your collections', errorData.error || `The server answered ${res.status}. Refresh the page to try again.`, 'error')
+        showAlert(L.loadFailed, errorData.error || L.loadFailedStatus.replace('{status}', String(res.status)), 'error')
       }
     } catch {
-      showAlert('Could not load your collections', 'Check your connection and refresh the page.', 'error')
+      showAlert(L.loadFailed, L.loadFailedNet, 'error')
     } finally {
       setLoading(false)
     }
@@ -398,48 +399,48 @@ export default function CollectionsList() {
       if (res.ok) {
         await fetchCollections()
         window.dispatchEvent(new CustomEvent('collectionsUpdated'))
-        showAlert('Done', success, 'success')
+        showAlert(L.done, success, 'success')
       } else {
         const error = await res.json().catch(() => ({}))
         await fetchCollections()
-        showAlert('That did not work', error.error || failure, 'error')
+        showAlert(L.failed, error.error || failure, 'error')
       }
     } catch {
-      showAlert('That did not work', failure, 'error')
+      showAlert(L.failed, failure, 'error')
     }
   }
 
   const confirm = (title: string, message: string, confirmText: string, type: AlertState['type'], onConfirm: () => void) =>
-    setAlertDialog({ open: true, title, message, type, showCancel: true, confirmText, cancelText: 'Cancel', onConfirm })
+    setAlertDialog({ open: true, title, message, type, showCancel: true, confirmText, cancelText: L.cancel, onConfirm })
 
   const handleDelete = (c: Collection) =>
     confirm(
-      'Delete this collection?',
+      L.deleteTitle,
       `“${c.name}” and its ${c._count.items.toLocaleString()} items will be deleted. You cannot undo this.`,
-      'Delete collection',
+      L.deleteCollection,
       'warning',
       () => {
         setCollections((prev) => prev.filter((x) => x.id !== c.id))
-        runAction(() => fetch(`/api/collections/${c.id}`, { method: 'DELETE' }), 'The collection was deleted.', 'The collection could not be deleted.')
+        runAction(() => fetch(`/api/collections/${c.id}`, { method: 'DELETE' }), L.deleted, L.deleteFailed)
       }
     )
 
   const handleShare = (c: Collection) =>
     c.sharedToCommunityId
-      ? confirm('Remove from Community?', 'Other collectors will no longer see this list.', 'Remove', 'warning', () =>
+      ? confirm(L.unshareTitle, L.unshareBody, L.remove, 'warning', () =>
           runAction(
             () => fetch(`/api/collections/${c.id}/unshare-from-community`, { method: 'DELETE' }),
-            'Removed from Community.',
-            'It could not be removed from Community.'
+            L.unshared,
+            L.unshareFailed
           )
         )
       : confirm(
-          'Share with the Community?',
-          'Other collectors can see this list and add it to their own account. What you own stays private.',
-          'Share',
+          L.shareTitle,
+          L.shareBody,
+          L.share,
           'info',
           () =>
-            runAction(() => fetch(`/api/collections/${c.id}/share-to-community`, { method: 'POST' }), 'Shared with the Community.', 'It could not be shared.')
+            runAction(() => fetch(`/api/collections/${c.id}/share-to-community`, { method: 'POST' }), L.shared, L.shareFailed)
         )
 
   const handleSyncConfirm = async (preserveCustomizations: boolean) => {
@@ -455,13 +456,13 @@ export default function CollectionsList() {
         setUpdateStatuses((prev) => new Map(prev).set(syncCollectionId, { hasUpdate: false, isCustomized: preserveCustomizations }))
         setSyncCollectionId(null)
         await fetchCollections()
-        showAlert('Updated', 'The collection now matches the latest ready-made list.', 'success')
+        showAlert(L.updated, L.updatedBody, 'success')
       } else {
         const error = await res.json().catch(() => ({}))
-        showAlert('Update failed', error.error || 'The collection could not be updated.', 'error')
+        showAlert(L.updateFailedTitle, error.error || L.updateFailed, 'error')
       }
     } catch {
-      showAlert('Update failed', 'The collection could not be updated.', 'error')
+      showAlert(L.updateFailedTitle, L.updateFailed, 'error')
     } finally {
       setSyncing(false)
     }
@@ -489,8 +490,8 @@ export default function CollectionsList() {
     }
     await fetchCollections()
     setSyncingAll(false)
-    if (failed) showAlert('Some updates failed', `${failed} of ${outdated.length} collections could not be updated. Try again in a moment.`, 'error')
-    else showAlert('All up to date', `${outdated.length} ${outdated.length === 1 ? 'collection has' : 'collections have'} the latest volumes now. Your own changes were kept.`, 'success')
+    if (failed) showAlert(L.someFailed, L.someFailedBody.replace('{failed}', String(failed)).replace('{n}', String(outdated.length)), 'error')
+    else showAlert(L.allUpToDate, L.allUpToDateBody.replace('{n}', String(outdated.length)), 'success')
   }
 
   const handlePin = async (c: Collection, pinned: boolean) => {
@@ -503,22 +504,22 @@ export default function CollectionsList() {
       if (!res.ok) throw new Error()
       setCollections((prev) => prev.map((x) => ({ ...x, isPinned: x.id === c.id ? pinned : pinned ? false : x.isPinned })))
       window.dispatchEvent(new CustomEvent('collectionsUpdated'))
-      toast.success(pinned ? `“${c.name}” is now your main collection` : 'No longer pinned')
+      toast.success(pinned ? L.pinned.replace('{name}', c.name) : L.unpinned)
     } catch {
-      toast.error('Could not change the pin')
+      toast.error(L.pinFailed)
     }
   }
 
   const menuFor = (c: Collection): MenuEntry[] => [
-    ...(updateStatuses.get(c.id)?.hasUpdate ? [{ label: 'Get the latest version', icon: RefreshCw, onClick: () => setSyncCollectionId(c.id) }] : []),
+    ...(updateStatuses.get(c.id)?.hasUpdate ? [{ label: L.getLatest, icon: RefreshCw, onClick: () => setSyncCollectionId(c.id) }] : []),
     c.isPinned
-      ? { label: 'Unpin', icon: PinOff, onClick: () => handlePin(c, false) }
-      : { label: 'Pin as main collection', icon: Pin, onClick: () => handlePin(c, true) },
-    { label: 'Edit details', icon: Edit, onClick: () => setEditingCollection(c) },
+      ? { label: L.unpin, icon: PinOff, onClick: () => handlePin(c, false) }
+      : { label: L.pin, icon: Pin, onClick: () => handlePin(c, true) },
+    { label: L.editDetails, icon: Edit, onClick: () => setEditingCollection(c) },
     c.sharedToCommunityId
-      ? { label: 'Remove from Community', icon: UserX, onClick: () => handleShare(c) }
-      : { label: 'Share with Community', icon: Users, onClick: () => handleShare(c) },
-    { label: 'Delete', icon: Trash2, onClick: () => handleDelete(c), danger: true },
+      ? { label: L.unshare, icon: UserX, onClick: () => handleShare(c) }
+      : { label: L.shareMenu, icon: Users, onClick: () => handleShare(c) },
+    { label: L.delete, icon: Trash2, onClick: () => handleDelete(c), danger: true },
   ]
 
   if (loading) {
@@ -538,7 +539,7 @@ export default function CollectionsList() {
   return (
     <div>
       <PageHeader
-        title="Your collections"
+        title={L.title}
         description={
           collections.length > 0 ? (
             <>
@@ -548,7 +549,7 @@ export default function CollectionsList() {
         }
         actions={
           <>
-            <button type="button" onClick={() => setShowImportDialog(true)} className={btn.icon} aria-label="Import collections" title="Import">
+            <button type="button" onClick={() => setShowImportDialog(true)} className={btn.icon} aria-label={L.import} title={L.importShort}>
               <Upload className="h-4 w-4" />
             </button>
             <div className="relative" ref={exportMenuRef}>
@@ -556,9 +557,9 @@ export default function CollectionsList() {
                 type="button"
                 onClick={() => setShowExportMenu((v) => !v)}
                 className={btn.icon}
-                aria-label="Export all collections"
+                aria-label={L.exportAll}
                 aria-expanded={showExportMenu}
-                title="Export"
+                title={L.export}
                 disabled={collections.length === 0}
               >
                 <Download className="h-4 w-4" />
@@ -571,7 +572,7 @@ export default function CollectionsList() {
                       setShowExportMenu(false)
                     }}
                   >
-                    Export everything as CSV
+                    {L.exportCsv}
                   </MenuItem>
                   <MenuItem
                     onClick={() => {
@@ -579,15 +580,15 @@ export default function CollectionsList() {
                       setShowExportMenu(false)
                     }}
                   >
-                    Export everything as JSON
+                    {L.exportJson}
                   </MenuItem>
                 </Menu>
               )}
             </div>
             {outdated.length > 0 && (
-              <button type="button" onClick={handleSyncAll} disabled={syncingAll} className={btn.ghost} title="Add new volumes and covers to every ready-made collection">
+              <button type="button" onClick={handleSyncAll} disabled={syncingAll} className={btn.ghost} title={L.syncAllHint}>
                 <RefreshCw className={cn('h-4 w-4', syncingAll && 'animate-spin')} />
-                {syncingAll ? 'Updating…' : `Update all (${outdated.length})`}
+                {syncingAll ? L.updating : L.syncAll.replace('{n}', String(outdated.length))}
               </button>
             )}
             <NewCollectionButton onEmpty={() => setShowCreateDialog(true)} />
@@ -598,33 +599,32 @@ export default function CollectionsList() {
       {collections.length === 0 ? (
         <EmptyState
           icon={<Package className="h-6 w-6" />}
-          title="Start your first collection"
+          title={L.emptyTitle}
           actions={
             <>
               <button type="button" onClick={() => setShowCreateDialog(true)} className={btn.primary}>
                 <Plus className="h-4 w-4" />
-                New collection
+                {L.newCollection}
               </button>
               <Link href="/series" className={btn.ghost}>
                 <ListChecks className="h-4 w-4" />
-                Pick a series
+                {L.pickSeries}
               </Link>
             </>
           }
         >
-          Build one from scratch, or pick a ready-made list with every issue, card or volume already filled in.
+          {L.emptyBody}
         </EmptyState>
       ) : (
         <>
           {/* Overall progress */}
-          <section aria-label="Overall progress" className="mb-7 flex items-center gap-5 rounded-3xl bg-[var(--bg-secondary)] px-5 py-4 sm:gap-7 sm:px-7 sm:py-5">
+          <section aria-label={L.overall} className="mb-7 flex items-center gap-5 rounded-3xl bg-[var(--bg-secondary)] px-5 py-4 sm:gap-7 sm:px-7 sm:py-5">
             <span className="font-display text-[44px] font-extrabold leading-none tracking-[-0.04em] text-[var(--text-primary)] tabular-nums sm:text-[56px]">
               {totals.percent}%
             </span>
             <div className="min-w-0 flex-1">
               <p className="mb-2.5 text-sm text-[var(--text-secondary)]">
-                <span className="font-semibold text-[var(--text-primary)]">{totals.owned.toLocaleString()}</span> of {totals.items.toLocaleString()} items on your
-                shelf, {(totals.items - totals.owned).toLocaleString()} still to find
+                {L.overallText.replace('{owned}', totals.owned.toLocaleString()).replace('{total}', totals.items.toLocaleString()).replace('{missing}', (totals.items - totals.owned).toLocaleString())}
               </p>
               <div className="h-2.5 overflow-hidden rounded-full bg-[var(--track-color)]">
                 <div className="h-full rounded-full bg-[var(--accent-color)] transition-[width] duration-500" style={{ width: `${totals.percent}%` }} />
@@ -639,26 +639,26 @@ export default function CollectionsList() {
             <SearchField
               value={searchQuery}
               onChange={setSearchQuery}
-              placeholder="Find a collection or an item"
-              label="Search your collections and items"
+              placeholder={L.searchPlaceholder}
+              label={L.searchLabel}
               className="w-full sm:w-[320px]"
             />
             <Segmented<StatusFilter>
-              label="Show"
+              label={L.show}
               value={statusFilter}
               onChange={setStatusFilter}
               options={[
-                { value: 'all', label: `All ${statusCounts.all}` },
-                { value: 'progress', label: `In progress ${statusCounts.progress}` },
-                { value: 'complete', label: `Complete ${statusCounts.complete}` },
-                { value: 'new', label: `Not started ${statusCounts.new}` },
+                { value: 'all', label: L.fAll.replace('{n}', String(statusCounts.all)) },
+                { value: 'progress', label: L.fProgress.replace('{n}', String(statusCounts.progress)) },
+                { value: 'complete', label: L.fComplete.replace('{n}', String(statusCounts.complete)) },
+                { value: 'new', label: L.fNew.replace('{n}', String(statusCounts.new)) },
               ]}
             />
             <div className="ml-auto flex items-center gap-2">
-              <TagSelector selectedTags={selectedTags} onChange={setSelectedTags} label="Tags" allowCustom={false} compact />
+              <TagSelector selectedTags={selectedTags} onChange={setSelectedTags} label={L.tags} allowCustom={false} compact />
               <div className="relative" ref={sortMenuRef}>
                 <button type="button" onClick={() => setShowSortMenu((v) => !v)} className={btn.ghost} aria-expanded={showSortMenu}>
-                  {SORT_LABELS[sortBy]}
+                  {L[SORT_LABELS[sortBy]]}
                   <ChevronDown className="h-4 w-4 text-[var(--text-muted)]" />
                 </button>
                 {showSortMenu && (
@@ -672,17 +672,17 @@ export default function CollectionsList() {
                           setShowSortMenu(false)
                         }}
                       >
-                        {SORT_LABELS[key]}
+                        {L[SORT_LABELS[key]]}
                       </MenuItem>
                     ))}
                   </Menu>
                 )}
               </div>
-              <div role="group" aria-label="Layout" className="inline-flex rounded-full bg-[var(--bg-secondary)] p-1">
+              <div role="group" aria-label={L.layout} className="inline-flex rounded-full bg-[var(--bg-secondary)] p-1">
                 {(
                   [
-                    ['grid', LayoutGrid, 'Covers'],
-                    ['list', List, 'List'],
+                    ['grid', LayoutGrid, L.covers],
+                    ['list', List, L.list],
                   ] as const
                 ).map(([mode, Icon, label]) => (
                   <button
@@ -705,8 +705,8 @@ export default function CollectionsList() {
           </div>
 
           {folders.length > 0 && (
-            <div className="mb-6 flex flex-wrap gap-2" role="group" aria-label="Folder">
-              {[{ id: 'all', name: 'All folders' }, ...folders, { id: 'none', name: 'Not in a folder' }].map((f) => (
+            <div className="mb-6 flex flex-wrap gap-2" role="group" aria-label={L.folder}>
+              {[{ id: 'all', name: L.allFolders }, ...folders, { id: 'none', name: L.noFolder }].map((f) => (
                 <button
                   key={f.id}
                   type="button"
@@ -727,9 +727,9 @@ export default function CollectionsList() {
 
           {/* Items that match the search, from every collection */}
           {debouncedSearch.trim().length >= 2 && (searchLoading || itemHits.length > 0) && (
-            <section aria-label="Matching items" className="mb-7 rounded-3xl bg-[var(--bg-secondary)] p-4 sm:p-5">
+            <section aria-label={L.matchingItems} className="mb-7 rounded-3xl bg-[var(--bg-secondary)] p-4 sm:p-5">
               <h2 className="mb-3 px-3 text-sm font-semibold text-[var(--text-secondary)]">
-                {searchLoading ? 'Looking through your items…' : `Items matching “${debouncedSearch.trim()}”`}
+                {searchLoading ? L.searching : L.itemsMatching.replace('{q}', debouncedSearch.trim())}
               </h2>
               <ul className="grid gap-1 sm:grid-cols-2">
                 {itemHits.map((item) => (
@@ -752,14 +752,14 @@ export default function CollectionsList() {
 
           {gridCollections.length === 0 ? (
             <EmptyState
-              title="No collection matches"
+              title={L.noMatch}
               actions={
                 <button type="button" onClick={clearFilters} className={btn.ghost}>
-                  Clear filters
+                  {L.clearFilters}
                 </button>
               }
             >
-              {itemHits.length > 0 ? 'Some items match, though. They are listed above.' : 'Try another word or clear the filters.'}
+              {itemHits.length > 0 ? L.someItemsMatch : L.tryAnother}
             </EmptyState>
           ) : viewMode === 'grid' ? (
             <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
@@ -791,9 +791,9 @@ export default function CollectionsList() {
 
           {filtersActive && gridCollections.length > 0 && (
             <p className="mt-6 text-center text-sm text-[var(--text-muted)]">
-              Showing {gridCollections.length} of {collections.length} collections.{' '}
+              {L.showingN.replace('{n}', String(gridCollections.length)).replace('{total}', String(collections.length))}{' '}
               <button type="button" onClick={clearFilters} className="font-medium text-[var(--text-primary)] underline underline-offset-4">
-                Show all
+                {L.showAll}
               </button>
             </p>
           )}
@@ -897,7 +897,7 @@ function NewCollectionButton({ onEmpty }: { onEmpty: () => void }) {
         <ChevronDown className={cn('h-4 w-4 transition-transform', open && 'rotate-180')} />
       </button>
       {open && (
-        <div role="menu" className="absolute right-0 top-12 z-50 w-72 rounded-[20px] bg-[var(--bg-secondary)] p-2 shadow-2xl ring-1 ring-[var(--border-hover)]">
+        <div role="menu" className="absolute right-0 top-12 z-50 w-72 max-w-[calc(100vw-2rem)] rounded-[20px] bg-[var(--bg-secondary)] p-2 shadow-2xl ring-1 ring-[var(--border-hover)]">
           <Link href="/series" role="menuitem" className={choice} onClick={() => setOpen(false)}>
             <ListChecks className="mt-0.5 h-5 w-5 shrink-0 text-[var(--accent-text)]" />
             <span>
@@ -927,6 +927,7 @@ function NewCollectionButton({ onEmpty }: { onEmpty: () => void }) {
 }
 
 function CardMenu({ entries }: { entries: MenuEntry[] }) {
+  const L = useI18n().messages.colList
   const [open, setOpen] = useState(false)
   const ref = useRef<HTMLDivElement>(null)
   useEffect(() => {
@@ -952,7 +953,7 @@ function CardMenu({ entries }: { entries: MenuEntry[] }) {
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
-        aria-label="Collection actions"
+        aria-label={L.actions}
         aria-expanded={open}
         className="flex h-9 w-9 items-center justify-center rounded-full text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]"
       >
@@ -1013,6 +1014,7 @@ function Cover({ collection, className, sizes }: { collection: Collection; class
 }
 
 function Badges({ collection, update }: { collection: Collection; update?: UpdateStatus }) {
+  const L = useI18n().messages.colList
   const pill = 'inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium'
   return (
     <div className="pointer-events-none absolute left-3 top-3 flex flex-wrap gap-1.5">
@@ -1025,13 +1027,13 @@ function Badges({ collection, update }: { collection: Collection; update?: Updat
       {update?.hasUpdate && (
         <span className={cn(pill, 'bg-[var(--info-color)] font-semibold text-white')}>
           {update.isCustomized ? <AlertTriangle className="h-3 w-3" /> : <RefreshCw className="h-3 w-3" />}
-          Update
+          {L.updateBadge}
         </span>
       )}
       {collection.sharedToCommunityId && (
         <span className={cn(pill, 'bg-[var(--bg-primary)] text-[var(--text-primary)]')}>
           <Users className="h-3 w-3" />
-          Shared
+          {L.sharedBadge}
         </span>
       )}
     </div>
@@ -1051,6 +1053,7 @@ function CollectionCard({
   onOpen: () => void
   onTagClick: (tag: string) => void
 }) {
+  const L = useI18n().messages.colList
   const progress = progressOf(c)
   const owned = ownedOf(c)
   const complete = progress === 100 && c._count.items > 0
@@ -1067,7 +1070,7 @@ function CollectionCard({
         {complete && (
           <span className="absolute bottom-3 left-3 inline-flex items-center gap-1 rounded-full bg-[var(--accent-color)] px-2.5 py-1 text-xs font-bold text-[var(--accent-ink)]">
             <Check className="h-3.5 w-3.5" strokeWidth={3} />
-            Complete
+            {L.complete}
           </span>
         )}
       </div>
@@ -1097,7 +1100,7 @@ function CollectionCard({
                 <button
                   key={tag}
                   type="button"
-                  title={`Show collections tagged ${tag}`}
+                  title={L.tagTitle.replace('{tag}', tag)}
                   onClick={(e) => {
                     e.stopPropagation()
                     onTagClick(tag)
@@ -1116,7 +1119,7 @@ function CollectionCard({
         <div className="mt-auto">
           <div className="mb-2 flex items-end justify-between gap-3">
             <span className="text-sm text-[var(--text-secondary)]">
-              <span className="font-semibold text-[var(--text-primary)]">{owned.toLocaleString()}</span> owned, {(c._count.items - owned).toLocaleString()} missing
+              {L.ownedMissing.replace('{owned}', owned.toLocaleString()).replace('{missing}', (c._count.items - owned).toLocaleString())}
             </span>
             <span className="font-display text-[28px] font-extrabold leading-none tracking-[-0.03em] text-[var(--text-primary)] tabular-nums">{progress}%</span>
           </div>
@@ -1142,6 +1145,7 @@ function CollectionRow({
   first: boolean
   onOpen: () => void
 }) {
+  const L = useI18n().messages.colList
   const progress = progressOf(c)
   const owned = ownedOf(c)
   return (
@@ -1163,7 +1167,7 @@ function CollectionRow({
         </Link>
         <p className="truncate text-sm text-[var(--text-muted)]">
           {[c.category, c.folder?.name, `${c._count.items.toLocaleString()} items`].filter(Boolean).join(', ')}
-          {update?.hasUpdate && <span className="ml-2 font-medium text-[var(--info-color)]">Update available</span>}
+          {update?.hasUpdate && <span className="ml-2 font-medium text-[var(--info-color)]">{L.updateAvailable}</span>}
         </p>
       </div>
       <div className="hidden w-[220px] shrink-0 md:block">
@@ -1181,11 +1185,12 @@ function CollectionRow({
 }
 
 function SpotlightCard({ collection: c, onOpen }: { collection: Collection; onOpen: () => void }) {
+  const L = useI18n().messages.colList
   const progress = progressOf(c)
   const missing = c._count.items - ownedOf(c)
   return (
     <section
-      aria-label="Pinned collection"
+      aria-label={L.pinnedLabel}
       onClick={onOpen}
       className="group mb-7 grid cursor-pointer overflow-hidden rounded-3xl bg-[var(--bg-secondary)] transition-colors hover:bg-[var(--bg-tertiary)] sm:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]"
     >
@@ -1193,7 +1198,7 @@ function SpotlightCard({ collection: c, onOpen }: { collection: Collection; onOp
       <div className="flex flex-col p-6 sm:p-8">
         <span className="mb-3 inline-flex items-center gap-1.5 text-sm font-medium text-[var(--text-secondary)]">
           <Pin className="h-4 w-4" />
-          Pinned
+          {L.pinnedBadge}
         </span>
         <h2 className="font-display text-[30px] font-extrabold leading-[1.05] tracking-[-0.03em] text-[var(--text-primary)] sm:text-[36px]">{c.name}</h2>
         {c.description && <p className="mt-2 line-clamp-2 text-[var(--text-secondary)]">{c.description}</p>}
@@ -1201,10 +1206,10 @@ function SpotlightCard({ collection: c, onOpen }: { collection: Collection; onOp
           <div className="mb-2.5 flex items-end gap-4">
             <span className="font-display text-[48px] font-extrabold leading-none tracking-[-0.04em] text-[var(--text-primary)] tabular-nums">{progress}%</span>
             <span className="pb-1 text-sm text-[var(--text-secondary)]">
-              {missing === 0 ? 'Every item is on your shelf.' : `${missing.toLocaleString()} still missing`}
+              {missing === 0 ? L.allOwned : L.stillMissing.replace('{n}', missing.toLocaleString())}
             </span>
             <span className={cn(btn.ghost, 'ml-auto hidden sm:inline-flex')}>
-              Open
+              {L.open}
               <ArrowRight className="h-4 w-4" />
             </span>
           </div>

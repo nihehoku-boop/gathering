@@ -73,7 +73,7 @@ const getCustomFieldDefinitions = (collection: Collection | null): any[] => {
 }
 
 // Helper function to get template fields (either from predefined template or custom definitions)
-const getTemplateFieldsForCollection = (collection: Collection | null): TemplateField[] => {
+const getTemplateFieldsForCollection = (collection: Collection | null, locale?: string): TemplateField[] => {
   if (!collection) return []
   
   // If it's a custom template, use customFieldDefinitions
@@ -82,7 +82,7 @@ const getTemplateFieldsForCollection = (collection: Collection | null): Template
   }
   
   // Otherwise, use predefined template fields
-  return getTemplateFields(collection.template)
+  return getTemplateFields(collection.template, locale)
 }
 
 // Fixed page size: every page must have the same size or offsets drift and
@@ -118,7 +118,9 @@ export default function CollectionDetail({ collectionId }: { collectionId: strin
   const [autoRemoveFromWishlist, setAutoRemoveFromWishlist] = useState(true)
   const router = useRouter()
   const toast = useToast()
-  const { t } = useI18n()
+  const { t, locale } = useI18n()
+  const T2 = useI18n().messages.misc2
+  const C = useI18n().messages.col
   const [collection, setCollection] = useState<Collection | null>(null)
   const [items, setItems] = useState<Item[]>([])
   const [loading, setLoading] = useState(true)
@@ -490,9 +492,9 @@ export default function CollectionDetail({ collectionId }: { collectionId: strin
         const progress = total > 0 ? Math.round((newOwned / total) * 100) : 0
         const toastMessage = data.isOwned 
           ? (shouldRemoveFromWishlist 
-              ? `Marked as owned and removed from wishlist! Progress: ${newOwned}/${total} (${progress}%)`
-              : `Marked as owned! Progress: ${newOwned}/${total} (${progress}%)`)
-          : `Removed from owned. Progress: ${newOwned}/${total} (${progress}%)`
+              ? C.ownedWishRemoved.replace('{owned}', String(newOwned)).replace('{total}', String(total)).replace('{p}', String(progress))
+              : C.ownedToast.replace('{owned}', String(newOwned)).replace('{total}', String(total)).replace('{p}', String(progress)))
+          : C.unownedToast.replace('{owned}', String(newOwned)).replace('{total}', String(total)).replace('{p}', String(progress))
         toast.success(toastMessage)
         
         // Handle achievements if any were unlocked
@@ -510,7 +512,7 @@ export default function CollectionDetail({ collectionId }: { collectionId: strin
         // Invalidate cache on error too
         CollectionCache.invalidateCollection(collectionId)
         const error = await res.json()
-        toast.error('Failed to update item status')
+        toast.error(C.statusFailed)
         console.error('Error updating item:', error)
       }
     } catch (error) {
@@ -555,14 +557,14 @@ export default function CollectionDetail({ collectionId }: { collectionId: strin
         })
         
         if (res.ok) {
-          toast.success('Added to wishlist')
+          toast.success(C.wishAdded)
           window.dispatchEvent(new CustomEvent('wishlist-updated'))
         } else {
           // Revert on error
           setItems(prev => prev.map(item => 
             item.id === itemId ? { ...item, isInWishlist: isCurrentlyInWishlist } : item
           ))
-          toast.error('Failed to add to wishlist')
+          toast.error(C.wishAddFailed)
         }
       } else {
         // Remove from wishlist
@@ -571,14 +573,14 @@ export default function CollectionDetail({ collectionId }: { collectionId: strin
         })
         
         if (res.ok) {
-          toast.success('Removed from wishlist')
+          toast.success(C.wishRemoved)
           window.dispatchEvent(new CustomEvent('wishlist-updated'))
         } else {
           // Revert on error
           setItems(prev => prev.map(item => 
             item.id === itemId ? { ...item, isInWishlist: isCurrentlyInWishlist } : item
           ))
-          toast.error('Failed to remove from wishlist')
+          toast.error(C.wishRemoveFailed)
         }
       }
     } catch (error) {
@@ -587,7 +589,7 @@ export default function CollectionDetail({ collectionId }: { collectionId: strin
       setItems(prev => prev.map(item => 
         item.id === itemId ? { ...item, isInWishlist: isCurrentlyInWishlist } : item
       ))
-      toast.error('Failed to update wishlist')
+      toast.error(C.wishFailed)
     }
   }
 
@@ -600,7 +602,7 @@ export default function CollectionDetail({ collectionId }: { collectionId: strin
     setTotalItemsCount(prev => prev + 1)
     fetchCollection()
     window.dispatchEvent(new Event('collectionsUpdated'))
-    toast.success(`Added ${newItem.name}`)
+    toast.success(C.addedName.replace('{name}', newItem.name))
     
     // Show achievement notification if any were unlocked
     if (newItem.newlyUnlockedAchievements && newItem.newlyUnlockedAchievements.length > 0) {
@@ -612,10 +614,10 @@ export default function CollectionDetail({ collectionId }: { collectionId: strin
 
   const deleteItem = async (itemId: string) => {
     const confirmed = await showConfirm({
-      title: 'Delete Item',
-      message: 'Are you sure you want to delete this item?',
+      title: T2.deleteItem,
+      message: C.deleteItemConfirm,
       type: 'warning',
-      confirmText: 'Delete',
+      confirmText: C.delete,
       cancelText: 'Cancel',
     })
 
@@ -632,13 +634,13 @@ export default function CollectionDetail({ collectionId }: { collectionId: strin
         // Remove item from the list
         setItems(prev => prev.filter(item => item.id !== itemId))
         setTotalItemsCount(prev => Math.max(0, prev - 1))
-        toast.success('Item deleted')
+        toast.success(C.itemDeleted)
       } else {
-        const errorData = await res.json().catch(() => ({ error: 'Failed to delete item' }))
-        toast.error('Failed to delete item')
+        const errorData = await res.json().catch(() => ({ error: C.deleteItemFailed }))
+        toast.error(C.deleteItemFailed)
         showAlert({
           title: 'Error',
-          message: errorData.error || 'Failed to delete item',
+          message: errorData.error || C.deleteItemFailed,
           type: 'error',
         })
         console.error('Error deleting item:', errorData)
@@ -647,7 +649,7 @@ export default function CollectionDetail({ collectionId }: { collectionId: strin
       console.error('Error deleting item:', error)
       showAlert({
         title: 'Error',
-        message: 'Failed to delete item. Please try again.',
+        message: T2.deleteItemFailed,
         type: 'error',
       })
     }
@@ -715,10 +717,10 @@ export default function CollectionDetail({ collectionId }: { collectionId: strin
     if (selectedItems.size === 0) return
 
     const confirmed = await showConfirm({
-      title: 'Delete Items',
-      message: `Are you sure you want to delete ${selectedItems.size} item${selectedItems.size > 1 ? 's' : ''}?`,
+      title: T2.deleteItems,
+      message: C.deleteManyConfirm.replace('{n}', String(selectedItems.size)),
       type: 'warning',
-      confirmText: 'Delete',
+      confirmText: C.delete,
       cancelText: 'Cancel',
     })
 
@@ -742,7 +744,7 @@ export default function CollectionDetail({ collectionId }: { collectionId: strin
         const errorData = await res.json()
         showAlert({
           title: 'Error',
-          message: errorData.error || 'Failed to delete items',
+          message: errorData.error || C.deleteItemsFailed,
           type: 'error',
         })
       }
@@ -750,7 +752,7 @@ export default function CollectionDetail({ collectionId }: { collectionId: strin
       console.error('Error deleting items:', error)
       showAlert({
         title: 'Error',
-        message: 'Failed to delete items. Please try again.',
+        message: T2.deleteItemsFailed,
         type: 'error',
       })
     }
@@ -803,7 +805,7 @@ export default function CollectionDetail({ collectionId }: { collectionId: strin
         const errorData = await res.json()
         showAlert({
           title: 'Error',
-          message: errorData.error || 'Failed to update items',
+          message: errorData.error || C.updateItemsFailed,
           type: 'error',
         })
       }
@@ -816,7 +818,7 @@ export default function CollectionDetail({ collectionId }: { collectionId: strin
       console.error('Error updating items:', error)
       showAlert({
         title: 'Error',
-        message: 'Failed to update items. Please try again.',
+        message: T2.updateItemsFailed,
         type: 'error',
       })
     }
@@ -859,7 +861,7 @@ export default function CollectionDetail({ collectionId }: { collectionId: strin
         const errorData = await res.json()
         showAlert({
           title: 'Error',
-          message: errorData.error || 'Failed to add items to wishlist',
+          message: errorData.error || C.wishItemsFailed,
           type: 'error',
         })
       }
@@ -867,7 +869,7 @@ export default function CollectionDetail({ collectionId }: { collectionId: strin
       console.error('Error adding items to wishlist:', error)
       showAlert({
         title: 'Error',
-        message: 'Failed to add items to wishlist. Please try again.',
+        message: T2.wishItemsFailed,
         type: 'error',
       })
     }
@@ -986,7 +988,7 @@ export default function CollectionDetail({ collectionId }: { collectionId: strin
         <Sidebar />
         <Navbar />
         <div className="min-h-screen bg-[var(--bg-primary)] lg:ml-64 flex items-center justify-center">
-          <div className="text-center text-[var(--text-secondary)]">Collection not found</div>
+          <div className="text-center text-[var(--text-secondary)]">{C.notFound}</div>
         </div>
       </>
     )
@@ -1008,16 +1010,16 @@ export default function CollectionDetail({ collectionId }: { collectionId: strin
   const ownedTicks = totalCount > 0 ? Math.round((ownedCount / totalCount) * tickCount) : 0
 
   const sortOptions: Array<{ value: typeof sortBy; label: string }> = [
-    { value: 'number-asc', label: 'Number, low to high' },
-    { value: 'number-desc', label: 'Number, high to low' },
+    { value: 'number-asc', label: C.sortNumAsc },
+    { value: 'number-desc', label: C.sortNumDesc },
     { value: 'name-asc', label: 'Name, A to Z' },
     { value: 'name-desc', label: 'Name, Z to A' },
-    { value: 'owned', label: 'Owned first' },
-    { value: 'not-owned', label: 'Missing first' },
-    { value: 'rating-high', label: 'Rating, high to low' },
-    { value: 'rating-low', label: 'Rating, low to high' },
-    { value: 'date-new', label: 'Date, newest' },
-    { value: 'date-old', label: 'Date, oldest' },
+    { value: 'owned', label: C.sortOwned },
+    { value: 'not-owned', label: C.sortMissing },
+    { value: 'rating-high', label: C.sortRatingHigh },
+    { value: 'rating-low', label: C.sortRatingLow },
+    { value: 'date-new', label: C.sortDateNew },
+    { value: 'date-old', label: C.sortDateOld },
   ]
 
   const isUnoptimizedImage = (src: string) =>
@@ -1040,10 +1042,10 @@ export default function CollectionDetail({ collectionId }: { collectionId: strin
   // Fields shown in the detail panel, empty ones left out
   const getDetailFields = (item: Item): Array<{ label: string; value: string }> => {
     const fields: Array<{ label: string; value: string }> = []
-    if (item.wear) fields.push({ label: 'Condition', value: item.wear })
-    if (item.personalRating) fields.push({ label: 'Your rating', value: `${item.personalRating} of 10` })
+    if (item.wear) fields.push({ label: C.condition, value: item.wear })
+    if (item.personalRating) fields.push({ label: C.yourRating, value: `${item.personalRating} of 10` })
     if (item.logDate) fields.push({ label: 'Date', value: new Date(item.logDate).toLocaleDateString() })
-    const templateFields = getTemplateFieldsForCollection(collection)
+    const templateFields = getTemplateFieldsForCollection(collection, locale)
     const customFields = getItemCustomFields(item)
     templateFields.forEach((fieldDef) => {
       const value = customFields[fieldDef.id]
@@ -1071,9 +1073,9 @@ export default function CollectionDetail({ collectionId }: { collectionId: strin
       setCollection({ ...collection, autoWishlist: enabled })
       setItems((prev) => prev.map((i) => (i.isOwned ? i : { ...i, isInWishlist: enabled || undefined })))
       window.dispatchEvent(new CustomEvent('wishlist-changed'))
-      toast.success(enabled ? 'Missing items are now on your wishlist' : 'Missing items no longer go on your wishlist by themselves')
+      toast.success(enabled ? C.autoWishOn : C.autoWishOff)
     } catch {
-      toast.error('Could not change the wishlist setting')
+      toast.error(C.autoWishFailed)
     }
   }
 
@@ -1090,9 +1092,9 @@ export default function CollectionDetail({ collectionId }: { collectionId: strin
       if (!res.ok) throw new Error()
       setCollection({ ...collection, isPinned: pinned })
       window.dispatchEvent(new CustomEvent('collectionsUpdated'))
-      toast.success(pinned ? 'Pinned as your main collection' : 'No longer pinned')
+      toast.success(pinned ? C.pinned : C.unpinned)
     } catch {
-      toast.error('Could not change the pin')
+      toast.error(C.pinFailed)
     }
   }
 
@@ -1110,12 +1112,12 @@ export default function CollectionDetail({ collectionId }: { collectionId: strin
       const data = await res.json()
       setIsPublic(data.isPublic)
       setShareToken(data.shareToken)
-      toast.success(data.isPublic ? 'Collection is now public' : 'Collection is now private')
+      toast.success(data.isPublic ? C.nowPublic : C.nowPrivate)
     } catch (error) {
       console.error('Error toggling public status:', error)
       showAlert({
         title: 'Error',
-        message: error instanceof Error ? error.message : 'Failed to update collection visibility.',
+        message: error instanceof Error ? error.message : C.visibilityFailed,
         type: 'error',
       })
     }
@@ -1131,7 +1133,7 @@ export default function CollectionDetail({ collectionId }: { collectionId: strin
       })
       if (!res.ok) {
         const error = await res.json().catch(() => ({}))
-        throw new Error(error.error || 'The collection could not be updated.')
+        throw new Error(error.error || C.updateFailed)
       }
       setUpdateStatus({ hasUpdate: false, isCustomized: preserveCustomizations })
       setShowSyncDialog(false)
@@ -1139,9 +1141,9 @@ export default function CollectionDetail({ collectionId }: { collectionId: strin
       await fetchCollection()
       resetAndLoad(listKey)
       window.dispatchEvent(new CustomEvent('collectionsUpdated'))
-      toast.success('Up to date with the ready-made list')
+      toast.success(C.upToDate)
     } catch (error) {
-      showAlert({ title: 'Update failed', message: error instanceof Error ? error.message : 'The collection could not be updated.', type: 'error' })
+      showAlert({ title: C.updateFailedTitle, message: error instanceof Error ? error.message : C.updateFailed, type: 'error' })
     } finally {
       setSyncing(false)
     }
@@ -1149,10 +1151,10 @@ export default function CollectionDetail({ collectionId }: { collectionId: strin
 
   const handleDeleteCollection = async () => {
     const confirmed = await showConfirm({
-      title: 'Delete this collection?',
+      title: C.deleteTitle,
       message: `“${collection.name}” and its ${totalCount.toLocaleString()} items will be deleted. You cannot undo this.`,
       type: 'warning',
-      confirmText: 'Delete collection',
+      confirmText: C.deleteCollection,
       cancelText: 'Cancel',
     })
     if (!confirmed) return
@@ -1160,14 +1162,14 @@ export default function CollectionDetail({ collectionId }: { collectionId: strin
       const res = await fetch(`/api/collections/${collectionId}`, { method: 'DELETE' })
       if (!res.ok) {
         const error = await res.json().catch(() => ({}))
-        throw new Error(error.error || 'The collection could not be deleted.')
+        throw new Error(error.error || C.deleteFailed)
       }
       CollectionCache.invalidateCollection(collectionId)
       window.dispatchEvent(new CustomEvent('collectionsUpdated'))
-      toast.success('Collection deleted')
+      toast.success(C.deleted)
       router.push('/')
     } catch (error) {
-      showAlert({ title: 'Could not delete', message: error instanceof Error ? error.message : 'The collection could not be deleted.', type: 'error' })
+      showAlert({ title: C.deleteFailedTitle, message: error instanceof Error ? error.message : C.deleteFailed, type: 'error' })
     }
   }
 
@@ -1176,7 +1178,7 @@ export default function CollectionDetail({ collectionId }: { collectionId: strin
     navigator.clipboard.writeText(`${window.location.origin}/collections/share/${shareToken}`)
     setCopied(true)
     setTimeout(() => setCopied(false), 2000)
-    toast.success('Share link copied')
+    toast.success(C.linkCopiedToast)
   }
 
   const stepSelection = (step: number) => {
@@ -1215,7 +1217,7 @@ export default function CollectionDetail({ collectionId }: { collectionId: strin
                 <p className="mt-1.5 break-words text-[var(--cv-muted)]">
                   {collection.description}
                   {collection.description && isPublic ? ' ' : ''}
-                  {isPublic && <span className="text-[var(--cv-cobalt)]">Public.</span>}
+                  {isPublic && <span className="text-[var(--cv-cobalt)]">{C.publicNote}</span>}
                 </p>
               )}
             </div>
@@ -1228,19 +1230,19 @@ export default function CollectionDetail({ collectionId }: { collectionId: strin
                 {showShareMenu && (
                   <>
                     <div className="fixed inset-0 z-20" onClick={() => setShowShareMenu(false)} aria-hidden="true" />
-                    <div role="dialog" aria-label="Share this collection" onKeyDown={(e) => e.key === 'Escape' && setShowShareMenu(false)} className="absolute left-0 top-full z-30 mt-2 w-[min(300px,calc(100vw-2rem))] sm:left-auto sm:right-0 rounded-xl border border-[var(--cv-line)] bg-[var(--cv-panel)] p-4 shadow-xl">
+                    <div role="dialog" aria-label={C.shareTitle} onKeyDown={(e) => e.key === 'Escape' && setShowShareMenu(false)} className="absolute left-0 top-full z-30 mt-2 w-[min(300px,calc(100vw-2rem))] sm:left-auto sm:right-0 rounded-xl border border-[var(--cv-line)] bg-[var(--cv-panel)] p-4 shadow-xl">
                       <div className="flex items-start justify-between gap-3">
                         <div>
-                          <div className="font-semibold">Public link</div>
+                          <div className="font-semibold">{C.publicLink}</div>
                           <p className="mt-0.5 text-sm text-[var(--cv-muted)]">
-                            {isPublic ? 'Anyone with the link can look, nobody can change anything.' : 'Only you can see this collection right now.'}
+                            {isPublic ? C.publicOn : C.publicOff}
                           </p>
                         </div>
                         <button
                           type="button"
                           role="switch"
                           aria-checked={isPublic}
-                          aria-label="Public link"
+                          aria-label={C.publicLink}
                           onClick={toggleShare}
                           className={`relative mt-1 h-6 w-11 shrink-0 rounded-full transition-colors ${isPublic ? 'bg-[var(--cv-accent)]' : 'bg-[var(--cv-line-strong)]'}`}
                         >
@@ -1250,7 +1252,7 @@ export default function CollectionDetail({ collectionId }: { collectionId: strin
                       {isPublic && shareToken && (
                         <button type="button" onClick={copyShareLink} className={`${primaryBtn} mt-4 w-full justify-center`}>
                           {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
-                          {copied ? 'Link copied' : 'Copy link'}
+                          {copied ? C.linkCopied : C.copyLink}
                         </button>
                       )}
                     </div>
@@ -1260,38 +1262,38 @@ export default function CollectionDetail({ collectionId }: { collectionId: strin
               <div className="inline-flex">
                 <button type="button" onClick={() => setShowAddItemDialog(true)} className={`${primaryBtn} rounded-r-none pr-3.5`}>
                   <Plus className="h-4 w-4" />
-                  Add item
+                  {T2.addItem}
                 </button>
                 <ActionMenu
-                  label="More ways to add"
+                  label={C.moreAdd}
                   triggerClassName={`${primaryBtn} rounded-l-none border-l border-[color-mix(in_srgb,var(--cv-accent-ink)_25%,transparent)] px-2.5`}
                   menuClassName="w-64"
                   entries={[
-                    { label: 'Add one item', icon: Plus, onClick: () => setShowAddItemDialog(true) },
-                    { label: 'Add several at once', hint: 'Paste or import a whole list', icon: Upload, onClick: () => setShowBulkImport(true) },
+                    { label: C.addOne, icon: Plus, onClick: () => setShowAddItemDialog(true) },
+                    { label: C.addMany, hint: C.addManyHint, icon: Upload, onClick: () => setShowBulkImport(true) },
                   ]}
                 >
                   <ChevronDown className="h-4 w-4" />
                 </ActionMenu>
               </div>
               <ActionMenu
-                label="More options"
+                label={C.moreOptions}
                 triggerClassName={iconBtn}
                 entries={[
-                  ...(updateStatus?.hasUpdate ? [{ label: 'Get the latest version', hint: 'The ready-made list has changed', icon: RefreshCw, onClick: () => setShowSyncDialog(true) }, 'divider' as const] : []),
+                  ...(updateStatus?.hasUpdate ? [{ label: C.getLatest, hint: C.listChanged, icon: RefreshCw, onClick: () => setShowSyncDialog(true) }, 'divider' as const] : []),
                   collection.isPinned
-                    ? { label: 'Unpin', hint: 'No longer your main collection', icon: PinOff, onClick: togglePinned }
-                    : { label: 'Pin as main collection', hint: 'Always first in the sidebar and overview', icon: Pin, onClick: togglePinned },
-                  { label: 'Edit details', hint: 'Name, cover, fields', icon: Edit, onClick: () => setShowEditCollection(true) },
-                  { label: 'Find missing covers', icon: ImageIcon, onClick: () => setShowMissingImagesDialog(true) },
+                    ? { label: C.unpin, hint: C.unpinHint, icon: PinOff, onClick: togglePinned }
+                    : { label: C.pin, hint: C.pinHint, icon: Pin, onClick: togglePinned },
+                  { label: C.editDetails, hint: C.editDetailsHint, icon: Edit, onClick: () => setShowEditCollection(true) },
+                  { label: C.findCovers, icon: ImageIcon, onClick: () => setShowMissingImagesDialog(true) },
                   collection.autoWishlist
-                    ? { label: 'Stop adding missing items to wishlist', hint: 'Items you added by hand stay', icon: Heart, onClick: toggleAutoWishlist }
-                    : { label: 'Missing items to wishlist', hint: 'Automatically, also new volumes', icon: Heart, onClick: toggleAutoWishlist },
+                    ? { label: C.autoWishStop, hint: C.autoWishStopHint, icon: Heart, onClick: toggleAutoWishlist }
+                    : { label: C.autoWishStart, hint: C.autoWishStartHint, icon: Heart, onClick: toggleAutoWishlist },
                   'divider',
-                  { label: 'Download as CSV', hint: 'Opens in Excel or Numbers', icon: Download, onClick: () => window.open(`/api/collections/${collection.id}/export?format=csv`, '_blank') },
-                  { label: 'Download as JSON', icon: Download, onClick: () => window.open(`/api/collections/${collection.id}/export?format=json`, '_blank') },
+                  { label: T2.downloadCsv, hint: T2.downloadCsvHint, icon: Download, onClick: () => window.open(`/api/collections/${collection.id}/export?format=csv`, '_blank') },
+                  { label: T2.downloadJson, icon: Download, onClick: () => window.open(`/api/collections/${collection.id}/export?format=json`, '_blank') },
                   'divider',
-                  { label: 'Delete collection', icon: Trash2, danger: true, onClick: handleDeleteCollection },
+                  { label: C.deleteCollection, icon: Trash2, danger: true, onClick: handleDeleteCollection },
                 ]}
               >
                 <MoreHorizontal className="h-4 w-4" />
@@ -1303,17 +1305,17 @@ export default function CollectionDetail({ collectionId }: { collectionId: strin
             <div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-3 rounded-xl border border-[color-mix(in_srgb,var(--cv-cobalt)_45%,transparent)] bg-[color-mix(in_srgb,var(--cv-cobalt)_12%,transparent)] px-[22px] py-3.5">
               <RefreshCw className="h-5 w-5 shrink-0 text-[var(--cv-cobalt)]" aria-hidden="true" />
               <p className="min-w-0 flex-[1_1_260px] text-sm text-[var(--cv-ink-2)]">
-                <strong className="font-semibold text-[var(--cv-ink)]">The ready-made list has changed.</strong> Get the new name, cover or details. Your ticks and notes stay.
+                <strong className="font-semibold text-[var(--cv-ink)]">{C.listChangedStrong}</strong> {C.listChangedBody}
               </p>
-              <button type="button" onClick={() => setShowSyncDialog(true)} className={ghostBtn}>Get the latest version</button>
+              <button type="button" onClick={() => setShowSyncDialog(true)} className={ghostBtn}>{C.getLatest}</button>
             </div>
           )}
 
-          <section aria-label="Progress" className="mb-7 mt-6 flex flex-wrap items-center gap-x-6 gap-y-3 rounded-xl bg-[var(--cv-panel)] px-[22px] py-[18px]">
+          <section aria-label={C.progressLabel} className="mb-7 mt-6 flex flex-wrap items-center gap-x-6 gap-y-3 rounded-xl bg-[var(--cv-panel)] px-[22px] py-[18px]">
             <div className="cv-display text-[44px] font-extrabold leading-none tracking-[-0.03em] text-[var(--cv-accent-text)]">{progress}%</div>
             <div className="min-w-0 flex-[1_1_360px]">
               <div className="text-sm text-[var(--cv-ink-2)]">
-                <strong className="font-semibold text-[var(--cv-ink)]">{ownedCount} of {totalCount}</strong> on your shelf, {missingCount} still missing
+                <strong className="font-semibold text-[var(--cv-ink)]">{C.ownedOfTotal.replace('{owned}', String(ownedCount)).replace('{total}', String(totalCount))}</strong>{C.shelfMissing.replace('{missing}', String(missingCount))}
               </div>
               {tickCount > 0 && (
                 <div aria-hidden="true" className="mt-2 flex gap-[2px]">
@@ -1330,11 +1332,11 @@ export default function CollectionDetail({ collectionId }: { collectionId: strin
           </section>
 
           <div className="mb-[22px] flex flex-wrap items-center gap-x-4 gap-y-3">
-            <div role="group" aria-label="Show" className="inline-flex gap-1 rounded-full bg-[var(--cv-panel)] p-1">
+            <div role="group" aria-label={C.showLabel} className="inline-flex gap-1 rounded-full bg-[var(--cv-panel)] p-1">
               {([
-                ['all', `All ${totalCount}`],
-                ['owned', `On shelf ${ownedCount}`],
-                ['missing', `Missing ${missingCount}`],
+                ['all', C.filterAll.replace('{n}', String(totalCount))],
+                ['owned', C.filterOwned.replace('{n}', String(ownedCount))],
+                ['missing', C.filterMissing.replace('{n}', String(missingCount))],
               ] as const).map(([value, label]) => {
                 const on = statusFilter === value
                 return (
@@ -1354,12 +1356,12 @@ export default function CollectionDetail({ collectionId }: { collectionId: strin
             </div>
             <label className="flex min-h-[44px] max-w-[360px] flex-[1_1_220px] items-center gap-2.5 rounded-full bg-[var(--cv-panel)] px-4">
               <Search className="h-4 w-4 shrink-0 text-[var(--cv-muted)]" aria-hidden="true" />
-              <span className="sr-only">Find in this collection</span>
+              <span className="sr-only">{C.findLabel}</span>
               <input
                 type="search"
                 value={searchInput}
                 onChange={(e) => setSearchInput(e.target.value)}
-                placeholder="Name, number or note"
+                placeholder={C.findPlaceholder}
                 className="min-w-0 flex-1 bg-transparent text-[var(--cv-ink)] placeholder:text-[var(--cv-faint)] focus:outline-none"
               />
             </label>
@@ -1367,13 +1369,13 @@ export default function CollectionDetail({ collectionId }: { collectionId: strin
               <div className="relative">
                 <button type="button" onClick={() => setShowSortMenu(!showSortMenu)} className={ghostBtn} aria-expanded={showSortMenu}>
                   <ArrowUpDown className="h-4 w-4" />
-                  <span className="hidden sm:inline">{sortOptions.find(o => o.value === sortBy)?.label ?? 'Sort'}</span>
-                  <span className="sm:hidden">Sort</span>
+                  <span className="hidden sm:inline">{sortOptions.find(o => o.value === sortBy)?.label ?? C.sort}</span>
+                  <span className="sm:hidden">{C.sort}</span>
                 </button>
                 {showSortMenu && (
                   <>
                     <div className="fixed inset-0 z-10" onClick={() => setShowSortMenu(false)} />
-                    <div role="menu" className="absolute right-0 top-full z-20 mt-2 w-56 overflow-hidden rounded-xl border border-[var(--cv-line)] bg-[var(--cv-panel)] py-1 shadow-lg">
+                    <div role="menu" className="absolute right-0 top-full z-20 mt-2 w-56 max-w-[calc(100vw-2rem)] overflow-hidden rounded-xl border border-[var(--cv-line)] bg-[var(--cv-panel)] py-1 shadow-lg">
                       {sortOptions.map((option) => (
                         <button
                           key={option.value}
@@ -1396,16 +1398,16 @@ export default function CollectionDetail({ collectionId }: { collectionId: strin
                 onClick={() => { setIsSelectionMode(!isSelectionMode); clearSelection() }}
                 className={iconBtn}
                 aria-pressed={isSelectionMode}
-                aria-label="Select several items"
+                aria-label={C.selectSeveral}
                 title={`Select several items (or ${typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘' : 'Ctrl'}-click a cover)`}
               >
                 <CheckSquare2 className="h-4 w-4" />
               </button>
-              <div role="group" aria-label="View" className="inline-flex gap-1 rounded-full bg-[var(--cv-panel)] p-1">
-                <button type="button" aria-pressed={viewMode === 'cover'} aria-label="Cover view" title="Cover view" onClick={() => setViewMode('cover')} className={`inline-flex h-9 w-9 items-center justify-center rounded-full ${viewMode === 'cover' ? 'bg-[var(--cv-ink)] text-[var(--cv-ground)]' : 'text-[var(--cv-ink-2)]'}`}>
+              <div role="group" aria-label={C.viewLabel} className="inline-flex gap-1 rounded-full bg-[var(--cv-panel)] p-1">
+                <button type="button" aria-pressed={viewMode === 'cover'} aria-label={C.coverView} title={C.coverView} onClick={() => setViewMode('cover')} className={`inline-flex h-9 w-9 items-center justify-center rounded-full ${viewMode === 'cover' ? 'bg-[var(--cv-ink)] text-[var(--cv-ground)]' : 'text-[var(--cv-ink-2)]'}`}>
                   <Grid3x3 className="h-4 w-4" />
                 </button>
-                <button type="button" aria-pressed={viewMode === 'list'} aria-label="List view" title="List view" onClick={() => setViewMode('list')} className={`inline-flex h-9 w-9 items-center justify-center rounded-full ${viewMode === 'list' ? 'bg-[var(--cv-ink)] text-[var(--cv-ground)]' : 'text-[var(--cv-ink-2)]'}`}>
+                <button type="button" aria-pressed={viewMode === 'list'} aria-label={C.listView} title={C.listView} onClick={() => setViewMode('list')} className={`inline-flex h-9 w-9 items-center justify-center rounded-full ${viewMode === 'list' ? 'bg-[var(--cv-ink)] text-[var(--cv-ground)]' : 'text-[var(--cv-ink-2)]'}`}>
                   <List className="h-4 w-4" />
                 </button>
               </div>
@@ -1416,18 +1418,18 @@ export default function CollectionDetail({ collectionId }: { collectionId: strin
             <div className="mb-5 flex flex-wrap items-center gap-2 rounded-xl bg-[var(--cv-panel)] px-4 py-3">
               <span className="mr-2 text-sm text-[var(--cv-ink-2)]">{selectedItems.size} selected</span>
               <span className="hidden text-xs text-[var(--cv-muted)] lg:inline">
-                <kbd className={kbd}>Shift</kbd> click for a range, <kbd className={kbd}>{modKey}</kbd><kbd className={kbd}>A</kbd> for all, <kbd className={kbd}>Esc</kbd> to stop
+                <kbd className={kbd}>{C.kShift}</kbd> {C.kRange} <kbd className={kbd}>{modKey}</kbd><kbd className={kbd}>A</kbd> {C.kAll} <kbd className={kbd}>Esc</kbd> {C.kStop}
               </span>
-              <button type="button" onClick={selectAll} className={ghostBtn}>Select all loaded</button>
+              <button type="button" onClick={selectAll} className={ghostBtn}>{C.selectAll}</button>
               {selectedItems.size > 0 && (
                 <>
-                  <button type="button" onClick={() => handleBulkMarkOwned(true)} className={ghostBtn}><Check className="h-4 w-4" />Mark owned</button>
-                  <button type="button" onClick={() => handleBulkMarkOwned(false)} className={ghostBtn}><X className="h-4 w-4" />Mark missing</button>
-                  <button type="button" onClick={handleBulkAddToWishlist} className={ghostBtn}><Heart className="h-4 w-4" />Add to wishlist</button>
-                  <button type="button" onClick={handleBulkDelete} className={`${pillBtn} border border-[#E5484D] text-[#E5484D] hover:bg-[#E5484D]/10`}><Trash2 className="h-4 w-4" />Delete</button>
+                  <button type="button" onClick={() => handleBulkMarkOwned(true)} className={ghostBtn}><Check className="h-4 w-4" />{C.markOwnedShort}</button>
+                  <button type="button" onClick={() => handleBulkMarkOwned(false)} className={ghostBtn}><X className="h-4 w-4" />{C.markMissingShort}</button>
+                  <button type="button" onClick={handleBulkAddToWishlist} className={ghostBtn}><Heart className="h-4 w-4" />{C.addToWishlist}</button>
+                  <button type="button" onClick={handleBulkDelete} className={`${pillBtn} border border-[#E5484D] text-[#E5484D] hover:bg-[#E5484D]/10`}><Trash2 className="h-4 w-4" />{C.delete}</button>
                 </>
               )}
-              <button type="button" onClick={() => { setIsSelectionMode(false); clearSelection() }} className={`${ghostBtn} ml-auto`}>Done</button>
+              <button type="button" onClick={() => { setIsSelectionMode(false); clearSelection() }} className={`${ghostBtn} ml-auto`}>{C.done}</button>
             </div>
           )}
 
@@ -1436,23 +1438,23 @@ export default function CollectionDetail({ collectionId }: { collectionId: strin
             {items.length === 0 && !loading && !itemsLoading && !isFiltered && (
               <div className="rounded-2xl bg-[var(--cv-panel)] px-6 py-16 text-center">
                 <Package className="mx-auto mb-6 h-14 w-14 text-[var(--cv-faint)]" />
-                <h2 className="cv-display mb-3 text-2xl font-bold">This collection is empty</h2>
+                <h2 className="cv-display mb-3 text-2xl font-bold">{C.emptyTitle}</h2>
                 <p className="mx-auto mb-6 max-w-md text-[var(--cv-muted)]">
-                  Add your first item, or use bulk add to paste in a whole list at once.
+                  {C.emptyBody}
                 </p>
                 <div className="flex flex-col justify-center gap-3 sm:flex-row">
-                  <button type="button" onClick={() => setShowAddItemDialog(true)} className={primaryBtn}><Plus className="h-4 w-4" />Add first item</button>
-                  <button type="button" onClick={() => setShowBulkImport(true)} className={ghostBtn}><Upload className="h-4 w-4" />Bulk add</button>
+                  <button type="button" onClick={() => setShowAddItemDialog(true)} className={primaryBtn}><Plus className="h-4 w-4" />{C.addFirst}</button>
+                  <button type="button" onClick={() => setShowBulkImport(true)} className={ghostBtn}><Upload className="h-4 w-4" />{C.bulkAdd}</button>
                 </div>
               </div>
             )}
             {items.length === 0 && !loading && !itemsLoading && isFiltered && (
               <div className="rounded-2xl bg-[var(--cv-panel)] px-6 py-14 text-center">
-                <h2 className="cv-display mb-2 text-xl font-bold">Nothing matches</h2>
+                <h2 className="cv-display mb-2 text-xl font-bold">{C.noMatch}</h2>
                 <p className="mb-5 text-[var(--cv-muted)]">
-                  {searchQuery ? `No ${statusFilter === 'all' ? '' : statusFilter === 'owned' ? 'owned ' : 'missing '}items match “${searchQuery}”.` : statusFilter === 'owned' ? 'You don’t own anything from this collection yet.' : 'Nothing missing. You have them all.'}
+                  {searchQuery ? (statusFilter === 'all' ? C.noMatchQuery : statusFilter === 'owned' ? C.noMatchOwned : C.noMatchMissing).replace('{q}', searchQuery) : statusFilter === 'owned' ? C.noneOwned : C.noneMissing}
                 </p>
-                <button type="button" onClick={() => { setStatusFilter('all'); setSearchInput(''); setSearchQuery('') }} className={ghostBtn}>Show all items</button>
+                <button type="button" onClick={() => { setStatusFilter('all'); setSearchInput(''); setSearchQuery('') }} className={ghostBtn}>{C.showAll}</button>
               </div>
             )}
             {items.length === 0 && (loading || itemsLoading) && (
@@ -1510,7 +1512,7 @@ export default function CollectionDetail({ collectionId }: { collectionId: strin
                           {!item.isOwned && (
                             <>
                               <span className="pointer-events-none absolute inset-0 rounded border-[1.5px] border-dashed border-[#8E8B84]" />
-                              <span className="absolute left-2 top-2 rounded-full bg-[var(--cv-ground)] px-2 py-0.5 text-[11px] font-semibold text-[var(--cv-ink)]">Missing</span>
+                              <span className="absolute left-2 top-2 rounded-full bg-[var(--cv-ground)] px-2 py-0.5 text-[11px] font-semibold text-[var(--cv-ink)]">{C.missing}</span>
                             </>
                           )}
                           {(() => {
@@ -1528,14 +1530,14 @@ export default function CollectionDetail({ collectionId }: { collectionId: strin
                               <span className="absolute bottom-2 right-2 inline-flex items-center gap-1 rounded-full bg-[color-mix(in_srgb,var(--cv-ground)_85%,transparent)] px-2 py-0.5 text-[11px] font-semibold text-[var(--cv-ink)]" title={`${count} covers`}>
                                 <Layers className="h-3 w-3" aria-hidden="true" />
                                 {count}
-                                <span className="sr-only"> covers</span>
+                                <span className="sr-only">{T2.coversSr}</span>
                               </span>
                             ) : null
                           })()}
                           {item.isInWishlist && !item.isOwned && (
-                            <span className="absolute bottom-2 left-2 inline-flex h-6 w-6 items-center justify-center rounded-full bg-[var(--cv-cobalt)]" title="On your wishlist">
+                            <span className="absolute bottom-2 left-2 inline-flex h-6 w-6 items-center justify-center rounded-full bg-[var(--cv-cobalt)]" title={C.onYourWishlist}>
                               <Heart className="h-3 w-3 fill-white text-white" aria-hidden="true" />
-                              <span className="sr-only">On your wishlist</span>
+                              <span className="sr-only">{C.onYourWishlist}</span>
                             </span>
                           )}
                         </span>
@@ -1553,7 +1555,7 @@ export default function CollectionDetail({ collectionId }: { collectionId: strin
                           type="button"
                           onClick={() => toggleItemOwned(item.id, item.isOwned)}
                           aria-label={item.isOwned ? `Mark ${item.name} as missing` : `Mark ${item.name} as owned`}
-                          title={item.isOwned ? 'Mark as missing' : 'Mark as owned'}
+                          title={item.isOwned ? C.markMissing : C.markOwned}
                           className={`absolute right-[5px] top-[5px] flex h-[26px] w-[26px] items-center justify-center rounded-full transition-opacity ${
                             item.isOwned
                               ? 'bg-[var(--cv-accent)] text-[var(--cv-accent-ink)]'
@@ -1593,7 +1595,7 @@ export default function CollectionDetail({ collectionId }: { collectionId: strin
                           type="button"
                           onClick={() => toggleItemOwned(item.id, item.isOwned)}
                           aria-label={item.isOwned ? `Mark ${item.name} as missing` : `Mark ${item.name} as owned`}
-                          title={item.isOwned ? 'Mark as missing' : 'Mark as owned'}
+                          title={item.isOwned ? C.markMissing : C.markOwned}
                           className={`relative z-10 flex h-[26px] w-[26px] shrink-0 items-center justify-center rounded-full transition-colors ${
                             item.isOwned ? 'bg-[var(--cv-accent)] text-[var(--cv-accent-ink)]' : 'border-2 border-[var(--cv-line-strong)] text-transparent hover:border-[var(--cv-ink)] hover:text-[var(--cv-ink)]'
                           }`}
@@ -1634,7 +1636,7 @@ export default function CollectionDetail({ collectionId }: { collectionId: strin
                             type="button"
                             onClick={(e) => toggleWishlist(item.id, e)}
                             aria-label={item.isInWishlist ? `Remove ${item.name} from wishlist` : `Add ${item.name} to wishlist`}
-                            title={item.isInWishlist ? 'Remove from wishlist' : 'Add to wishlist'}
+                            title={item.isInWishlist ? C.removeFromWishlist : C.addToWishlist}
                             aria-pressed={!!item.isInWishlist}
                             className={`inline-flex h-9 w-9 items-center justify-center rounded-full transition-opacity hover:bg-[var(--cv-line)] ${
                               item.isInWishlist ? 'text-[var(--cv-cobalt)]' : 'text-[var(--cv-muted)] opacity-0 focus-visible:opacity-100 group-hover:opacity-100 [@media(hover:none)]:opacity-100'
@@ -1647,10 +1649,10 @@ export default function CollectionDetail({ collectionId }: { collectionId: strin
                             triggerClassName="inline-flex h-9 w-9 items-center justify-center rounded-full text-[var(--cv-muted)] hover:bg-[var(--cv-line)] hover:text-[var(--cv-ink)]"
                             menuClassName="w-52"
                             entries={[
-                              { label: 'Edit details', icon: Edit, onClick: () => setEditingItem(item) },
-                              { label: item.isInWishlist ? 'Remove from wishlist' : 'Add to wishlist', icon: Heart, onClick: () => toggleWishlist(item.id) },
+                              { label: C.editDetails, icon: Edit, onClick: () => setEditingItem(item) },
+                              { label: item.isInWishlist ? C.removeFromWishlist : C.addToWishlist, icon: Heart, onClick: () => toggleWishlist(item.id) },
                               'divider',
-                              { label: 'Delete item', icon: Trash2, danger: true, onClick: () => deleteItem(item.id) },
+                              { label: C.deleteItem, icon: Trash2, danger: true, onClick: () => deleteItem(item.id) },
                             ]}
                           >
                             <MoreHorizontal className="h-4 w-4" />
@@ -1676,15 +1678,15 @@ export default function CollectionDetail({ collectionId }: { collectionId: strin
               <div className="fixed inset-0 z-40 bg-black/50 lg:hidden" onClick={() => setSelectedItemId(null)} aria-hidden="true" />
               <section
                 key={selectedItem.id}
-                aria-label="Item details"
+                aria-label={C.itemDetails}
                 className="cv-panel fixed inset-x-0 bottom-0 z-50 max-h-[85vh] overflow-y-auto rounded-t-2xl bg-[var(--cv-panel)] p-5 shadow-2xl lg:sticky lg:inset-auto lg:top-24 lg:z-auto lg:max-h-[calc(100vh-7rem)] lg:w-[360px] lg:shrink-0 lg:rounded-[14px] lg:shadow-none"
               >
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex gap-1.5">
-                    <button type="button" onClick={() => stepSelection(-1)} aria-label="Previous item" className={iconBtn}><ChevronLeft className="h-4 w-4" /></button>
-                    <button type="button" onClick={() => stepSelection(1)} aria-label="Next item" className={iconBtn}><ChevronRight className="h-4 w-4" /></button>
+                    <button type="button" onClick={() => stepSelection(-1)} aria-label={C.prevItem} className={iconBtn}><ChevronLeft className="h-4 w-4" /></button>
+                    <button type="button" onClick={() => stepSelection(1)} aria-label={C.nextItem} className={iconBtn}><ChevronRight className="h-4 w-4" /></button>
                   </div>
-                  <button type="button" onClick={() => setSelectedItemId(null)} aria-label="Close details" className="inline-flex h-11 w-11 items-center justify-center rounded-full bg-[var(--cv-line)] text-[var(--cv-ink)] hover:bg-[var(--cv-line-strong)]"><X className="h-4 w-4" /></button>
+                  <button type="button" onClick={() => setSelectedItemId(null)} aria-label={C.closeDetails} className="inline-flex h-11 w-11 items-center justify-center rounded-full bg-[var(--cv-line)] text-[var(--cv-ink)] hover:bg-[var(--cv-line-strong)]"><X className="h-4 w-4" /></button>
                 </div>
                 <div className="mt-[18px] flex gap-4">
                   <div className="relative w-[120px] shrink-0 overflow-hidden rounded bg-[var(--cv-raised)]" style={{ aspectRatio: coverAspect }}>
@@ -1699,18 +1701,18 @@ export default function CollectionDetail({ collectionId }: { collectionId: strin
                         unoptimized={isUnoptimizedImage(shownCover(selectedItem)!)}
                       />
                     ) : (
-                      <span className="absolute inset-0 flex items-center justify-center text-xs text-[var(--cv-faint)]">No cover</span>
+                      <span className="absolute inset-0 flex items-center justify-center text-xs text-[var(--cv-faint)]">{C.noCover}</span>
                     )}
                   </div>
                   <div className="min-w-0">
-                    {selectedItem.number !== null && <div className="text-[13px] text-[var(--cv-muted)]">No. {selectedItem.number}</div>}
+                    {selectedItem.number !== null && <div className="text-[13px] text-[var(--cv-muted)]">{C.numberN.replace('{n}', String(selectedItem.number))}</div>}
                     <h2 className="cv-display mb-0.5 mt-1 break-words text-[26px] font-extrabold leading-[1.05] tracking-[-0.02em]">{selectedItem.name}</h2>
                     <div className="mt-3 flex flex-wrap gap-1.5">
                       <span className={`inline-block rounded-full px-3 py-1 text-[13px] font-semibold ${selectedItem.isOwned ? 'bg-[var(--cv-accent)] text-[var(--cv-accent-ink)]' : 'bg-[var(--cv-line)] text-[var(--cv-ink)]'}`}>
-                        {selectedItem.isOwned ? 'On your shelf' : 'Missing'}
+                        {selectedItem.isOwned ? C.onYourShelf : C.missing}
                       </span>
                       {selectedItem.isInWishlist && (
-                        <span className="inline-block rounded-full bg-[var(--cv-cobalt)] px-3 py-1 text-[13px] font-semibold text-white">On wishlist</span>
+                        <span className="inline-block rounded-full bg-[var(--cv-cobalt)] px-3 py-1 text-[13px] font-semibold text-white">{C.onWishlist}</span>
                       )}
                     </div>
                   </div>
@@ -1727,17 +1729,17 @@ export default function CollectionDetail({ collectionId }: { collectionId: strin
                         </div>
                       ))}
                       <div className="border-t border-[var(--cv-line)] py-[11px]">
-                        <dt className="text-[var(--cv-muted)]">Notes</dt>
+                        <dt className="text-[var(--cv-muted)]">{C.notes}</dt>
                         <dd className={`m-0 mt-1 whitespace-pre-wrap break-words ${selectedItem.notes ? '' : 'text-[var(--cv-faint)]'}`}>
-                          {selectedItem.notes || (selectedItem.isOwned ? 'No notes yet' : 'Add a note for the hunt')}
+                          {selectedItem.notes || (selectedItem.isOwned ? C.noNotes : C.noteForHunt)}
                         </dd>
                       </div>
                       {altCount > 0 && (
                         <div className="flex justify-between gap-4 border-t border-[var(--cv-line)] py-[11px]">
-                          <dt className="text-[var(--cv-muted)]">Other covers</dt>
+                          <dt className="text-[var(--cv-muted)]">{C.otherCovers}</dt>
                           <dd className="m-0">
                             <button type="button" onClick={() => setViewingAlternatives(selectedItem)} className="underline underline-offset-2 hover:text-[var(--cv-accent-text)]">
-                              View {altCount}
+                              {C.viewN.replace('{n}', String(altCount))}
                             </button>
                           </dd>
                         </div>
@@ -1752,23 +1754,23 @@ export default function CollectionDetail({ collectionId }: { collectionId: strin
                 <div className="mt-[18px] flex flex-wrap gap-2.5">
                   {selectedItem.isOwned ? (
                     <>
-                      <button type="button" onClick={() => setEditingItem(selectedItem)} className={`${primaryBtn} flex-1`}>Edit details</button>
-                      <button type="button" onClick={() => toggleItemOwned(selectedItem.id, selectedItem.isOwned)} className={`${ghostBtn} flex-1`}>Mark missing</button>
+                      <button type="button" onClick={() => setEditingItem(selectedItem)} className={`${primaryBtn} flex-1`}>{C.editDetails}</button>
+                      <button type="button" onClick={() => toggleItemOwned(selectedItem.id, selectedItem.isOwned)} className={`${ghostBtn} flex-1`}>{C.markMissingShort}</button>
                     </>
                   ) : (
                     <>
-                      <button type="button" onClick={() => toggleItemOwned(selectedItem.id, selectedItem.isOwned)} className={`${primaryBtn} flex-1`}>Mark as owned</button>
+                      <button type="button" onClick={() => toggleItemOwned(selectedItem.id, selectedItem.isOwned)} className={`${primaryBtn} flex-1`}>{C.markOwned}</button>
                       <button type="button" onClick={(e) => toggleWishlist(selectedItem.id, e)} className={`${ghostBtn} flex-1`}>
-                        {selectedItem.isInWishlist ? 'Remove from wishlist' : 'Add to wishlist'}
+                        {selectedItem.isInWishlist ? C.removeFromWishlist : C.addToWishlist}
                       </button>
                     </>
                   )}
                 </div>
                 <div className="mt-4 flex justify-between gap-3 text-sm">
                   {!selectedItem.isOwned ? (
-                    <button type="button" onClick={() => setEditingItem(selectedItem)} className="text-[var(--cv-muted)] underline-offset-2 hover:text-[var(--cv-ink)] hover:underline">Edit details</button>
+                    <button type="button" onClick={() => setEditingItem(selectedItem)} className="text-[var(--cv-muted)] underline-offset-2 hover:text-[var(--cv-ink)] hover:underline">{C.editDetails}</button>
                   ) : <span />}
-                  <button type="button" onClick={() => deleteItem(selectedItem.id)} className="text-[var(--cv-muted)] underline-offset-2 hover:text-[#E5484D] hover:underline">Delete item</button>
+                  <button type="button" onClick={() => deleteItem(selectedItem.id)} className="text-[var(--cv-muted)] underline-offset-2 hover:text-[#E5484D] hover:underline">{C.deleteItem}</button>
                 </div>
               </section>
             </>
@@ -1776,7 +1778,7 @@ export default function CollectionDetail({ collectionId }: { collectionId: strin
           </div>
           {items.some((i) => (i.image ?? '').includes('comicvine')) && (
             <p className="mt-10 text-sm text-[var(--cv-muted)]">
-              Some covers are shown from{' '}
+              {C.coversFrom}{' '}
               <a href="https://comicvine.gamespot.com" target="_blank" rel="noopener noreferrer" className="underline underline-offset-2 hover:text-[var(--cv-ink)]">
                 Comic Vine
               </a>
@@ -1814,9 +1816,9 @@ export default function CollectionDetail({ collectionId }: { collectionId: strin
           fetchCollection()
           // Show success toast
           if (count && count > 0) {
-            toast.success(`Successfully added ${count} item${count > 1 ? 's' : ''}!`)
+            toast.success(C.addedN.replace('{n}', String(count)))
           } else {
-            toast.success('Items imported successfully!')
+            toast.success(C.imported)
           }
         }}
       />

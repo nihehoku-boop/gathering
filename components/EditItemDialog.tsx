@@ -1,5 +1,6 @@
 'use client'
 
+import { useI18n } from '@/lib/i18n/client'
 import { useState, useEffect } from 'react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -17,7 +18,7 @@ import {
 import AlertDialog from './ui/alert-dialog'
 import { useAlert } from '@/hooks/useAlert'
 import ImageUpload from './ImageUpload'
-import { getTemplateFields, ITEM_TEMPLATES } from '@/lib/item-templates'
+import { getTemplateFields } from '@/lib/item-templates'
 
 interface EditItemDialogProps {
   open: boolean
@@ -47,6 +48,8 @@ export default function EditItemDialog({
   customFieldDefinitions,
   onSave,
 }: EditItemDialogProps) {
+  const { locale } = useI18n()
+  const D = useI18n().messages.dlg
   const [name, setName] = useState('')
   const [number, setNumber] = useState('')
   const [notes, setNotes] = useState('')
@@ -72,7 +75,7 @@ export default function EditItemDialog({
           return []
         }
       })()
-    : getTemplateFields(collectionTemplate)
+    : getTemplateFields(collectionTemplate, locale)
 
   useEffect(() => {
     if (item) {
@@ -124,8 +127,8 @@ export default function EditItemDialog({
     const trimmedName = name.trim()
     if (!trimmedName) {
       showAlert({
-        title: 'Validation Error',
-        message: 'Item name is required',
+        title: D.validation,
+        message: D.nameRequired,
         type: 'error',
       })
       return
@@ -139,8 +142,8 @@ export default function EditItemDialog({
           const value = customFields[field.id]
           if (value === undefined || value === null || value === '') {
             showAlert({
-              title: 'Validation Error',
-              message: `"${field.label}" is required`,
+              title: D.validation,
+              message: D.fieldRequired.replace('{field}', field.label),
               type: 'error',
             })
             setLoading(false)
@@ -183,9 +186,9 @@ export default function EditItemDialog({
     } catch (error: any) {
       console.error('Error saving item:', error)
       console.error('Error stack:', error?.stack)
-      const errorMessage = error?.message || 'Failed to save item'
+      const errorMessage = error?.message || D.saveFailed
       showAlert({
-        title: 'Error',
+        title: D.error,
         message: errorMessage,
         type: 'error',
       })
@@ -200,15 +203,15 @@ export default function EditItemDialog({
     <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4 animate-fade-in">
       <Card className="w-full max-w-md max-h-[90vh] bg-[var(--bg-secondary)] border-[var(--border-color)] flex flex-col animate-scale-in">
         <CardHeader className="flex-shrink-0">
-          <CardTitle className="text-[var(--text-primary)]">Edit Item</CardTitle>
+          <CardTitle className="text-[var(--text-primary)]">{D.editItemTitle}</CardTitle>
           <CardDescription className="text-[var(--text-secondary)]">
-            Update item details and image
+            {D.editItemLead}
           </CardDescription>
         </CardHeader>
         <form onSubmit={handleSubmit} className="flex flex-col flex-1 min-h-0">
           <CardContent className="space-y-4 overflow-y-auto flex-1">
             <div className="space-y-2">
-              <Label htmlFor="name" className="text-[var(--text-primary)]">Item Name *</Label>
+              <Label htmlFor="name" className="text-[var(--text-primary)]">{D.itemName}</Label>
               <Input
                 id="name"
                 value={name}
@@ -218,7 +221,7 @@ export default function EditItemDialog({
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="number" className="text-[var(--text-primary)]">Number</Label>
+              <Label htmlFor="number" className="text-[var(--text-primary)]">{D.number}</Label>
               <Input
                 id="number"
                 type="number"
@@ -231,12 +234,12 @@ export default function EditItemDialog({
               <ImageUpload
                 value={image}
                 onChange={(value) => setImage(value || '')}
-                label="Image"
+                label={D.image}
                 aspectRatio="2/3"
                 maxSize={10}
               />
               <div className="mt-2">
-                <Label htmlFor="image-url" className="text-sm text-[var(--text-secondary)]">Or enter URL manually</Label>
+                <Label htmlFor="image-url" className="text-sm text-[var(--text-secondary)]">{D.orUrl}</Label>
                 <Input
                   id="image-url"
                   type="text"
@@ -248,7 +251,7 @@ export default function EditItemDialog({
               </div>
             </div>
             <div className="space-y-2">
-              <Label className="text-[var(--text-primary)]">Alternative Covers</Label>
+              <Label className="text-[var(--text-primary)]">{D.altCovers}</Label>
               <p className="text-xs text-[var(--text-secondary)] mb-2">
                 Add alternative cover images for this item (variant covers, different editions, etc.)
               </p>
@@ -257,7 +260,7 @@ export default function EditItemDialog({
                   <div key={index} className="flex items-center gap-2 p-2 bg-[var(--bg-tertiary)] rounded border border-[var(--border-hover)]">
                     <img
                       src={altImg}
-                      alt={`Alternative ${index + 1}`}
+                      alt={D.altN.replace('{n}', String(index + 1))}
                       className="w-12 h-16 object-cover rounded"
                       onError={(e) => {
                         e.currentTarget.style.display = 'none'
@@ -291,7 +294,7 @@ export default function EditItemDialog({
                         }}
                         className="text-xs border-[var(--border-hover)] text-[var(--text-primary)] hover:bg-[var(--bg-tertiary)] rounded-full"
                       >
-                        Set as Main
+                        {D.setMain}
                       </Button>
                     )}
                   </div>
@@ -329,7 +332,7 @@ export default function EditItemDialog({
               </div>
             </div>
             <div className="space-y-2">
-              <Label htmlFor="notes" className="text-[var(--text-primary)]">Notes</Label>
+              <Label htmlFor="notes" className="text-[var(--text-primary)]">{D.notes}</Label>
               <Textarea
                 id="notes"
                 value={notes}
@@ -339,7 +342,7 @@ export default function EditItemDialog({
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="wear" className="text-[var(--text-primary)]">Wear/Condition</Label>
+              <Label htmlFor="wear" className="text-[var(--text-primary)]">{D.wear}</Label>
               <Input
                 id="wear"
                 value={wear}
@@ -349,7 +352,7 @@ export default function EditItemDialog({
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="personalRating" className="text-[var(--text-primary)]">Personal Rating (1-10)</Label>
+              <Label htmlFor="personalRating" className="text-[var(--text-primary)]">{D.rating}</Label>
               <Input
                 id="personalRating"
                 type="number"
@@ -362,7 +365,7 @@ export default function EditItemDialog({
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="logDate" className="text-[var(--text-primary)]">Log Date</Label>
+              <Label htmlFor="logDate" className="text-[var(--text-primary)]">{D.logDate}</Label>
               <Input
                 id="logDate"
                 type="date"
@@ -371,14 +374,14 @@ export default function EditItemDialog({
                 className="bg-[var(--bg-tertiary)] border-[var(--border-hover)] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent-color)] smooth-transition"
               />
               <p className="text-xs text-[var(--text-secondary)]">
-                Date when item was bought, read, etc.
+                {D.logDateHint}
               </p>
             </div>
             
             {/* Template-specific fields */}
             {templateFields.length > 0 && (
               <div className="space-y-4 pt-4 border-t border-[var(--border-color)]">
-                <div className="text-sm font-medium text-[var(--text-primary)]">Template Fields</div>
+                <div className="text-sm font-medium text-[var(--text-primary)]">{D.templateFieldsPlain}</div>
                 {templateFields.map((field) => (
                   <div key={field.id} className="space-y-2">
                     <Label htmlFor={`custom-${field.id}`} className="text-[var(--text-primary)]">
@@ -426,7 +429,7 @@ export default function EditItemDialog({
                         required={field.required}
                         className="w-full px-3 py-2 bg-[var(--bg-tertiary)] border border-[var(--border-hover)] rounded-md text-[var(--text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-color)]"
                       >
-                        <option value="">Select {field.label}</option>
+                        <option value="">{D.selectField.replace('{field}', field.label)}</option>
                         {field.options.map((option: string) => (
                           <option key={option} value={option}>
                             {option}
@@ -457,14 +460,14 @@ export default function EditItemDialog({
               onClick={() => onOpenChange(false)}
               className="border-[var(--border-hover)] text-[var(--text-primary)] hover:bg-[var(--bg-tertiary)] smooth-transition"
             >
-              Cancel
+              {D.cancel}
             </Button>
             <Button 
               type="submit" 
               disabled={loading}
               className="accent-button text-white smooth-transition"
             >
-              {loading ? 'Saving...' : 'Save'}
+              {loading ? D.saving : D.save}
             </Button>
           </CardFooter>
         </form>

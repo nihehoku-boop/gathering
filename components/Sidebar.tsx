@@ -54,6 +54,7 @@ interface Folder {
 }
 
 export default function Sidebar() {
+  const Tm = useI18n().messages.misc
   const { t } = useI18n()
   const router = useRouter()
   const pathname = usePathname()
@@ -504,7 +505,7 @@ export default function Sidebar() {
           {...attributes}
           {...listeners}
           className="cursor-grab active:cursor-grabbing text-[var(--text-muted)] hover:text-[var(--text-primary)] opacity-0 group-hover:opacity-100 smooth-transition p-1 -ml-1"
-          title="Drag to reorder"
+          title={Tm.dragToReorder}
         >
           <GripVertical className="h-3 w-3" />
         </div>
@@ -516,7 +517,7 @@ export default function Sidebar() {
           className="flex min-w-0 flex-1 items-center justify-between gap-2 text-left"
         >
           <span className="flex min-w-0 items-center gap-1.5">
-            {collection.isPinned && <Pin className="h-3 w-3 shrink-0 text-[var(--accent-text)]" aria-label="Pinned" />}
+            {collection.isPinned && <Pin className="h-3 w-3 shrink-0 text-[var(--accent-text)]" aria-label={Tm.pinned} />}
             <span className="truncate">{collection.name}</span>
           </span>
           {pct !== null && (
@@ -631,7 +632,7 @@ export default function Sidebar() {
           </div>
 
           {/* Navigation */}
-          <nav className="flex-1 overflow-y-auto px-3 pb-4 pt-2 space-y-0.5" aria-label="Main">
+          <nav className="flex-1 overflow-y-auto px-3 pb-4 pt-2 space-y-0.5" aria-label={Tm.mainNav}>
             {/* Your Collections */}
             <div>
               <div className="px-3 pb-2 text-xs font-semibold uppercase tracking-[0.06em] text-[var(--text-muted)]">{t('nav.library')}</div>
@@ -731,14 +732,14 @@ export default function Sidebar() {
                             setShowNewFolderInput(false)
                           }
                         }}
-                        placeholder="Folder name..."
+                        placeholder={Tm.folderName}
                         autoFocus
                         className="flex-1 px-2 py-1 text-xs bg-[var(--bg-tertiary)] border border-[var(--border-hover)] rounded text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-[var(--accent-color)]"
                       />
                       <button
                         onClick={handleCreateFolder}
                         className="p-1 text-[var(--accent-text)] hover:text-[var(--accent-text)]/80 smooth-transition"
-                        title="Create folder"
+                        title={Tm.createFolder}
                       >
                         <FolderPlus className="h-4 w-4" />
                       </button>
@@ -748,7 +749,7 @@ export default function Sidebar() {
                           setShowNewFolderInput(false)
                         }}
                         className="p-1 text-[var(--text-muted)] hover:text-[var(--text-primary)] smooth-transition"
-                        title="Cancel"
+                        title={Tm.cancel}
                       >
                         <X className="h-3 w-3" />
                       </button>
@@ -808,14 +809,14 @@ export default function Sidebar() {
                                 setEditingFolder(folder.id)
                               }}
                               className="p-1 text-[var(--text-muted)] hover:text-[var(--accent-text)] smooth-transition"
-                              title="Rename folder"
+                              title={Tm.renameFolder}
                             >
                               <Edit className="h-3 w-3" />
                             </button>
                             <button
                               onClick={(e) => handleDeleteFolder(folder.id, e)}
                               className="p-1 text-[var(--text-muted)] hover:text-[var(--danger-color)] smooth-transition"
-                              title="Delete folder"
+                              title={Tm.deleteFolder}
                             >
                               <Trash2 className="h-3 w-3" />
                             </button>
@@ -1044,7 +1045,7 @@ export default function Sidebar() {
             <div className="px-4 py-3 border-t border-[var(--border-color)]">
               <div className="space-y-2">
                 <div className="flex items-baseline justify-between gap-2">
-                  <span className="text-xs font-semibold uppercase tracking-[0.06em] text-[var(--text-muted)]">All collections</span>
+                  <span className="text-xs font-semibold uppercase tracking-[0.06em] text-[var(--text-muted)]">{Tm.allCollections}</span>
                   <span className="font-display text-xl font-extrabold leading-none text-[var(--accent-text)]">{percentage}%</span>
                 </div>
                 <Progress 

@@ -6,7 +6,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
 import { signOut, useSession } from 'next-auth/react'
-import { BadgeCheck, Bug, ChevronDown, Coffee, HelpCircle, Library, LogOut, PanelLeft, Pencil, Search, Settings, Shield, UserRound, X } from 'lucide-react'
+import { BadgeCheck, Bug, ChevronDown, CupSoda, HelpCircle, Library, LogOut, PanelLeft, Pencil, Search, Settings, Shield, UserRound, X } from 'lucide-react'
 import LogoIcon from './LogoIcon'
 import EmailVerificationBanner from './EmailVerificationBanner'
 import NotificationBell from './NotificationBell'
@@ -27,6 +27,7 @@ interface SearchResult {
 
 /** Search your collections and items from anywhere. ⌘K or Ctrl+K focuses it. */
 function QuickSearch({ className }: { className?: string }) {
+  const T2 = useI18n().messages.misc2
   const { t } = useI18n()
   const router = useRouter()
   const [query, setQuery] = useState('')
@@ -167,7 +168,7 @@ function QuickSearch({ className }: { className?: string }) {
           role="listbox"
           className="absolute left-0 right-0 top-12 z-[70] max-h-[70vh] overflow-y-auto rounded-[20px] bg-[var(--bg-secondary)] p-2 shadow-2xl ring-1 ring-[var(--border-hover)]"
         >
-          {loading && results.length === 0 && <p className="px-3 py-3 text-sm text-[var(--text-muted)]">Searching…</p>}
+          {loading && results.length === 0 && <p className="px-3 py-3 text-sm text-[var(--text-muted)]">{T2.searching}</p>}
           {!loading && results.length === 0 && <p className="px-3 py-3 text-sm text-[var(--text-secondary)]">Nothing found for “{query.trim()}”.</p>}
           {groups.map(
             (g) =>
@@ -318,7 +319,7 @@ function AccountMenu({ isAdmin }: { isAdmin: boolean }) {
             onClick={() => setOpen(false)}
             className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-sm text-[var(--text-primary)] hover:bg-[var(--bg-tertiary)]"
           >
-            <Coffee className="h-4 w-4 text-[var(--text-secondary)]" aria-hidden="true" />
+            <CupSoda className="h-4 w-4 text-[var(--text-secondary)]" aria-hidden="true" />
             {t('nav.tip')}
           </a>
           <div className="my-1 h-px bg-[var(--border-color)]" />
@@ -342,6 +343,7 @@ function AccountMenu({ isAdmin }: { isAdmin: boolean }) {
 }
 
 export default function Navbar() {
+  const T2 = useI18n().messages.misc2
   const { toggleSidebar } = useMobileMenu()
   const { t } = useI18n()
   const { data: session, status } = useSession()
@@ -375,7 +377,7 @@ export default function Navbar() {
             type="button"
             onClick={toggleSidebar}
             className="-ml-2 rounded-full p-2 text-[var(--text-secondary)] hover:text-[var(--text-primary)] lg:hidden"
-            aria-label="Open sidebar"
+            aria-label={T2.openSidebar}
           >
             <PanelLeft className="h-6 w-6" />
           </button>
@@ -383,7 +385,7 @@ export default function Navbar() {
           {mobileSearch ? (
             <QuickSearch className="flex-1 sm:hidden" />
           ) : (
-            <Link href="/" className="flex flex-1 items-center gap-2 sm:flex-none lg:hidden">
+            <Link href="/" className="flex min-w-0 flex-1 items-center gap-2 sm:flex-none lg:hidden">
               <LogoIcon width={26} height={26} />
               <span className="text-xl font-extrabold tracking-[-0.02em] text-[var(--text-primary)]">Colletro</span>
             </Link>
@@ -398,7 +400,7 @@ export default function Navbar() {
                 type="button"
                 onClick={() => setMobileSearch((v) => !v)}
                 className={cn(btn.icon, 'border-transparent sm:hidden')}
-                aria-label={mobileSearch ? 'Close search' : 'Search'}
+                aria-label={mobileSearch ? T2.closeSearch : T2.search}
               >
                 {mobileSearch ? <X className="h-5 w-5" /> : <Search className="h-5 w-5" />}
               </button>
@@ -408,12 +410,12 @@ export default function Navbar() {
             </div>
           ) : (
             status !== 'loading' && (
-              <div className="flex items-center gap-2">
+              <div className="flex shrink-0 items-center gap-1 sm:gap-2">
                 <LanguageSwitch className="hidden sm:inline-flex" />
-                <Link href="/auth/signin" className={cn(btn.ghost, 'border-transparent')}>
+                <Link href="/auth/signin" className={cn(btn.ghost, 'border-transparent px-3 sm:px-4')}>
                   {t('nav.signIn')}
                 </Link>
-                <Link href="/auth/signup" className={btn.primary}>
+                <Link href="/auth/signup" className={cn(btn.primary, 'px-4 sm:px-5')}>
                   {t('nav.getStarted')}
                 </Link>
               </div>

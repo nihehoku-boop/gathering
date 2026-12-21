@@ -1,5 +1,6 @@
 'use client'
 
+import { useI18n } from '@/lib/i18n/client'
 import { useState, useEffect, Suspense } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import Link from 'next/link'
@@ -9,6 +10,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { CheckCircle2, XCircle, Loader2, Mail } from 'lucide-react'
 
 function VerifyEmailContent() {
+  const A = useI18n().messages.authVerify
   const router = useRouter()
   const searchParams = useSearchParams()
   const [status, setStatus] = useState<'loading' | 'success' | 'error'>('loading')
@@ -43,14 +45,14 @@ function VerifyEmailContent() {
 
       if (response.ok) {
         setStatus('success')
-        setMessage(data.message || 'Email verified successfully!')
+        setMessage(data.message || A.verifiedMsg)
         // Redirect to home after 2 seconds
         setTimeout(() => {
           router.push('/')
         }, 2000)
       } else {
         setStatus('error')
-        setMessage(data.error || 'Failed to verify email')
+        setMessage(data.error || A.failed)
       }
     } catch (error) {
       setStatus('error')
@@ -70,7 +72,7 @@ function VerifyEmailContent() {
       if (response.ok) {
         setMessage('Verification email sent! Please check your inbox.')
       } else {
-        setMessage(data.error || 'Failed to send verification email')
+        setMessage(data.error || A.sendFailed)
       }
     } catch (error) {
       setMessage('An error occurred. Please try again.')
@@ -81,7 +83,7 @@ function VerifyEmailContent() {
 
   return (
     <div className="relative z-10 min-h-screen flex flex-col items-center justify-center gap-7 px-4 py-10">
-      <Link href="/" className="flex items-center gap-2.5 text-[var(--text-primary)]" aria-label="Colletro home">
+      <Link href="/" className="flex items-center gap-2.5 text-[var(--text-primary)]" aria-label={A.home}>
           <LogoIcon width={36} height={36} />
           <span className="text-xl font-extrabold tracking-[-0.02em]">Colletro</span>
         </Link>
@@ -99,14 +101,14 @@ function VerifyEmailContent() {
             )}
           </div>
           <CardTitle className="text-[var(--text-primary)]">
-            {status === 'loading' && 'Verifying Email...'}
-            {status === 'success' && 'Email Verified!'}
-            {status === 'error' && 'Verification Failed'}
+            {status === 'loading' && A.verifying}
+            {status === 'success' && A.verified}
+            {status === 'error' && A.failedTitle}
           </CardTitle>
           <CardDescription className="text-[var(--text-secondary)]">
-            {status === 'loading' && 'Please wait while we verify your email address.'}
-            {status === 'success' && 'Your email has been successfully verified.'}
-            {status === 'error' && 'We couldn\'t verify your email address.'}
+            {status === 'loading' && A.wait}
+            {status === 'success' && A.success}
+            {status === 'error' && A.error}
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
@@ -130,12 +132,12 @@ function VerifyEmailContent() {
                 {resending ? (
                   <>
                     <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                    Sending...
+                    {A.sending}
                   </>
                 ) : (
                   <>
                     <Mail className="mr-2 h-4 w-4" />
-                    Resend Verification Email
+                    {A.resend}
                   </>
                 )}
               </Button>
@@ -144,7 +146,7 @@ function VerifyEmailContent() {
                   variant="outline"
                   className="w-full border-[var(--border-hover)] text-[var(--text-primary)] hover:bg-[var(--bg-tertiary)]"
                 >
-                  Back to Sign In
+                  {A.back}
                 </Button>
               </Link>
             </div>
@@ -152,7 +154,7 @@ function VerifyEmailContent() {
 
           {status === 'success' && (
             <p className="text-sm text-center text-[var(--text-secondary)]">
-              Redirecting you to the home page...
+              {A.redirecting}
             </p>
           )}
         </CardContent>
@@ -162,17 +164,18 @@ function VerifyEmailContent() {
 }
 
 export default function VerifyEmailPage() {
+  const A = useI18n().messages.authVerify
   return (
     <Suspense fallback={
       <div className="relative z-10 min-h-screen flex flex-col items-center justify-center gap-7 px-4 py-10">
-        <Link href="/" className="flex items-center gap-2.5 text-[var(--text-primary)]" aria-label="Colletro home">
+        <Link href="/" className="flex items-center gap-2.5 text-[var(--text-primary)]" aria-label={A.home}>
           <LogoIcon width={36} height={36} />
           <span className="text-xl font-extrabold tracking-[-0.02em]">Colletro</span>
         </Link>
         <Card className="w-full max-w-md bg-[var(--bg-secondary)] border-[var(--border-color)]">
           <CardHeader className="text-center">
             <Loader2 className="h-12 w-12 text-[var(--accent-text)] animate-spin mx-auto mb-4" />
-            <CardTitle className="text-[var(--text-primary)]">Loading...</CardTitle>
+            <CardTitle className="text-[var(--text-primary)]">{A.loading}</CardTitle>
           </CardHeader>
         </Card>
       </div>

@@ -1,5 +1,6 @@
 'use client'
 
+import { useI18n } from '@/lib/i18n/client'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
@@ -18,12 +19,12 @@ import { cn } from '@/lib/utils'
 import BackLink from '@/components/ui/BackLink'
 
 const SECTIONS = [
-  { id: 'appearance', label: 'Appearance' },
-  { id: 'collections', label: 'Collections' },
-  { id: 'notifications', label: 'Notifications' },
-  { id: 'account', label: 'Account' },
-  { id: 'data', label: 'Your data' },
-  { id: 'danger', label: 'Delete account' },
+  { id: 'appearance', label: 'secAppearance' as const },
+  { id: 'collections', label: 'secCollections' as const },
+  { id: 'notifications', label: 'secNotifications' as const },
+  { id: 'account', label: 'secAccount' as const },
+  { id: 'data', label: 'secData' as const },
+  { id: 'danger', label: 'secDanger' as const },
 ] as const
 
 const fieldClass =
@@ -57,6 +58,7 @@ export default function SettingsPage() {
   const { theme, setTheme } = useTheme()
   const toast = useToast()
   const { alertDialog, showConfirm, closeAlert } = useAlert()
+  const S = useI18n().messages.settings
 
   const [prefs, setPrefs] = useState<Prefs | null>(null)
   const [loadError, setLoadError] = useState(false)
@@ -169,7 +171,7 @@ export default function SettingsPage() {
     setShowProgressInSidebar(enabled)
     localStorage.setItem('showProgressInSidebar', String(enabled))
     window.dispatchEvent(new CustomEvent('settings-updated', { detail: { showProgressInSidebar: enabled } }))
-    toast.success(enabled ? 'Progress shows in the sidebar' : 'Progress hidden from the sidebar')
+    toast.success(enabled ? S.progressOn : S.progressOff)
   }
 
   const restartTour = () => {
@@ -183,11 +185,11 @@ export default function SettingsPage() {
 
   const resetPreferences = async () => {
     const ok = await showConfirm({
-      title: 'Reset your preferences?',
-      message: 'Theme, accent colour, the home spotlight and the collection options go back to their defaults. Your collections and profile stay as they are.',
+      title: S.resetTitle,
+      message: S.resetBody,
       type: 'warning',
-      confirmText: 'Reset preferences',
-      cancelText: 'Keep them',
+      confirmText: S.resetPrefs,
+      cancelText: S.keep,
     })
     if (!ok) return
     try {
@@ -212,23 +214,23 @@ export default function SettingsPage() {
       setPrefs({ accentColor: DEFAULT_ACCENT, enableGoldenAccents: true, autoRemoveFromWishlist: true, spotlightCollectionId: null, notifyNewVolumes: true, emailNewVolumes: false })
       window.dispatchEvent(new CustomEvent('settings-updated', { detail: {} }))
       update()
-      toast.success('Preferences reset')
+      toast.success(S.resetDone)
     } catch {
-      toast.error('Could not reset. Please try again.')
+      toast.error(S.resetFailed)
     }
   }
 
   const pwProblem = useMemo(() => {
     if (!pw.next) return ''
-    if (pw.next.length < 10) return 'Use at least 10 characters.'
-    if (pw.confirm && pw.confirm !== pw.next) return 'The two new passwords are different.'
+    if (pw.next.length < 10) return S.pwShort
+    if (pw.confirm && pw.confirm !== pw.next) return S.pwDiffer
     return ''
   }, [pw])
 
   const changePassword = async (e: React.FormEvent) => {
     e.preventDefault()
     if (pwProblem || pw.next !== pw.confirm) {
-      setPwError(pwProblem || 'Type the new password twice.')
+      setPwError(pwProblem || S.pwTwice)
       return
     }
     setPwSaving(true)
@@ -240,11 +242,11 @@ export default function SettingsPage() {
         body: JSON.stringify({ currentPassword: pw.current, newPassword: pw.next }),
       })
       const data = await res.json().catch(() => ({}))
-      if (!res.ok) throw new Error(data.error || data.message || 'Password not changed.')
+      if (!res.ok) throw new Error(data.error || data.message || S.pwFailed)
       setPw({ current: '', next: '', confirm: '' })
-      toast.success('Password changed')
+      toast.success(S.pwChanged)
     } catch (error) {
-      setPwError(error instanceof Error ? error.message : 'Password not changed.')
+      setPwError(error instanceof Error ? error.message : S.pwFailed)
     } finally {
       setPwSaving(false)
     }
@@ -262,7 +264,7 @@ export default function SettingsPage() {
       if (!res.ok) throw new Error()
       setVerifySent(true)
     } catch {
-      toast.error('The email was not sent. Try again in a minute.')
+      toast.error(S.mailFailed)
     } finally {
       setVerifySending(false)
     }
@@ -280,7 +282,7 @@ export default function SettingsPage() {
     const email = session?.user?.email
     if (!email) return
     if (deleteEmail.trim().toLowerCase() !== email.toLowerCase()) {
-      setDeleteError('That is not the email of this account.')
+      setDeleteError(S.wrongEmail)
       return
     }
     setDeleting(true)
@@ -292,10 +294,10 @@ export default function SettingsPage() {
         body: JSON.stringify({ confirmEmail: deleteEmail.trim(), password: deletePassword }),
       })
       const data = await res.json().catch(() => ({}))
-      if (!res.ok) throw new Error(data.error || 'The account was not deleted.')
+      if (!res.ok) throw new Error(data.error || S.deleteFailed)
       await signOut({ callbackUrl: '/' })
     } catch (error) {
-      setDeleteError(error instanceof Error ? error.message : 'The account was not deleted.')
+      setDeleteError(error instanceof Error ? error.message : S.deleteFailed)
       setDeleting(false)
     }
   }
@@ -307,10 +309,10 @@ export default function SettingsPage() {
   return (
     <AppShell>
       <BackLink />
-      <PageHeader title="Settings" description="How Colletro looks and behaves for you. Changes save as you make them." />
+      <PageHeader title={S.title} description={S.lead} />
 
       <div className="grid gap-10 lg:grid-cols-[200px_minmax(0,1fr)] xl:gap-14">
-        <nav aria-label="Settings sections" className="hidden lg:block">
+        <nav aria-label={S.sectionsLabel} className="hidden lg:block">
           <ul className="sticky top-28 space-y-1">
             {SECTIONS.map((s) => (
               <li key={s.id}>
@@ -324,7 +326,7 @@ export default function SettingsPage() {
                     s.id === 'danger' && activeSection !== s.id && 'text-[var(--danger-color)]'
                   )}
                 >
-                  {s.label}
+                  {S[s.label as 'secAppearance']}
                 </a>
               </li>
             ))}
@@ -334,9 +336,9 @@ export default function SettingsPage() {
         <div className="min-w-0 max-w-3xl space-y-10">
           {loadError && (
             <div className="flex flex-wrap items-center justify-between gap-3 rounded-[22px] bg-[var(--bg-secondary)] px-5 py-4">
-              <p className="text-sm text-[var(--text-secondary)]">Your settings did not load.</p>
+              <p className="text-sm text-[var(--text-secondary)]">{S.loadFailed}</p>
               <button type="button" className={btn.ghost} onClick={load}>
-                Try again
+                {S.retry}
               </button>
             </div>
           )}
@@ -351,21 +353,21 @@ export default function SettingsPage() {
 
           {prefs && (
             <>
-              <SettingsSection id="appearance" title="Appearance" description="Applies on every device you sign in on.">
-                <SettingRow title="Theme" help="Dark is easier on the eyes at night; light reads well in daylight.">
+              <SettingsSection id="appearance" title={S.secAppearance} description={S.appearanceHint}>
+                <SettingRow title={S.theme} help={S.themeHint}>
                   <Segmented
-                    label="Theme"
+                    label={S.theme}
                     value={theme}
                     onChange={(value) => setTheme(value)}
                     options={[
-                      { value: 'dark', label: <span className="inline-flex items-center gap-1.5"><Moon className="h-4 w-4" aria-hidden="true" /> Dark</span> },
-                      { value: 'light', label: <span className="inline-flex items-center gap-1.5"><Sun className="h-4 w-4" aria-hidden="true" /> Light</span> },
+                      { value: 'dark', label: <span className="inline-flex items-center gap-1.5"><Moon className="h-4 w-4" aria-hidden="true" /> {S.dark}</span> },
+                      { value: 'light', label: <span className="inline-flex items-center gap-1.5"><Sun className="h-4 w-4" aria-hidden="true" /> {S.light}</span> },
                     ]}
                   />
                 </SettingRow>
-                <SettingRow title="Accent colour" help="Used for buttons, progress bars and highlights." stack>
+                <SettingRow title={S.accent} help={S.accentHint} stack>
                   <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-                    <div role="radiogroup" aria-label="Accent colour" className="flex flex-wrap gap-2.5">
+                    <div role="radiogroup" aria-label={S.accent} className="flex flex-wrap gap-2.5">
                       {ACCENT_COLORS.map((c) => {
                         const selected = prefs.accentColor === c.value
                         return (
@@ -390,7 +392,7 @@ export default function SettingsPage() {
                       })}
                     </div>
                     <div className="flex items-center gap-3 rounded-2xl bg-[var(--bg-primary)] px-4 py-3" aria-hidden="true">
-                      <span className="inline-flex h-8 items-center rounded-full bg-[var(--accent-color)] px-3 text-xs font-semibold text-[var(--accent-ink)]">Button</span>
+                      <span className="inline-flex h-8 items-center rounded-full bg-[var(--accent-color)] px-3 text-xs font-semibold text-[var(--accent-ink)]">{S.button}</span>
                       <div className="h-2 w-24 overflow-hidden rounded-full bg-[var(--track-color)]">
                         <div className="h-full w-2/3 rounded-full bg-[var(--accent-color)]" />
                       </div>
@@ -400,37 +402,37 @@ export default function SettingsPage() {
                 </SettingRow>
               </SettingsSection>
 
-              <SettingsSection id="collections" title="Collections" description="How your shelves and wishlist behave.">
-                <SettingRow title="Celebrate finished collections" help="Collections at 100% get a gold finish.">
+              <SettingsSection id="collections" title={S.secCollections} description={S.collectionsHint}>
+                <SettingRow title={S.gold} help={S.goldHint}>
                   <Switch
-                    label="Celebrate finished collections"
+                    label={S.gold}
                     checked={prefs.enableGoldenAccents}
                     disabled={pending === 'enableGoldenAccents'}
-                    onChange={(v) => savePref('enableGoldenAccents', v, v ? 'Finished collections turn gold' : 'Gold finish turned off')}
+                    onChange={(v) => savePref('enableGoldenAccents', v, v ? S.goldOn : S.goldOff)}
                   />
                 </SettingRow>
-                <SettingRow title="Clear the wishlist when you get something" help="Marking an item as owned takes it off your wishlist.">
+                <SettingRow title={S.autoRemove} help={S.autoRemoveHint}>
                   <Switch
-                    label="Clear the wishlist when you get something"
+                    label={S.autoRemove}
                     checked={prefs.autoRemoveFromWishlist}
                     disabled={pending === 'autoRemoveFromWishlist'}
-                    onChange={(v) => savePref('autoRemoveFromWishlist', v, v ? 'Owned items leave the wishlist' : 'Owned items stay on the wishlist')}
+                    onChange={(v) => savePref('autoRemoveFromWishlist', v, v ? S.autoRemoveOn : S.autoRemoveOff)}
                   />
                 </SettingRow>
-                <SettingRow title="Pinned on home" help="One collection shown big at the top of Your collections.">
+                <SettingRow title={S.spotlight} help={S.spotlightHint}>
                   <select
-                    aria-label="Pinned collection"
+                    aria-label={S.spotlightLabel}
                     value={prefs.spotlightCollectionId || ''}
                     disabled={pending === 'spotlightCollectionId'}
                     onChange={(e) => {
                       const id = e.target.value || null
                       const name = collections.find((c) => c.id === id)?.name
-                      savePref('spotlightCollectionId', id, name ? `${name} is pinned` : 'Nothing pinned')
+                      savePref('spotlightCollectionId', id, name ? S.spotlightSet.replace('{name}', name) : S.spotlightNone)
                     }}
                     className={cn(fieldClass, 'w-full cursor-pointer sm:w-64')}
                   >
-                    <option value="">Nothing pinned</option>
-                    {spotlightMissing && <option value={prefs.spotlightCollectionId!}>A deleted collection</option>}
+                    <option value="">{S.spotlightNone}</option>
+                    {spotlightMissing && <option value={prefs.spotlightCollectionId!}>{S.deletedCollection}</option>}
                     {collections.map((c) => (
                       <option key={c.id} value={c.id}>
                         {c.name}
@@ -438,72 +440,72 @@ export default function SettingsPage() {
                     ))}
                   </select>
                 </SettingRow>
-                <SettingRow title="Overall progress in the sidebar" help="Saved on this device only.">
-                  <Switch label="Overall progress in the sidebar" checked={showProgressInSidebar} onChange={setSidebarProgress} />
+                <SettingRow title={S.sidebarProgress} help={S.deviceOnly}>
+                  <Switch label={S.sidebarProgress} checked={showProgressInSidebar} onChange={setSidebarProgress} />
                 </SettingRow>
-                <SettingRow title="Intro tour" help="Walk through the main features again.">
+                <SettingRow title={S.tour} help={S.tourHint}>
                   <button type="button" className={btn.ghost} onClick={restartTour}>
-                    <Sparkles className="h-4 w-4" aria-hidden="true" /> Start the tour
+                    <Sparkles className="h-4 w-4" aria-hidden="true" /> {S.tourStart}
                   </button>
                 </SettingRow>
               </SettingsSection>
 
               <SettingsSection
                 id="notifications"
-                title="Notifications"
-                description="Ready-made lists such as Lustiges Taschenbuch add new volumes to your collection on their own. Choose how you hear about it."
+                title={S.secNotifications}
+                description={S.notifyHint}
               >
-                <SettingRow title="Bell in the top bar" help="A note for every collection that got new volumes.">
+                <SettingRow title={S.bell} help={S.bellHint}>
                   <Switch
-                    label="Bell in the top bar"
+                    label={S.bell}
                     checked={prefs.notifyNewVolumes}
                     disabled={pending === 'notifyNewVolumes'}
-                    onChange={(v) => savePref('notifyNewVolumes', v, v ? 'New volumes show up in the bell' : 'No more bell notes for new volumes')}
+                    onChange={(v) => savePref('notifyNewVolumes', v, v ? S.bellOn : S.bellOff)}
                   />
                 </SettingRow>
                 <SettingRow
-                  title="Email me too"
-                  help={verified ? `One short email per collection, sent to ${session?.user?.email}.` : 'Confirm your email address first, under Account.'}
+                  title={S.emailToo}
+                  help={verified ? S.emailTooHint.replace('{email}', session?.user?.email ?? '') : S.emailConfirmFirst}
                 >
                   <Switch
-                    label="Email me too"
+                    label={S.emailToo}
                     checked={prefs.emailNewVolumes && verified}
                     disabled={!verified || pending === 'emailNewVolumes'}
-                    onChange={(v) => savePref('emailNewVolumes', v, v ? 'You will get an email about new volumes' : 'No more emails about new volumes')}
+                    onChange={(v) => savePref('emailNewVolumes', v, v ? S.emailOn : S.emailOff)}
                   />
                 </SettingRow>
               </SettingsSection>
 
-              <SettingsSection id="account" title="Account">
+              <SettingsSection id="account" title={S.secAccount}>
                 <SettingRow
-                  title="Email"
+                  title={S.email}
                   help={
                     verified ? (
                       <span className="inline-flex items-center gap-1.5">
-                        <Check className="h-3.5 w-3.5 text-[var(--accent-text)]" aria-hidden="true" /> {email} is confirmed
+                        <Check className="h-3.5 w-3.5 text-[var(--accent-text)]" aria-hidden="true" /> {S.emailConfirmed.replace('{email}', email ?? '')}
                       </span>
                     ) : verifySent ? (
-                      `We sent a link to ${email}. Open it to confirm.`
+                      S.emailSent.replace('{email}', email ?? '')
                     ) : (
-                      `${email} is not confirmed yet.`
+                      S.emailUnconfirmed.replace('{email}', email ?? '')
                     )
                   }
                 >
                   {!verified && !verifySent && (
                     <button type="button" className={btn.ghost} onClick={sendVerification} disabled={verifySending}>
-                      <Mail className="h-4 w-4" aria-hidden="true" /> {verifySending ? 'Sending…' : 'Send link'}
+                      <Mail className="h-4 w-4" aria-hidden="true" /> {verifySending ? S.sending : S.sendLink}
                     </button>
                   )}
                 </SettingRow>
-                <SettingRow title="Public profile" help="Name, picture, badge and which collections others see.">
+                <SettingRow title={S.publicProfile} help={S.publicProfileHint}>
                   <Link href="/profile" className={btn.ghost}>
-                    <UserRound className="h-4 w-4" aria-hidden="true" /> Edit profile
+                    <UserRound className="h-4 w-4" aria-hidden="true" /> {S.editProfile}
                   </Link>
                 </SettingRow>
-                <SettingRow title="Password" help="You stay signed in on this device." stack>
+                <SettingRow title={S.password} help={S.passwordHint} stack>
                   <form onSubmit={changePassword} className="grid gap-3 sm:grid-cols-3" noValidate>
                     <label className="block">
-                      <span className="mb-1.5 block text-xs font-medium text-[var(--text-secondary)]">Current password</span>
+                      <span className="mb-1.5 block text-xs font-medium text-[var(--text-secondary)]">{S.pwCurrent}</span>
                       <input
                         type={showPw ? 'text' : 'password'}
                         autoComplete="current-password"
@@ -513,7 +515,7 @@ export default function SettingsPage() {
                       />
                     </label>
                     <label className="block">
-                      <span className="mb-1.5 block text-xs font-medium text-[var(--text-secondary)]">New password</span>
+                      <span className="mb-1.5 block text-xs font-medium text-[var(--text-secondary)]">{S.pwNew}</span>
                       <input
                         type={showPw ? 'text' : 'password'}
                         autoComplete="new-password"
@@ -524,7 +526,7 @@ export default function SettingsPage() {
                       />
                     </label>
                     <label className="block">
-                      <span className="mb-1.5 block text-xs font-medium text-[var(--text-secondary)]">New password again</span>
+                      <span className="mb-1.5 block text-xs font-medium text-[var(--text-secondary)]">{S.pwNewAgain}</span>
                       <input
                         type={showPw ? 'text' : 'password'}
                         autoComplete="new-password"
@@ -535,14 +537,14 @@ export default function SettingsPage() {
                     </label>
                     <div className="flex flex-wrap items-center justify-between gap-3 sm:col-span-3">
                       <p id="pw-hint" className={cn('text-sm', pwError || pwProblem ? 'text-[var(--danger-color)]' : 'text-[var(--text-muted)]')} role={pwError ? 'alert' : undefined}>
-                        {pwError || pwProblem || 'At least 10 characters. A short sentence works well.'}
+                        {pwError || pwProblem || S.pwRule}
                       </p>
                       <div className="flex items-center gap-2">
-                        <button type="button" className={btn.icon} onClick={() => setShowPw((v) => !v)} aria-label={showPw ? 'Hide passwords' : 'Show passwords'}>
+                        <button type="button" className={btn.icon} onClick={() => setShowPw((v) => !v)} aria-label={showPw ? S.pwHide : S.pwShow}>
                           {showPw ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                         </button>
                         <button type="submit" className={btn.primary} disabled={pwSaving || !pw.current || !pw.next || !pw.confirm}>
-                          {pwSaving ? 'Changing…' : 'Change password'}
+                          {pwSaving ? S.changing : S.pwChange}
                         </button>
                       </div>
                     </div>
@@ -550,8 +552,8 @@ export default function SettingsPage() {
                 </SettingRow>
               </SettingsSection>
 
-              <SettingsSection id="data" title="Your data" description="Everything you put in Colletro is yours to take.">
-                <SettingRow title="Download all collections" help="Every collection with every item. JSON keeps all fields; CSV opens in a spreadsheet.">
+              <SettingsSection id="data" title={S.secData} description={S.dataHint}>
+                <SettingRow title={S.download} help={S.downloadHint}>
                   <div className="flex gap-2">
                     <a href="/api/collections/export?format=json" className={btn.ghost} download>
                       <Download className="h-4 w-4" aria-hidden="true" /> JSON
@@ -561,20 +563,20 @@ export default function SettingsPage() {
                     </a>
                   </div>
                 </SettingRow>
-                <SettingRow title="Reset preferences" help="Theme, accent and collection options back to their defaults.">
+                <SettingRow title={S.resetPrefs} help={S.resetHint}>
                   <button type="button" className={btn.ghost} onClick={resetPreferences}>
-                    <RotateCcw className="h-4 w-4" aria-hidden="true" /> Reset
+                    <RotateCcw className="h-4 w-4" aria-hidden="true" /> {S.reset}
                   </button>
                 </SettingRow>
               </SettingsSection>
 
-              <SettingsSection id="danger" title="Delete account" tone="danger">
+              <SettingsSection id="danger" title={S.secDanger} tone="danger">
                 <SettingRow
-                  title="Delete your account"
-                  help="Removes your collections, items, wishlist, profile and community lists for good. Download your data first if you want to keep it."
+                  title={S.deleteTitle}
+                  help={S.deleteHint}
                 >
                   <button type="button" className={btn.danger} onClick={() => setDeleteOpen(true)}>
-                    <Trash2 className="h-4 w-4" aria-hidden="true" /> Delete account
+                    <Trash2 className="h-4 w-4" aria-hidden="true" /> {S.secDanger}
                   </button>
                 </SettingRow>
               </SettingsSection>
@@ -590,18 +592,18 @@ export default function SettingsPage() {
               <AlertTriangle className="h-6 w-6" aria-hidden="true" />
             </div>
             <h2 id="delete-title" className="text-2xl font-extrabold tracking-[-0.02em] text-[var(--text-primary)]">
-              Delete your account?
+              {S.deleteConfirmTitle}
             </h2>
             <p className="mt-2 text-sm text-[var(--text-secondary)]">
-              This cannot be undone. Type <span className="font-semibold text-[var(--text-primary)]">{email}</span> and your password to confirm.
+              {S.deleteBody1} <span className="font-semibold text-[var(--text-primary)]">{email}</span> {S.deleteBody2}
             </p>
             <div className="mt-5 space-y-3">
               <label className="block">
-                <span className="mb-1.5 block text-xs font-medium text-[var(--text-secondary)]">Email</span>
+                <span className="mb-1.5 block text-xs font-medium text-[var(--text-secondary)]">{S.email}</span>
                 <input type="email" autoComplete="off" autoFocus value={deleteEmail} onChange={(e) => setDeleteEmail(e.target.value)} className={fieldClass} />
               </label>
               <label className="block">
-                <span className="mb-1.5 block text-xs font-medium text-[var(--text-secondary)]">Password</span>
+                <span className="mb-1.5 block text-xs font-medium text-[var(--text-secondary)]">{S.password}</span>
                 <input type="password" autoComplete="current-password" value={deletePassword} onChange={(e) => setDeletePassword(e.target.value)} className={fieldClass} />
               </label>
               {deleteError && (
@@ -612,14 +614,14 @@ export default function SettingsPage() {
             </div>
             <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
               <button type="button" className={btn.ghost} onClick={closeDelete} disabled={deleting}>
-                Keep my account
+                {S.keepAccount}
               </button>
               <button
                 type="submit"
                 disabled={deleting || !deleteEmail || !deletePassword}
                 className="inline-flex h-10 items-center justify-center gap-2 rounded-full bg-[var(--danger-color)] px-5 text-sm font-semibold text-white transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-50"
               >
-                <Trash2 className="h-4 w-4" aria-hidden="true" /> {deleting ? 'Deleting…' : 'Delete for good'}
+                <Trash2 className="h-4 w-4" aria-hidden="true" /> {deleting ? S.deleting : S.deleteForGood}
               </button>
             </div>
           </form>

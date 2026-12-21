@@ -1,5 +1,6 @@
 'use client'
 
+import { useI18n } from '@/lib/i18n/client'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useSession } from 'next-auth/react'
 import { useRouter } from 'next/navigation'
@@ -38,6 +39,7 @@ interface Wishlist {
 type SortKey = 'recent' | 'collection'
 
 export default function WishlistPage() {
+  const W = useI18n().messages.wishlistPage
   const { status } = useSession()
   const router = useRouter()
   const [wishlist, setWishlist] = useState<Wishlist | null>(null)
@@ -103,7 +105,7 @@ export default function WishlistPage() {
       setWishlist((w) => (w ? { ...w, ...data, items: w.items } : w))
       return true
     } catch {
-      showAlert({ title: 'Not saved', message: 'Your change could not be saved. Please try again.', type: 'error' })
+      showAlert({ title: W.notSaved, message: W.notSavedBody, type: 'error' })
       return false
     }
   }
@@ -134,7 +136,7 @@ export default function WishlistPage() {
       setCopied(true)
       setTimeout(() => setCopied(false), 2000)
     } catch {
-      showAlert({ title: 'Copy failed', message: 'Select the link and copy it by hand.', type: 'error' })
+      showAlert({ title: W.copyFailed, message: W.copyFailedBody, type: 'error' })
     }
   }
 
@@ -157,7 +159,7 @@ export default function WishlistPage() {
       return true
     } catch {
       setWishlist((w) => (w ? { ...w, items: previous } : w))
-      showAlert({ title: 'Not removed', message: 'The items could not be removed. Please try again.', type: 'error' })
+      showAlert({ title: W.notRemoved, message: W.notRemovedBody, type: 'error' })
       return false
     }
   }
@@ -165,18 +167,18 @@ export default function WishlistPage() {
   const removeOne = async (entry: WishlistItem) => {
     if (entry.auto) {
       showAlert({
-        title: 'On the list automatically',
-        message: `“${entry.itemName}” is here because “${entry.collectionName}” puts its missing items on the wishlist. Turn that off in the collection’s menu, or tick the item off once you have it.`,
+        title: W.autoTitle,
+        message: W.autoOne.replace('{item}', entry.itemName).replace('{collection}', entry.collectionName ?? ''),
         type: 'info',
       })
       return
     }
     const ok = await showConfirm({
-      title: 'Remove from wishlist?',
-      message: `“${entry.itemName}” will be taken off your wishlist. It stays in its collection.`,
+      title: W.removeTitle,
+      message: W.removeBody.replace('{item}', entry.itemName),
       type: 'warning',
-      confirmText: 'Remove',
-      cancelText: 'Keep it',
+      confirmText: W.remove,
+      cancelText: W.keepIt,
     })
     if (ok) removeEntries([entry.id])
   }
@@ -186,15 +188,15 @@ export default function WishlistPage() {
     const autoIds = new Set(wishlist?.items.filter((i) => i.auto).map((i) => i.id))
     const ids = Array.from(selected).filter((id) => !autoIds.has(id))
     if (ids.length === 0) {
-      showAlert({ title: 'On the list automatically', message: 'These items come from collections that put their missing items on the wishlist. Turn that off in the collection’s menu.', type: 'info' })
+      showAlert({ title: W.autoTitle, message: W.autoMany, type: 'info' })
       return
     }
     const ok = await showConfirm({
-      title: `Remove ${ids.length} ${ids.length === 1 ? 'item' : 'items'}?`,
-      message: 'They will be taken off your wishlist. They stay in their collections.',
+      title: W.removeMany.replace('{n}', String(ids.length)),
+      message: W.removeManyBody,
       type: 'warning',
-      confirmText: 'Remove',
-      cancelText: 'Keep them',
+      confirmText: W.remove,
+      cancelText: W.keepThem,
     })
     if (!ok) return
     if (await removeEntries(ids)) {
@@ -217,7 +219,7 @@ export default function WishlistPage() {
       await removeEntries([entry.id])
       window.dispatchEvent(new CustomEvent('collectionsUpdated'))
     } catch {
-      showAlert({ title: 'Not saved', message: 'The item could not be marked as owned. Please try again.', type: 'error' })
+      showAlert({ title: W.notSaved, message: W.ownFailed, type: 'error' })
     } finally {
       markBusy([entry.id], false)
     }
@@ -296,14 +298,14 @@ export default function WishlistPage() {
     return (
       <AppShell>
         <EmptyState
-          title="Your wishlist did not load"
+          title={W.loadFailed}
           actions={
             <button type="button" className={btn.ghost} onClick={() => { setLoading(true); fetchWishlist() }}>
-              Try again
+              {W.retry}
             </button>
           }
         >
-          {loadFailed ? 'Check your connection and try again.' : 'Something went wrong on our side.'}
+          {loadFailed ? W.checkConnection : W.ourSide}
         </EmptyState>
       </AppShell>
     )
@@ -325,7 +327,7 @@ export default function WishlistPage() {
               }}
             >
               <label className="sr-only" htmlFor="wishlist-name">
-                Wishlist name
+                {W.name}
               </label>
               <input
                 id="wishlist-name"
@@ -341,7 +343,7 @@ export default function WishlistPage() {
                 autoFocus
                 className="min-w-0 flex-1 rounded-2xl bg-[var(--bg-secondary)] px-4 py-1 text-[inherit] font-[inherit] tracking-[inherit] text-[var(--text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--border-hover)]"
               />
-              <button type="submit" className={btn.icon} aria-label="Save name">
+              <button type="submit" className={btn.icon} aria-label={W.saveName}>
                 <Check className="h-4 w-4" />
               </button>
             </form>
@@ -351,7 +353,7 @@ export default function WishlistPage() {
               <button
                 type="button"
                 onClick={() => setEditingName(true)}
-                aria-label="Rename wishlist"
+                aria-label={W.rename}
                 className="inline-flex h-9 w-9 items-center justify-center rounded-full text-[var(--text-muted)] transition-colors hover:bg-[var(--bg-secondary)] hover:text-[var(--text-primary)]"
               >
                 <Pencil className="h-4 w-4" />
@@ -359,7 +361,7 @@ export default function WishlistPage() {
             </span>
           )
         }
-        description={wishlist.description || 'Everything you are still hunting for, across all your collections.'}
+        description={wishlist.description || W.lead}
         actions={
           count > 0 &&
           (selecting ? (
@@ -370,7 +372,7 @@ export default function WishlistPage() {
                 className={btn.ghost}
                 onClick={() => setSelected(selected.size === visibleItems.length ? new Set() : new Set(visibleItems.map((i) => i.id)))}
               >
-                {selected.size === visibleItems.length && visibleItems.length > 0 ? 'Select none' : 'Select all'}
+                {selected.size === visibleItems.length && visibleItems.length > 0 ? W.selectNone : W.selectAll}
               </button>
               <button type="button" className={btn.danger} disabled={selected.size === 0} onClick={removeSelected}>
                 <Trash2 className="h-4 w-4" />
@@ -379,7 +381,7 @@ export default function WishlistPage() {
               <button
                 type="button"
                 className={btn.icon}
-                aria-label="Stop selecting"
+                aria-label={W.stopSelecting}
                 onClick={() => {
                   setSelecting(false)
                   setSelected(new Set())
@@ -391,14 +393,14 @@ export default function WishlistPage() {
           ) : (
             <button type="button" className={btn.ghost} onClick={() => setSelecting(true)}>
               <CheckSquare className="h-4 w-4" />
-              Select
+              {W.select}
             </button>
           ))
         }
       />
 
       {/* Sharing */}
-      <section aria-label="Sharing" className="mb-8 flex flex-col gap-4 rounded-3xl bg-[var(--bg-secondary)] p-5 sm:flex-row sm:items-center sm:p-6">
+      <section aria-label={W.sharing} className="mb-8 flex flex-col gap-4 rounded-3xl bg-[var(--bg-secondary)] p-5 sm:flex-row sm:items-center sm:p-6">
         <div className="flex min-w-0 flex-1 items-start gap-4">
           <span
             className={cn(
@@ -410,19 +412,19 @@ export default function WishlistPage() {
           </span>
           <div className="min-w-0">
             <h2 className="font-display text-lg font-bold text-[var(--text-primary)]">
-              {wishlist.isPublic ? 'Anyone with the link can see this list' : 'Only you can see this list'}
+              {wishlist.isPublic ? W.sharedOn : W.sharedOff}
             </h2>
             <p className="text-sm text-[var(--text-secondary)]">
               {wishlist.isPublic
-                ? 'Send it to friends and family before birthdays, or keep it open on your phone at a fair.'
-                : 'Turn on sharing to get a link you can send to others.'}
+                ? W.sharedOnHint
+                : W.sharedOffHint}
             </p>
             {wishlist.isPublic && shareUrl && (
               <div className="mt-3 flex max-w-xl items-center gap-2">
                 <input
                   readOnly
                   value={shareUrl}
-                  aria-label="Share link"
+                  aria-label={W.shareLink}
                   onFocus={(e) => e.currentTarget.select()}
                   className="h-10 min-w-0 flex-1 rounded-full bg-[var(--bg-tertiary)] px-4 text-sm text-[var(--text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--border-hover)]"
                 />
@@ -435,35 +437,35 @@ export default function WishlistPage() {
           </div>
         </div>
         <button type="button" role="switch" aria-checked={wishlist.isPublic} onClick={toggleVisibility} disabled={savingVisibility} className={btn.ghost}>
-          {wishlist.isPublic ? 'Stop sharing' : 'Share this list'}
+          {wishlist.isPublic ? W.stopSharing : W.shareList}
         </button>
       </section>
 
       {count === 0 ? (
         <EmptyState
           icon={<Heart className="h-6 w-6" />}
-          title="Nothing on your wishlist yet"
+          title={W.emptyTitle}
           actions={
             <Link href="/" className={btn.primary}>
-              Go to your collections
+              {W.goCollections}
             </Link>
           }
         >
-          Open a collection, pick a missing item and choose Add to wishlist. It shows up here, grouped by collection.
+          {W.emptyBody}
         </EmptyState>
       ) : (
         <>
           <div className="mb-6 flex flex-wrap items-center gap-3">
-            <SearchField value={query} onChange={setQuery} placeholder="Name, number or note" label="Search your wishlist" className="w-full sm:w-[300px]" />
+            <SearchField value={query} onChange={setQuery} placeholder={W.searchPlaceholder} label={W.searchLabel} className="w-full sm:w-[300px]" />
             {collectionsInList.length > 1 && (
               <label className="flex h-10 items-center gap-2 rounded-full bg-[var(--bg-secondary)] pl-4 pr-2 text-sm text-[var(--text-secondary)]">
-                <span className="sr-only">Collection</span>
+                <span className="sr-only">{W.collection}</span>
                 <select
                   value={collectionFilter}
                   onChange={(e) => setCollectionFilter(e.target.value)}
                   className="h-full max-w-[220px] bg-transparent pr-2 text-[var(--text-primary)] focus:outline-none"
                 >
-                  <option value="all">All collections</option>
+                  <option value="all">{W.allCollections}</option>
                   {collectionsInList.map((c) => (
                     <option key={c.id} value={c.id}>
                       {c.name} ({c.count})
@@ -472,11 +474,11 @@ export default function WishlistPage() {
                 </select>
               </label>
             )}
-            <div role="group" aria-label="Order" className="ml-auto inline-flex gap-1 rounded-full bg-[var(--bg-secondary)] p-1">
+            <div role="group" aria-label={W.order} className="ml-auto inline-flex gap-1 rounded-full bg-[var(--bg-secondary)] p-1">
               {(
                 [
-                  ['collection', 'By collection'],
-                  ['recent', 'Recently added'],
+                  ['collection', W.byCollection],
+                  ['recent', W.recent],
                 ] as const
               ).map(([key, label]) => (
                 <button
@@ -497,19 +499,19 @@ export default function WishlistPage() {
 
           {visibleItems.length === 0 ? (
             <EmptyState
-              title="Nothing matches"
+              title={W.noMatch}
               actions={
                 <button type="button" className={btn.ghost} onClick={() => { setQuery(''); setCollectionFilter('all') }}>
-                  Clear filters
+                  {W.clearFilters}
                 </button>
               }
             >
-              Try another word or show all collections.
+              {W.tryAnother}
             </EmptyState>
           ) : (
             <div className="space-y-10">
               {groups.map((g) => (
-                <section key={g.key} aria-label={g.name || 'Wishlist'}>
+                <section key={g.key} aria-label={g.name || W.wishlist}>
                   {g.name && (
                     <h2 className="mb-4 flex items-baseline gap-3">
                       {'collectionId' in g && g.collectionId ? (
@@ -519,7 +521,7 @@ export default function WishlistPage() {
                       ) : (
                         <span className="font-display text-2xl font-bold tracking-[-0.02em] text-[var(--text-primary)]">{g.name}</span>
                       )}
-                      <span className="text-sm text-[var(--text-muted)]">{g.items.length} wanted</span>
+                      <span className="text-sm text-[var(--text-muted)]">{W.wanted.replace('{n}', String(g.items.length))}</span>
                     </h2>
                   )}
                   <div className="grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 2xl:grid-cols-7">
@@ -576,7 +578,8 @@ function WishTile({
   onFound: () => void
   onRemove: () => void
 }) {
-  const label = `${entry.itemNumber != null ? `No. ${entry.itemNumber}, ` : ''}${entry.itemName}`
+  const W = useI18n().messages.wishlistPage
+  const label = `${entry.itemNumber != null ? W.numberPrefix.replace('{n}', String(entry.itemNumber)) : ''}${entry.itemName}`
   return (
     <div className={cn('group relative', busy && 'pointer-events-none opacity-60')}>
       <div
@@ -599,8 +602,8 @@ function WishTile({
         )}
 
         {entry.auto && !selecting && (
-          <span className="absolute left-2 top-2 rounded-full bg-black/60 px-2 py-0.5 text-[11px] font-semibold text-white" title="Missing in its collection, added automatically">
-            Auto
+          <span className="absolute left-2 top-2 rounded-full bg-black/60 px-2 py-0.5 text-[11px] font-semibold text-white" title={W.autoHint}>
+            {W.auto}
           </span>
         )}
         {selecting ? (
@@ -608,7 +611,7 @@ function WishTile({
             type="button"
             onClick={onToggle}
             aria-pressed={selected}
-            aria-label={`Select ${label}`}
+            aria-label={W.selectLabel.replace('{label}', label)}
             className="absolute inset-0 flex items-start justify-end p-2"
           >
             <span
@@ -626,15 +629,15 @@ function WishTile({
               type="button"
               onClick={onFound}
               className="flex h-9 flex-1 items-center justify-center gap-1.5 rounded-full bg-[var(--accent-color)] text-xs font-bold text-[var(--accent-ink)] shadow-md"
-              title={entry.itemId ? 'Mark as owned and take it off the wishlist' : 'Take it off the wishlist'}
+              title={entry.itemId ? W.gotItHint : W.takeOff}
             >
               <Check className="h-4 w-4" strokeWidth={3} />
-              Got it
+              {W.gotIt}
             </button>
             <button
               type="button"
               onClick={onRemove}
-              aria-label={`Remove ${label} from wishlist`}
+              aria-label={W.removeLabel.replace('{label}', label)}
               className="flex h-9 w-9 items-center justify-center rounded-full bg-[var(--bg-primary)] text-[var(--text-primary)] shadow-md hover:text-[var(--danger-color)]"
             >
               <Trash2 className="h-4 w-4" />

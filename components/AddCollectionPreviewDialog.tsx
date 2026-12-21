@@ -1,5 +1,6 @@
 'use client'
 
+import { useI18n } from '@/lib/i18n/client'
 import { useState, useEffect } from 'react'
 import { Button } from '@/components/ui/button'
 import {
@@ -26,6 +27,7 @@ export default function AddCollectionPreviewDialog({
   collectionType,
   onConfirm,
 }: AddCollectionPreviewDialogProps) {
+  const Tm = useI18n().messages.misc
   const [loading, setLoading] = useState(true)
   const [collection, setCollection] = useState<{
     name: string
@@ -57,11 +59,11 @@ export default function AddCollectionPreviewDialog({
         setCollection(data)
       } else {
         const errorData = await res.json()
-        setError(errorData.error || 'Failed to load collection details')
+        setError(errorData.error || Tm.detailsFailed)
       }
     } catch (error) {
       console.error('Error fetching collection details:', error)
-      setError('Failed to load collection details')
+      setError(Tm.detailsFailed)
     } finally {
       setLoading(false)
     }
@@ -73,9 +75,9 @@ export default function AddCollectionPreviewDialog({
     <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
       <Card className="w-full max-w-md bg-[var(--bg-secondary)] border-[var(--border-color)]">
         <CardHeader>
-          <CardTitle className="text-[var(--text-primary)]">Add Collection to Account</CardTitle>
+          <CardTitle className="text-[var(--text-primary)]">{Tm.addPreviewTitle}</CardTitle>
           <CardDescription className="text-[var(--text-secondary)]">
-            Preview what will be added
+            {Tm.addPreviewLead}
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
@@ -102,10 +104,10 @@ export default function AddCollectionPreviewDialog({
                 <Package className="h-5 w-5 text-[var(--accent-text)]" />
                 <div>
                   <p className="text-sm font-medium text-[var(--text-primary)]">
-                    {collection._count?.items || collection.items.length} item{(collection._count?.items || collection.items.length) !== 1 ? 's' : ''}
+                    {Tm.nItems.replace('{n}', String(collection._count?.items || collection.items.length))}
                   </p>
                   <p className="text-xs text-[var(--text-secondary)]">
-                    Will be added to your collections
+                    {Tm.willBeAdded}
                   </p>
                 </div>
               </div>
@@ -124,7 +126,7 @@ export default function AddCollectionPreviewDialog({
             onClick={() => onOpenChange(false)}
             className="border-[var(--border-hover)] text-[var(--text-primary)] hover:bg-[var(--bg-tertiary)]"
           >
-            Cancel
+            {Tm.cancel}
           </Button>
           <Button
             onClick={() => {
@@ -134,7 +136,7 @@ export default function AddCollectionPreviewDialog({
             disabled={loading || !!error || !collection}
             className="accent-button text-white"
           >
-            Add to My Collections
+            {Tm.addToMine}
           </Button>
         </div>
       </Card>

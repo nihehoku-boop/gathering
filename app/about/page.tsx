@@ -1,6 +1,6 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
-import { Coffee, ExternalLink } from 'lucide-react'
+import { CupSoda, ExternalLink } from 'lucide-react'
 import AppShell from '@/components/AppShell'
 import { PageHeader } from '@/components/ui/page-header'
 import FeedbackButton from '@/components/info/FeedbackButton'
@@ -66,7 +66,7 @@ export default async function AboutPage() {
           <p className="mt-2 max-w-xl leading-relaxed text-[var(--text-secondary)]">{A.supportBody}</p>
           <div className="mt-5 flex flex-wrap gap-2">
             <a href="https://buymeacoffee.com/henske" target="_blank" rel="noopener noreferrer" className={btn.primary}>
-              <Coffee className="h-4 w-4" />
+              <CupSoda className="h-4 w-4" />
               {A.tip}
             </a>
             <FeedbackButton label={A.feedback} />

@@ -1,5 +1,6 @@
 'use client'
 
+import { useI18n } from '@/lib/i18n/client'
 import { signIn } from 'next-auth/react'
 import { useState, Suspense } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
@@ -12,6 +13,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Mail, Lock, AlertCircle, CheckCircle2, Loader2 } from 'lucide-react'
 
 function SignInContent() {
+  const A = useI18n().messages.authIn
   const router = useRouter()
   const searchParams = useSearchParams()
   const [email, setEmail] = useState('')
@@ -48,7 +50,7 @@ function SignInContent() {
       } else if (result?.error === 'TooManyAttempts') {
         setError('Too many sign-in attempts. Please wait 15 minutes and try again.')
       } else {
-        setError('Invalid email or password')
+        setError(A.invalid)
       }
     } catch (error) {
       console.error('Sign in error:', error)
@@ -60,7 +62,7 @@ function SignInContent() {
 
   const handleResendVerification = async () => {
     if (!email) {
-      setError('Please enter your email address first')
+      setError(A.emailFirst)
       return
     }
 
@@ -82,7 +84,7 @@ function SignInContent() {
         setShowVerificationMessage(true)
         setTimeout(() => setResendSuccess(false), 5000)
       } else {
-        setError(data.error || 'Failed to send verification email')
+        setError(data.error || A.sendFailed)
       }
     } catch (error) {
       setError('An error occurred. Please try again.')
@@ -93,24 +95,24 @@ function SignInContent() {
 
   return (
     <div className="relative z-10 min-h-screen flex flex-col items-center justify-center gap-7 px-4 py-10">
-      <Link href="/" className="flex items-center gap-2.5 text-[var(--text-primary)]" aria-label="Colletro home">
+      <Link href="/" className="flex items-center gap-2.5 text-[var(--text-primary)]" aria-label={A.home}>
           <LogoIcon width={36} height={36} />
           <span className="text-xl font-extrabold tracking-[-0.02em]">Colletro</span>
         </Link>
         <Card className="w-full max-w-md bg-[var(--bg-secondary)] border-[var(--border-color)]">
         <CardHeader className="space-y-2">
           <CardTitle className="text-[30px] font-extrabold text-center text-[var(--text-primary)] tracking-[-0.03em]">
-            Welcome to Colletro
+            {A.welcome}
           </CardTitle>
           <CardDescription className="text-center text-[var(--text-secondary)]">
-            Sign in to manage your collections
+            {A.lead}
           </CardDescription>
         </CardHeader>
         <CardContent>
           {(fromSignup || verifyEmail) && (
             <div className="mb-4 p-3 bg-blue-500/10 border border-blue-500/50 rounded-lg text-[var(--info-color)] text-sm">
-              <p className="font-medium mb-1">Please verify your email</p>
-              <p>We've sent a verification link to your email. Please check your inbox and click the link to activate your account.</p>
+              <p className="font-medium mb-1">{A.verifyTitle}</p>
+              <p>{A.verifyBody}</p>
             </div>
           )}
           {showVerificationMessage && (
@@ -118,9 +120,9 @@ function SignInContent() {
               <div className="flex items-start gap-3">
                 <AlertCircle className="h-5 w-5 text-amber-500 flex-shrink-0 mt-0.5" />
                 <div className="flex-1">
-                  <p className="font-medium text-amber-500 mb-2">Email not verified</p>
+                  <p className="font-medium text-amber-500 mb-2">{A.notVerified}</p>
                   <p className="text-sm text-[var(--text-secondary)] mb-3">
-                    Your email address hasn't been verified yet. Please check your inbox for the verification link.
+                    {A.notVerifiedBody}
                   </p>
                   <Button
                     onClick={handleResendVerification}
@@ -132,17 +134,17 @@ function SignInContent() {
                     {resending ? (
                       <>
                         <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                        Sending...
+                        {A.sending}
                       </>
                     ) : resendSuccess ? (
                       <>
                         <CheckCircle2 className="mr-2 h-4 w-4" />
-                        Email sent!
+                        {A.sent}
                       </>
                     ) : (
                       <>
                         <Mail className="mr-2 h-4 w-4" />
-                        Resend verification email
+                        {A.resend}
                       </>
                     )}
                   </Button>
@@ -158,7 +160,7 @@ function SignInContent() {
           )}
           <form onSubmit={handleSubmit} className="space-y-5">
             <div className="space-y-2">
-              <Label htmlFor="email" className="text-[var(--text-primary)]">Email</Label>
+              <Label htmlFor="email" className="text-[var(--text-primary)]">{A.email}</Label>
               <div className="relative">
                 <Mail className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-[var(--text-secondary)]" />
                 <Input
@@ -173,13 +175,13 @@ function SignInContent() {
               </div>
             </div>
             <div className="space-y-2">
-              <Label htmlFor="password" className="text-[var(--text-primary)]">Password</Label>
+              <Label htmlFor="password" className="text-[var(--text-primary)]">{A.password}</Label>
               <div className="relative">
                 <Lock className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-[var(--text-secondary)]" />
                 <Input
                   id="password"
                   type="password"
-                  placeholder="Enter your password"
+                  placeholder={A.passwordPlaceholder}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   required
@@ -192,17 +194,17 @@ function SignInContent() {
               className="w-full accent-button text-white smooth-transition font-medium" 
               disabled={loading}
             >
-              {loading ? 'Signing in...' : 'Sign In'}
+              {loading ? A.signingIn : A.signIn}
             </Button>
           </form>
           <div className="mt-6 space-y-3 text-center">
             <p className="text-sm text-[var(--text-secondary)]">
-              Don't have an account?{' '}
+              {A.noAccount}{' '}
               <Link 
                 href="/auth/signup" 
                 className="text-[var(--accent-text)] hover:underline font-medium"
               >
-                Sign up
+                {A.signUp}
               </Link>
             </p>
             <p className="text-sm text-[var(--text-secondary)]">
@@ -210,7 +212,7 @@ function SignInContent() {
                 href="/auth/forgot-password" 
                 className="text-[var(--accent-text)] hover:underline font-medium"
               >
-                Forgot your password?
+                {A.forgot}
               </Link>
             </p>
           </div>
@@ -221,20 +223,21 @@ function SignInContent() {
 }
 
 export default function SignInPage() {
+  const A = useI18n().messages.authIn
   return (
     <Suspense fallback={
       <div className="relative z-10 min-h-screen flex flex-col items-center justify-center gap-7 px-4 py-10">
-        <Link href="/" className="flex items-center gap-2.5 text-[var(--text-primary)]" aria-label="Colletro home">
+        <Link href="/" className="flex items-center gap-2.5 text-[var(--text-primary)]" aria-label={A.home}>
           <LogoIcon width={36} height={36} />
           <span className="text-xl font-extrabold tracking-[-0.02em]">Colletro</span>
         </Link>
         <Card className="w-full max-w-md bg-[var(--bg-secondary)] border-[var(--border-color)]">
           <CardHeader className="space-y-2">
             <CardTitle className="text-[30px] font-extrabold text-center text-[var(--text-primary)] tracking-[-0.03em]">
-              Welcome to Colletro
+              {A.welcome}
             </CardTitle>
             <CardDescription className="text-center text-[var(--text-secondary)]">
-              Loading...
+              {A.loading}
             </CardDescription>
           </CardHeader>
         </Card>

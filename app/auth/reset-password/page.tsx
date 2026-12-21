@@ -1,5 +1,6 @@
 'use client'
 
+import { useI18n } from '@/lib/i18n/client'
 import { useState, useEffect, Suspense } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { Button } from '@/components/ui/button'
@@ -11,6 +12,7 @@ import Link from 'next/link'
 import LogoIcon from '@/components/LogoIcon'
 
 function ResetPasswordForm() {
+  const A = useI18n().messages.authReset
   const router = useRouter()
   const searchParams = useSearchParams()
   const [password, setPassword] = useState('')
@@ -39,7 +41,7 @@ function ResetPasswordForm() {
     setLoading(true)
 
     if (password !== confirmPassword) {
-      setError('Passwords do not match')
+      setError(A.mismatch)
       setLoading(false)
       return
     }
@@ -65,7 +67,7 @@ function ResetPasswordForm() {
           router.push('/auth/signin')
         }, 2000)
       } else {
-        setError(data.error || 'Failed to reset password')
+        setError(data.error || A.failed)
       }
     } catch (error) {
       console.error('Reset password error:', error)
@@ -78,7 +80,7 @@ function ResetPasswordForm() {
   if (success) {
     return (
       <div className="relative z-10 min-h-screen flex flex-col items-center justify-center gap-7 px-4 py-10">
-        <Link href="/" className="flex items-center gap-2.5 text-[var(--text-primary)]" aria-label="Colletro home">
+        <Link href="/" className="flex items-center gap-2.5 text-[var(--text-primary)]" aria-label={A.home}>
           <LogoIcon width={36} height={36} />
           <span className="text-xl font-extrabold tracking-[-0.02em]">Colletro</span>
         </Link>
@@ -86,14 +88,14 @@ function ResetPasswordForm() {
           <CardContent className="py-16 text-center">
             <CheckCircle className="mx-auto h-16 w-16 text-[var(--accent-text)] mb-6" />
             <h3 className="text-xl font-semibold text-[var(--text-primary)] mb-3">
-              Password Reset Successful
+              {A.done}
             </h3>
             <p className="text-[var(--text-secondary)] mb-6">
-              Your password has been reset successfully. Redirecting to sign in...
+              {A.doneBody}
             </p>
             <Link href="/auth/signin">
               <Button className="bg-[var(--accent-color)] hover:bg-[var(--accent-color-hover)] text-[var(--accent-ink)] smooth-transition">
-                Go to Sign In
+                {A.goSignIn}
               </Button>
             </Link>
           </CardContent>
@@ -104,7 +106,7 @@ function ResetPasswordForm() {
 
   return (
     <div className="relative z-10 min-h-screen flex flex-col items-center justify-center gap-7 px-4 py-10">
-      <Link href="/" className="flex items-center gap-2.5 text-[var(--text-primary)]" aria-label="Colletro home">
+      <Link href="/" className="flex items-center gap-2.5 text-[var(--text-primary)]" aria-label={A.home}>
           <LogoIcon width={36} height={36} />
           <span className="text-xl font-extrabold tracking-[-0.02em]">Colletro</span>
         </Link>
@@ -114,7 +116,7 @@ function ResetPasswordForm() {
             Reset Password
           </CardTitle>
           <CardDescription className="text-center text-[var(--text-secondary)]">
-            Enter your new password
+            {A.lead}
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -126,13 +128,13 @@ function ResetPasswordForm() {
           )}
           <form onSubmit={handleSubmit} className="space-y-5">
             <div className="space-y-2">
-              <Label htmlFor="password" className="text-[var(--text-primary)]">New Password</Label>
+              <Label htmlFor="password" className="text-[var(--text-primary)]">{A.newPw}</Label>
               <div className="relative">
                 <Lock className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-[var(--text-secondary)]" />
                 <Input
                   id="password"
                   type="password"
-                  placeholder="Enter new password"
+                  placeholder={A.newPwPlaceholder}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   required
@@ -142,13 +144,13 @@ function ResetPasswordForm() {
               </div>
             </div>
             <div className="space-y-2">
-              <Label htmlFor="confirmPassword" className="text-[var(--text-primary)]">Confirm Password</Label>
+              <Label htmlFor="confirmPassword" className="text-[var(--text-primary)]">{A.confirm}</Label>
               <div className="relative">
                 <Lock className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-[var(--text-secondary)]" />
                 <Input
                   id="confirmPassword"
                   type="password"
-                  placeholder="Confirm new password"
+                  placeholder={A.confirmPlaceholder}
                   value={confirmPassword}
                   onChange={(e) => setConfirmPassword(e.target.value)}
                   required
@@ -162,17 +164,17 @@ function ResetPasswordForm() {
               className="w-full accent-button text-white smooth-transition font-medium" 
               disabled={loading || !token || !email}
             >
-              {loading ? 'Resetting...' : 'Reset Password'}
+              {loading ? A.resetting : A.title}
             </Button>
           </form>
           <div className="mt-6 text-center">
             <p className="text-sm text-[var(--text-secondary)]">
-              Remember your password?{' '}
+              {A.remember}{' '}
               <Link 
                 href="/auth/signin" 
                 className="text-[var(--accent-text)] hover:underline font-medium"
               >
-                Sign in
+                {A.signIn}
               </Link>
             </p>
           </div>
@@ -183,16 +185,17 @@ function ResetPasswordForm() {
 }
 
 export default function ResetPasswordPage() {
+  const A = useI18n().messages.authReset
   return (
     <Suspense fallback={
       <div className="relative z-10 min-h-screen flex flex-col items-center justify-center gap-7 px-4 py-10">
-        <Link href="/" className="flex items-center gap-2.5 text-[var(--text-primary)]" aria-label="Colletro home">
+        <Link href="/" className="flex items-center gap-2.5 text-[var(--text-primary)]" aria-label={A.home}>
           <LogoIcon width={36} height={36} />
           <span className="text-xl font-extrabold tracking-[-0.02em]">Colletro</span>
         </Link>
         <Card className="w-full max-w-md bg-[var(--bg-secondary)] border-[var(--border-color)]">
           <CardContent className="py-16 text-center">
-            <p className="text-[var(--text-secondary)]">Loading...</p>
+            <p className="text-[var(--text-secondary)]">{A.loading}</p>
           </CardContent>
         </Card>
       </div>

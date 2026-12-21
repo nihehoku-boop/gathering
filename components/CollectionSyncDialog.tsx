@@ -1,5 +1,6 @@
 'use client'
 
+import { useI18n } from '@/lib/i18n/client'
 import { Button } from '@/components/ui/button'
 import {
   Card,
@@ -26,6 +27,7 @@ export default function CollectionSyncDialog({
   onConfirm,
   loading,
 }: CollectionSyncDialogProps) {
+  const Tx = useI18n().messages.dlg2
   if (!open) return null
 
   return (
@@ -34,12 +36,12 @@ export default function CollectionSyncDialog({
         <CardHeader>
           <CardTitle className="text-[var(--text-primary)] flex items-center gap-2">
             <RefreshCw className="h-5 w-5 text-[var(--info-color)]" />
-            Update Collection
+            {Tx.updateTitle}
           </CardTitle>
           <CardDescription className="text-[var(--text-secondary)]">
             {isCustomized
-              ? 'This collection has been customized. Choose how to update it.'
-              : 'An update is available for this collection.'}
+              ? Tx.customized
+              : Tx.available}
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
@@ -49,11 +51,11 @@ export default function CollectionSyncDialog({
                 <AlertTriangle className="h-5 w-5 text-[var(--warning-color)] flex-shrink-0 mt-0.5" />
                 <div className="space-y-2">
                   <p className="text-sm font-medium text-[var(--warning-color)]">
-                    Customizations Detected
+                    {Tx.customTitle}
                   </p>
                   <p className="text-sm text-[var(--text-secondary)]">
                     You've made changes to this collection (name, description, items, etc.). 
-                    Updating will overwrite your customizations unless you choose to preserve them.
+                    {Tx.customBody}
                   </p>
                 </div>
               </div>
@@ -62,13 +64,13 @@ export default function CollectionSyncDialog({
           <div className="space-y-2">
             <p className="text-sm text-[var(--text-primary)]">
               {isCustomized
-                ? 'How would you like to update?'
-                : 'Update this collection with the latest changes from the recommended collection?'}
+                ? Tx.how
+                : Tx.confirm}
             </p>
             {isCustomized && (
               <div className="space-y-2 text-sm text-[var(--text-secondary)]">
-                <p>• <strong className="text-[var(--text-primary)]">Full Update:</strong> Replace everything with the latest version</p>
-                <p>• <strong className="text-[var(--text-primary)]">Preserve Customizations:</strong> Keep your changes and only add new items</p>
+                <p>• <strong className="text-[var(--text-primary)]">{Tx.fullLabel}</strong> {Tx.fullHint}</p>
+                <p>• <strong className="text-[var(--text-primary)]">{Tx.keepLabel}</strong> {Tx.keepHint}</p>
               </div>
             )}
           </div>
@@ -81,7 +83,7 @@ export default function CollectionSyncDialog({
             disabled={loading}
             className="border-[var(--border-hover)] text-[var(--text-primary)] hover:bg-[var(--bg-tertiary)] smooth-transition"
           >
-            Cancel
+            {Tx.cancel}
           </Button>
           {isCustomized ? (
             <>
@@ -91,7 +93,7 @@ export default function CollectionSyncDialog({
                 disabled={loading}
                 className="bg-[var(--danger-color)] hover:bg-[var(--danger-color)] text-white smooth-transition"
               >
-                {loading ? 'Updating...' : 'Full Update'}
+                {loading ? Tx.updating : Tx.full}
               </Button>
               <Button
                 type="button"
@@ -99,7 +101,7 @@ export default function CollectionSyncDialog({
                 disabled={loading}
                 className="accent-button text-white smooth-transition"
               >
-                {loading ? 'Updating...' : 'Preserve Customizations'}
+                {loading ? Tx.updating : Tx.keep}
               </Button>
             </>
           ) : (
@@ -109,7 +111,7 @@ export default function CollectionSyncDialog({
               disabled={loading}
               className="accent-button text-white smooth-transition"
             >
-              {loading ? 'Updating...' : 'Update Collection'}
+              {loading ? Tx.updating : Tx.updateTitle}
             </Button>
           )}
         </CardFooter>

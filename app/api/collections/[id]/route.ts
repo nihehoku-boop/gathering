@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from 'next/server'
 import { getServerSession } from 'next-auth'
 import { authOptions } from "@/lib/auth-config"
 import { prisma } from '@/lib/prisma'
+import { withSeriesDescriptions } from '@/lib/series-descriptions'
+import { getLocale } from '@/lib/i18n/server'
 import { withRateLimit } from '@/lib/rate-limit-middleware'
 import { rateLimitConfigs } from '@/lib/rate-limit'
 import { logger } from '@/lib/logger'
@@ -26,8 +28,9 @@ async function getCollectionHandler(
     const collectionCacheKey = cacheKeys.collection(collectionId)
     const cached = serverCache.get<any>(collectionCacheKey)
     if (cached && cached.userId === session.user.id) {
+      const [shown] = await withSeriesDescriptions([cached.collection], await getLocale())
       const response = NextResponse.json({
-        ...cached.collection,
+        ...shown,
         ownedCount: cached.ownedCount,
       })
       response.headers.set('Cache-Control', 'private, s-maxage=30, stale-while-revalidate=60')
@@ -91,8 +94,9 @@ async function getCollectionHandler(
     }, 30 * 1000)
 
     // Include share settings and owned count in the response to avoid a second API call
+    const [shown] = await withSeriesDescriptions([collection], await getLocale())
     const response = NextResponse.json({
-      ...collection,
+      ...shown,
       ownedCount, // Total owned items count
       // Share settings are already included in the select above (shareToken, isPublic)
     })

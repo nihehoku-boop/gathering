@@ -1,5 +1,6 @@
 'use client'
 
+import { useI18n } from '@/lib/i18n/client'
 import type { ReactNode } from 'react'
 import { Search, X } from 'lucide-react'
 import { cn } from '@/lib/utils'
@@ -20,6 +21,7 @@ export function SearchField({
   label: string
   className?: string
 }) {
+  const T2 = useI18n().messages.misc2
   return (
     <label
       className={cn(
@@ -37,7 +39,7 @@ export function SearchField({
         className="min-w-0 flex-1 bg-transparent text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none [&::-webkit-search-cancel-button]:hidden"
       />
       {value && (
-        <button type="button" onClick={() => onChange('')} aria-label="Clear search" className="text-[var(--text-muted)] hover:text-[var(--text-primary)]">
+        <button type="button" onClick={() => onChange('')} aria-label={T2.clearSearch} className="text-[var(--text-muted)] hover:text-[var(--text-primary)]">
           <X className="h-4 w-4" />
         </button>
       )}

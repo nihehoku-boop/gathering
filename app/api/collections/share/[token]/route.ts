@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
+import { withSeriesDescriptions } from '@/lib/series-descriptions'
+import { getLocale } from '@/lib/i18n/server'
 
 // GET - Get shared collection by token
 export async function GET(
@@ -37,7 +39,8 @@ export async function GET(
       )
     }
 
-    return NextResponse.json(collection)
+    const [shown] = await withSeriesDescriptions([collection], await getLocale())
+    return NextResponse.json(shown)
   } catch (error) {
     console.error('Error fetching shared collection:', error)
     return NextResponse.json(

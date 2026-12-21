@@ -119,6 +119,7 @@ export async function GET(
       profileTheme: theme,
       memberSince: user.createdAt,
       achievementsCount: currentAchievements(parseAchievements(user.achievements || '[]')).length,
+      achievements: currentAchievements(parseAchievements(user.achievements || '[]')),
       topCollections,
       totalCollections: withStats.length,
       completedCollections: withStats.filter((c: { totalItems: number; progress: number }) => c.totalItems > 0 && c.progress === 100).length,

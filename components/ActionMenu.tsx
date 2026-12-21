@@ -87,7 +87,7 @@ export default function ActionMenu({
           id={menuId}
           role="menu"
           onKeyDown={onMenuKey}
-          className={`absolute top-full z-30 mt-2 overflow-hidden rounded-xl border border-[var(--cv-line,var(--border-color))] bg-[var(--cv-panel,var(--bg-secondary))] py-1 shadow-xl ${
+          className={`absolute top-full z-30 mt-2 max-w-[calc(100vw-2rem)] overflow-hidden rounded-xl border border-[var(--cv-line,var(--border-color))] bg-[var(--cv-panel,var(--bg-secondary))] py-1 shadow-xl ${
             align === 'right' ? 'right-0' : 'left-0'
           } ${menuClassName}`}
         >

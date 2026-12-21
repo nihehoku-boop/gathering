@@ -1,6 +1,6 @@
 import Link from 'next/link'
 import Image from 'next/image'
-import { Coffee, Heart } from 'lucide-react'
+import { CupSoda, Heart } from 'lucide-react'
 import LogoIcon from '../LogoIcon'
 import InducksCredit from '../series/InducksCredit'
 import { skipOptimization } from '@/lib/image-hosts'
@@ -88,7 +88,7 @@ export default function SiteFooter({ covers, L, seriesNav, releasesNav, peopleNa
               rel="noopener noreferrer"
               className="mt-5 inline-flex items-center gap-2 rounded-full bg-[var(--accent-color)] px-4 py-2 text-sm font-semibold text-[var(--accent-ink)] smooth-transition hover:bg-[var(--accent-color-hover)]"
             >
-              <Coffee className="h-4 w-4" />
+              <CupSoda className="h-4 w-4" />
               {F.tip}
             </a>
           </div>

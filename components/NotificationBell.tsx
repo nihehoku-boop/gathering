@@ -1,5 +1,6 @@
 'use client'
 
+import { useI18n } from '@/lib/i18n/client'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
@@ -33,6 +34,7 @@ function timeAgo(iso: string) {
 }
 
 export default function NotificationBell() {
+  const T2 = useI18n().messages.misc2
   const router = useRouter()
   const pathname = usePathname()
   const [open, setOpen] = useState(false)
@@ -108,7 +110,7 @@ export default function NotificationBell() {
         onClick={() => setOpen((v) => !v)}
         aria-haspopup="dialog"
         aria-expanded={open}
-        aria-label={unread ? `Notifications, ${unread} unread` : 'Notifications'}
+        aria-label={unread ? `Notifications, ${unread} unread` : T2.notifications}
         className={cn(btn.icon, 'relative border-transparent')}
       >
         <Bell className={cn('h-5 w-5', unread > 0 && 'origin-top animate-[bell-ring_1.2s_ease-in-out_1]')} />
@@ -122,11 +124,11 @@ export default function NotificationBell() {
       {open && (
         <div
           role="dialog"
-          aria-label="Notifications"
+          aria-label={T2.notifications}
           className="fixed inset-x-3 top-[calc(var(--banner-height,0px)+4.25rem)] z-[70] overflow-hidden rounded-[20px] bg-[var(--bg-secondary)] shadow-2xl ring-1 ring-[var(--border-hover)] sm:absolute sm:inset-x-auto sm:right-0 sm:top-12 sm:w-[380px]"
         >
           <div className="flex items-center justify-between gap-2 px-4 pb-2 pt-3.5">
-            <p className="text-base font-bold text-[var(--text-primary)]">Notifications</p>
+            <p className="text-base font-bold text-[var(--text-primary)]">{T2.notifications}</p>
             {unread > 0 && (
               <button
                 type="button"
@@ -134,7 +136,7 @@ export default function NotificationBell() {
                 className="flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium text-[var(--text-secondary)] hover:bg-[var(--bg-tertiary)] hover:text-[var(--text-primary)]"
               >
                 <CheckCheck className="h-3.5 w-3.5" aria-hidden="true" />
-                Mark all as read
+                {T2.markAllRead}
               </button>
             )}
           </div>
@@ -151,8 +153,8 @@ export default function NotificationBell() {
                 <span className="mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-[var(--bg-tertiary)]">
                   <Sparkles className="h-5 w-5 text-[var(--accent-text)]" aria-hidden="true" />
                 </span>
-                <p className="text-sm font-semibold text-[var(--text-primary)]">Nothing new yet</p>
-                <p className="mt-1 text-sm text-[var(--text-secondary)]">When a ready-made list you collect gets new volumes, they show up here.</p>
+                <p className="text-sm font-semibold text-[var(--text-primary)]">{T2.nothingNew}</p>
+                <p className="mt-1 text-sm text-[var(--text-secondary)]">{T2.nothingNewBody}</p>
               </div>
             ) : (
               <ul className="space-y-1">
@@ -195,7 +197,7 @@ export default function NotificationBell() {
               className="flex items-center gap-2 rounded-xl px-2.5 py-2 text-sm text-[var(--text-secondary)] hover:bg-[var(--bg-tertiary)] hover:text-[var(--text-primary)]"
             >
               <Settings className="h-4 w-4" aria-hidden="true" />
-              Notification settings
+              {T2.notificationSettings}
             </Link>
           </div>
         </div>

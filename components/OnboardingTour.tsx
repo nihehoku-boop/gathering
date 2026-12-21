@@ -1,5 +1,6 @@
 'use client'
 
+import { useI18n } from '@/lib/i18n/client'
 import { useEffect, useState } from 'react'
 import { useSession } from 'next-auth/react'
 import { Card, CardContent } from '@/components/ui/card'
@@ -19,6 +20,7 @@ interface OnboardingStep {
 }
 
 export default function OnboardingTour() {
+  const Tm = useI18n().messages.misc
   const { data: session } = useSession()
   const [currentStep, setCurrentStep] = useState<number | null>(null)
   const [completed, setCompleted] = useState(false)
@@ -62,11 +64,11 @@ export default function OnboardingTour() {
   const steps: OnboardingStep[] = [
     {
       id: 'create-collection',
-      title: 'Start Your Trove',
-      description: 'Create your first collection to begin building your trove. Track comics, cards, books, movies, or anything you collect!',
+      title: Tm.tour1,
+      description: Tm.tour1Body,
       icon: LogoIcon,
       action: {
-        label: 'Create Collection',
+        label: Tm.tour1Action,
         onClick: () => {
           // Dispatch custom event to trigger create collection dialog
           window.dispatchEvent(new CustomEvent('onboarding:create-collection'))
@@ -76,11 +78,11 @@ export default function OnboardingTour() {
     },
     {
       id: 'browse-recommended',
-      title: 'Pick a series',
-      description: 'Every German Disney series is ready as a list. Pick one and it lands on your shelf with all its issues.',
+      title: Tm.tour2,
+      description: Tm.tour2Body,
       icon: Star,
       action: {
-        label: 'Browse the series',
+        label: Tm.tour2Action,
         onClick: () => {
           window.location.href = '/series'
           markStepComplete()
@@ -89,11 +91,11 @@ export default function OnboardingTour() {
     },
     {
       id: 'explore-community',
-      title: 'Explore Community Collections',
-      description: 'Discover collections shared by other collectors. Get inspired and find new treasures for your trove!',
+      title: Tm.tour3,
+      description: Tm.tour3Body,
       icon: Users,
       action: {
-        label: 'Explore Community',
+        label: Tm.tour3Action,
         onClick: () => {
           window.location.href = '/community'
           markStepComplete()
@@ -206,7 +208,7 @@ export default function OnboardingTour() {
                 onClick={nextStep}
                 className="border-[var(--border-hover)] text-[var(--text-primary)] hover:bg-[var(--bg-tertiary)] smooth-transition"
               >
-                {currentStep === steps.length - 1 ? 'Finish' : 'Next'}
+                {currentStep === steps.length - 1 ? Tm.finish : Tm.next}
               </Button>
             </div>
             <div className="mt-4 flex gap-2 justify-center">

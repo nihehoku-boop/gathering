@@ -6,7 +6,7 @@ import Navbar from '@/components/Navbar'
 import BackLink from '@/components/ui/BackLink'
 
 export const metadata: Metadata = {
-  title: 'Privacy Policy - Colletro',
+  title: 'Privacy Policy',
   description: 'Privacy Policy for Colletro collection management platform - GDPR compliant',
 }
 

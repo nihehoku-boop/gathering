@@ -1,5 +1,8 @@
+'use client'
+
 import type { ReactNode } from 'react'
 import Link from 'next/link'
+import { useI18n } from '@/lib/i18n/client'
 import { BadgeCheck, Lock, Star } from 'lucide-react'
 import { getBadgeEmoji } from '@/lib/badges'
 import { getBackdrop } from '@/lib/profile-theme'
@@ -35,6 +38,9 @@ function initials(name: string) {
 export function ProfileHero({ name, image, badge, isVerified, bio, bannerImage, backdrop, memberSince, stats, actions, compact }: ProfileHeroProps) {
   const back = getBackdrop(backdrop)
   const badgeEmoji = getBadgeEmoji(badge)
+  const { messages, locale } = useI18n()
+  const P = messages.publicProfile
+  const tag = locale === 'de' ? 'de-DE' : 'en-US'
   const since = memberSince ? new Date(memberSince) : null
 
   return (
@@ -78,7 +84,7 @@ export function ProfileHero({ name, image, badge, isVerified, bio, bannerImage, 
           >
             {name}
           </h1>
-          {isVerified && <BadgeCheck className="h-6 w-6 shrink-0 text-[var(--info-color)]" aria-label="Verified account" />}
+          {isVerified && <BadgeCheck className="h-6 w-6 shrink-0 text-[var(--info-color)]" aria-label={P.verified} />}
           {badgeEmoji && (
             <span className="inline-flex h-9 items-center rounded-full bg-[var(--bg-tertiary)] px-3 text-lg" title="Badge">
               {badgeEmoji}
@@ -87,7 +93,7 @@ export function ProfileHero({ name, image, badge, isVerified, bio, bannerImage, 
         </div>
         {since && !Number.isNaN(since.getTime()) && (
           <p className="mt-1.5 text-sm text-[var(--text-muted)]">
-            Collecting since {since.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}
+            {P.collectingSince.replace('{date}', since.toLocaleDateString(tag, { month: 'long', year: 'numeric' }))}
           </p>
         )}
         {bio && <p className={cn('mt-3 max-w-2xl whitespace-pre-line leading-relaxed text-[var(--text-secondary)]', compact && 'text-sm')}>{bio}</p>}
@@ -97,7 +103,7 @@ export function ProfileHero({ name, image, badge, isVerified, bio, bannerImage, 
             {stats.map((s) => (
               <div key={s.label} className="rounded-2xl bg-[var(--bg-primary)] px-4 py-3">
                 <dd className={cn('font-extrabold tabular-nums tracking-[-0.02em] text-[var(--text-primary)]', compact ? 'text-xl' : 'text-2xl sm:text-[28px]')}>
-                  {typeof s.value === 'number' ? s.value.toLocaleString('en-US') : s.value}
+                  {typeof s.value === 'number' ? s.value.toLocaleString(tag) : s.value}
                 </dd>
                 <dt className="text-xs text-[var(--text-secondary)]">{s.label}</dt>
               </div>
@@ -123,6 +129,9 @@ export interface ShowcaseCollection {
 
 /** Shelf of collections on a profile. Only shared collections can be opened by visitors. */
 export function ShowcaseGrid({ collections, compact }: { collections: ShowcaseCollection[]; compact?: boolean }) {
+  const { messages, locale } = useI18n()
+  const P = messages.publicProfile
+  const tag = locale === 'de' ? 'de-DE' : 'en-US'
   return (
     <div className={cn('grid gap-4', compact ? 'grid-cols-2' : 'grid-cols-1 sm:grid-cols-2 xl:grid-cols-3')}>
       {collections.map((c) => {
@@ -138,12 +147,12 @@ export function ShowcaseGrid({ collections, compact }: { collections: ShowcaseCo
               <div className="absolute left-3 top-3 flex gap-1.5">
                 {c.isShowcase && (
                   <span className="inline-flex items-center gap-1 rounded-full bg-[var(--accent-color)] px-2.5 py-1 text-xs font-semibold text-[var(--accent-ink)]">
-                    <Star className="h-3 w-3" aria-hidden="true" /> Showcase
+                    <Star className="h-3 w-3" aria-hidden="true" /> {P.showcase}
                   </span>
                 )}
                 {!c.shareUrl && !compact && (
                   <span className="inline-flex items-center gap-1 rounded-full bg-[var(--bg-primary)] px-2.5 py-1 text-xs font-medium text-[var(--text-secondary)]">
-                    <Lock className="h-3 w-3" aria-hidden="true" /> Not shared
+                    <Lock className="h-3 w-3" aria-hidden="true" /> {P.notShared}
                   </span>
                 )}
               </div>
@@ -151,7 +160,7 @@ export function ShowcaseGrid({ collections, compact }: { collections: ShowcaseCo
             <div className={cn(compact ? 'p-3' : 'p-4')}>
               <p className={cn('truncate font-bold text-[var(--text-primary)]', compact ? 'text-sm' : 'text-base')}>{c.name}</p>
               <p className="mt-0.5 text-xs text-[var(--text-muted)]">
-                {c.ownedItems.toLocaleString('en-US')} of {c.totalItems.toLocaleString('en-US')}
+                {P.ofTotal.replace('{n}', c.ownedItems.toLocaleString(tag)).replace('{total}', c.totalItems.toLocaleString(tag))}
                 {c.category ? `, ${c.category}` : ''}
               </p>
               <div className="mt-3 flex items-center gap-3">

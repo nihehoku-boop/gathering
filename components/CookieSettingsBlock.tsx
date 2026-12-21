@@ -1,9 +1,11 @@
 'use client'
 
+import { useI18n } from '@/lib/i18n/client'
 import { useState, useEffect } from 'react'
 import { getStoredConsent, CONSENT_KEY } from './CookieConsentBanner'
 
 export default function CookieSettingsBlock() {
+  const Tm = useI18n().messages.misc
   const [consent, setConsent] = useState<ReturnType<typeof getStoredConsent>>(null)
   const [mounted, setMounted] = useState(false)
 
@@ -26,13 +28,13 @@ export default function CookieSettingsBlock() {
 
   return (
     <section className="rounded-lg border border-[var(--border-color)] bg-[var(--bg-primary)] p-4 sm:p-5">
-      <h2 className="text-xl font-semibold text-[var(--text-primary)] mb-2">Your cookie choice</h2>
+      <h2 className="text-xl font-semibold text-[var(--text-primary)] mb-2">{Tm.cookieTitle}</h2>
       <p className="text-sm text-[var(--text-secondary)] mb-4">
         {consent === null
-          ? 'You have not yet made a choice. Use the buttons below to accept or restrict cookies.'
+          ? Tm.cookieNone
           : consent === 'all'
-            ? 'You have accepted all cookies (analytics and performance). You can change this below.'
-            : 'You are using essential cookies only. You can change this below.'}
+            ? Tm.cookieAll
+            : Tm.cookieEssential}
       </p>
       <div className="flex flex-wrap gap-2">
         <button
@@ -44,7 +46,7 @@ export default function CookieSettingsBlock() {
               : 'border-[var(--border-hover)] text-[var(--text-primary)] hover:bg-[var(--bg-tertiary)]'
           }`}
         >
-          Essential only
+          {Tm.essentialOnly}
         </button>
         <button
           type="button"
@@ -55,7 +57,7 @@ export default function CookieSettingsBlock() {
               : 'border-[var(--border-hover)] text-[var(--text-primary)] hover:bg-[var(--bg-tertiary)]'
           }`}
         >
-          Accept all
+          {Tm.acceptAll}
         </button>
       </div>
     </section>

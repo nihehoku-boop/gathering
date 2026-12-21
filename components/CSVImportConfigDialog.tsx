@@ -1,5 +1,6 @@
 'use client'
 
+import { useI18n } from '@/lib/i18n/client'
 import { useState, useEffect } from 'react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -48,6 +49,7 @@ export default function CSVImportConfigDialog({
   csvData,
   onImport,
 }: CSVImportConfigDialogProps) {
+  const Ti = useI18n().messages.imp
   const [collectionName, setCollectionName] = useState('')
   const [description, setDescription] = useState('')
   const [category, setCategory] = useState('')
@@ -153,7 +155,7 @@ export default function CSVImportConfigDialog({
       const notes = notesColumn ? (row[notesColumn] || '') : ''
 
       return {
-        name: name.trim() || `Item ${index + 1}`,
+        name: name.trim() || Ti.itemN.replace('{n}', String(index + 1)),
         number: number,
         image: image.trim() || null,
         notes: notes.trim() || null,
@@ -191,7 +193,7 @@ export default function CSVImportConfigDialog({
       const notes = notesColumn ? (row[notesColumn] || '') : ''
 
       return {
-        name: name.trim() || `Item ${index + 1}`,
+        name: name.trim() || Ti.itemN.replace('{n}', String(index + 1)),
         number: number,
         image: image.trim() || null,
         notes: notes.trim() || null,
@@ -210,17 +212,17 @@ export default function CSVImportConfigDialog({
 
   const handleImport = () => {
     if (!collectionName.trim()) {
-      alert('Please enter a collection name')
+      alert(Ti.nameRequired)
       return
     }
 
     if (!nameColumn) {
-      alert('Please select a column for item names')
+      alert(Ti.nameColumn)
       return
     }
 
     if (allItems.length === 0) {
-      alert('No valid items found. Please check your column mappings.')
+      alert(Ti.noValid)
       return
     }
 
@@ -260,9 +262,9 @@ export default function CSVImportConfigDialog({
         <CardHeader>
           <div className="flex items-center justify-between">
             <div>
-              <CardTitle className="text-[var(--text-primary)]">Configure CSV Import</CardTitle>
+              <CardTitle className="text-[var(--text-primary)]">{Ti.csvTitle}</CardTitle>
               <CardDescription className="text-[var(--text-secondary)]">
-                Map CSV columns and set collection information
+                {Ti.csvLead}
               </CardDescription>
             </div>
             <Button
@@ -278,35 +280,35 @@ export default function CSVImportConfigDialog({
         <CardContent className="space-y-6">
           {/* Collection Information */}
           <div className="space-y-4">
-            <h3 className="text-lg font-semibold text-[var(--text-primary)]">Collection Information</h3>
+            <h3 className="text-lg font-semibold text-[var(--text-primary)]">{Ti.collectionInfo}</h3>
             
             <div className="space-y-2">
               <Label htmlFor="csv-collection-name" className="text-[var(--text-primary)]">
-                Collection Name <span className="text-[var(--danger-color)]">*</span>
+                {Ti.collectionName} <span className="text-[var(--danger-color)]">*</span>
               </Label>
               <Input
                 id="csv-collection-name"
                 value={collectionName}
                 onChange={(e) => setCollectionName(e.target.value)}
-                placeholder="Enter collection name"
+                placeholder={Ti.collectionNamePlaceholder}
                 className="bg-[var(--bg-tertiary)] border-[var(--border-hover)] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent-color)] smooth-transition"
               />
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="csv-description" className="text-[var(--text-primary)]">Description</Label>
+              <Label htmlFor="csv-description" className="text-[var(--text-primary)]">{Ti.description}</Label>
               <Input
                 id="csv-description"
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
-                placeholder="Enter collection description"
+                placeholder={Ti.descriptionPlaceholder}
                 className="bg-[var(--bg-tertiary)] border-[var(--border-hover)] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent-color)] smooth-transition"
               />
             </div>
 
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
-                <Label htmlFor="csv-category" className="text-[var(--text-primary)]">Category</Label>
+                <Label htmlFor="csv-category" className="text-[var(--text-primary)]">{Ti.category}</Label>
                 <Input
                   id="csv-category"
                   value={category}
@@ -317,7 +319,7 @@ export default function CSVImportConfigDialog({
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="csv-tags" className="text-[var(--text-primary)]">Tags</Label>
+                <Label htmlFor="csv-tags" className="text-[var(--text-primary)]">{Ti.tags}</Label>
                 <Input
                   id="csv-tags"
                   value={tags}
@@ -329,7 +331,7 @@ export default function CSVImportConfigDialog({
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="csv-cover-image" className="text-[var(--text-primary)]">Cover Image URL</Label>
+              <Label htmlFor="csv-cover-image" className="text-[var(--text-primary)]">{Ti.coverUrl}</Label>
               <Input
                 id="csv-cover-image"
                 value={coverImage}
@@ -342,20 +344,20 @@ export default function CSVImportConfigDialog({
 
           {/* Column Mappings */}
           <div className="space-y-4">
-            <h3 className="text-lg font-semibold text-[var(--text-primary)]">Column Mappings</h3>
+            <h3 className="text-lg font-semibold text-[var(--text-primary)]">{Ti.mappings}</h3>
             <p className="text-sm text-[var(--text-secondary)]">
               Select which CSV columns correspond to each field. Found {csvData.length} rows with {availableColumns.length} columns.
             </p>
             {availableColumns.length > 0 && (
               <div className="text-xs text-[var(--text-muted)] bg-[var(--bg-tertiary)] p-2 rounded border border-[var(--border-hover)]">
-                <strong>Available columns:</strong> {availableColumns.join(', ')}
+                <strong>{Ti.available}</strong> {availableColumns.join(', ')}
               </div>
             )}
 
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
                 <Label htmlFor="name-column" className="text-[var(--text-primary)]">
-                  Item Name Column <span className="text-[var(--danger-color)]">*</span>
+                  {Ti.itemNameColumn} <span className="text-[var(--danger-color)]">*</span>
                 </Label>
                 <select
                   id="name-column"
@@ -363,7 +365,7 @@ export default function CSVImportConfigDialog({
                   onChange={(e) => setNameColumn(e.target.value)}
                   className="w-full bg-[var(--bg-tertiary)] border border-[var(--border-hover)] text-[var(--text-primary)] rounded-lg px-3 py-2 text-sm focus:border-[var(--accent-color)] focus:outline-none"
                 >
-                  <option value="">Select column...</option>
+                  <option value="">{Ti.selectColumn}</option>
                   {availableColumns.map(col => (
                     <option key={col} value={col}>{col}</option>
                   ))}
@@ -371,14 +373,14 @@ export default function CSVImportConfigDialog({
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="number-column" className="text-[var(--text-primary)]">Number Column</Label>
+                <Label htmlFor="number-column" className="text-[var(--text-primary)]">{Ti.numberColumn}</Label>
                 <select
                   id="number-column"
                   value={numberColumn}
                   onChange={(e) => setNumberColumn(e.target.value)}
                   className="w-full bg-[var(--bg-tertiary)] border border-[var(--border-hover)] text-[var(--text-primary)] rounded-lg px-3 py-2 text-sm focus:border-[var(--accent-color)] focus:outline-none"
                 >
-                  <option value="">None</option>
+                  <option value="">{Ti.none}</option>
                   {availableColumns.map(col => (
                     <option key={col} value={col}>{col}</option>
                   ))}
@@ -386,14 +388,14 @@ export default function CSVImportConfigDialog({
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="image-column" className="text-[var(--text-primary)]">Image Column</Label>
+                <Label htmlFor="image-column" className="text-[var(--text-primary)]">{Ti.imageColumn}</Label>
                 <select
                   id="image-column"
                   value={imageColumn}
                   onChange={(e) => setImageColumn(e.target.value)}
                   className="w-full bg-[var(--bg-tertiary)] border border-[var(--border-hover)] text-[var(--text-primary)] rounded-lg px-3 py-2 text-sm focus:border-[var(--accent-color)] focus:outline-none"
                 >
-                  <option value="">None</option>
+                  <option value="">{Ti.none}</option>
                   {availableColumns.map(col => (
                     <option key={col} value={col}>{col}</option>
                   ))}
@@ -401,14 +403,14 @@ export default function CSVImportConfigDialog({
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="notes-column" className="text-[var(--text-primary)]">Notes Column</Label>
+                <Label htmlFor="notes-column" className="text-[var(--text-primary)]">{Ti.notesColumn}</Label>
                 <select
                   id="notes-column"
                   value={notesColumn}
                   onChange={(e) => setNotesColumn(e.target.value)}
                   className="w-full bg-[var(--bg-tertiary)] border border-[var(--border-hover)] text-[var(--text-primary)] rounded-lg px-3 py-2 text-sm focus:border-[var(--accent-color)] focus:outline-none"
                 >
-                  <option value="">None</option>
+                  <option value="">{Ti.none}</option>
                   {availableColumns.map(col => (
                     <option key={col} value={col}>{col}</option>
                   ))}
@@ -421,9 +423,9 @@ export default function CSVImportConfigDialog({
           {previewItems.length > 0 && (
             <div className="space-y-4">
               <div className="flex items-center justify-between">
-                <h3 className="text-lg font-semibold text-[var(--text-primary)]">Preview</h3>
+                <h3 className="text-lg font-semibold text-[var(--text-primary)]">{Ti.preview}</h3>
                 <span className="text-sm text-[var(--text-secondary)]">
-                  Showing first 10 of {allItems.length} items
+                  {Ti.showingFirst.replace('{n}', String(allItems.length))}
                 </span>
               </div>
               <div className="bg-[var(--bg-tertiary)] rounded-lg border border-[var(--border-hover)] p-4 max-h-64 overflow-y-auto">
@@ -455,7 +457,7 @@ export default function CSVImportConfigDialog({
               <div className="flex items-center gap-2 p-3 bg-[#E5484D]/10 border border-[var(--danger-color)] rounded-lg">
                 <AlertCircle className="h-4 w-4 text-[var(--danger-color)]" />
                 <span className="text-sm text-[var(--danger-color)]">
-                  Please select a column for item names
+                  {Ti.nameColumn}
                 </span>
               </div>
             )}
@@ -479,7 +481,7 @@ export default function CSVImportConfigDialog({
               <div className="flex items-center gap-2 p-3 bg-[#E5484D]/10 border border-[var(--danger-color)] rounded-lg">
                 <AlertCircle className="h-4 w-4 text-[var(--danger-color)]" />
                 <span className="text-sm text-[var(--danger-color)]">
-                  No valid items found. Please check your column mappings.
+                  {Ti.noValid}
                 </span>
               </div>
             )}
@@ -492,7 +494,7 @@ export default function CSVImportConfigDialog({
               onClick={() => onOpenChange(false)}
               className="border-[var(--border-hover)] text-[var(--text-primary)] hover:bg-[var(--bg-tertiary)] smooth-transition rounded-full"
             >
-              Cancel
+              {Ti.cancel}
             </Button>
             <Button
               onClick={handleImport}
@@ -500,7 +502,7 @@ export default function CSVImportConfigDialog({
               className="accent-button text-white smooth-transition rounded-full"
             >
               <Check className="mr-2 h-4 w-4" />
-              Import {allItems.length} Items
+              {Ti.importN.replace('{n}', String(allItems.length))}
             </Button>
           </div>
         </CardContent>

@@ -19,7 +19,7 @@ export function generateStaticParams() {
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params
   const config = getCollectPageBySlug(slug)
-  if (!config) return { title: 'Collect – Colletro' }
+  if (!config) return { title: 'Sammeln' }
   return {
     title: config.title,
     description: config.description,
@@ -48,7 +48,7 @@ export default async function CollectPage({ params }: Props) {
               className="inline-flex items-center gap-2 text-sm text-[var(--text-secondary)] hover:text-[var(--accent-text)] smooth-transition mb-6"
             >
               <ArrowLeft className="h-4 w-4" />
-              Back to home
+              Zur Startseite
             </Link>
             <h1 className="text-4xl sm:text-5xl font-semibold text-[var(--text-primary)] tracking-tight mb-2">
               {config.heading}
@@ -71,15 +71,15 @@ export default async function CollectPage({ params }: Props) {
 
             <Card className="bg-[var(--bg-secondary)] border-[var(--border-color)] border-[var(--accent-color)]/30">
               <CardHeader>
-                <CardTitle className="text-[var(--text-primary)]">Start tracking for free</CardTitle>
+                <CardTitle className="text-[var(--text-primary)]">Kostenlos loslegen</CardTitle>
                 <CardDescription className="text-[var(--text-secondary)]">
-                  Create an account to build your collection, track progress, and discover recommended sets.
+                  Leg ein Konto an, hak deine Hefte ab und sieh auf einen Blick, was dir noch fehlt.
                 </CardDescription>
               </CardHeader>
               <CardContent>
                 <Link href="/auth/signup">
                   <Button className="accent-button text-white smooth-transition">
-                    Get started
+                    Loslegen
                     <ArrowRight className="ml-2 h-4 w-4" />
                   </Button>
                 </Link>
@@ -87,9 +87,9 @@ export default async function CollectPage({ params }: Props) {
             </Card>
 
             <p className="text-sm text-[var(--text-muted)]">
-              Already have an account?{' '}
+              Schon ein Konto?{' '}
               <Link href="/auth/signin" className="text-[var(--accent-text)] hover:underline">
-                Sign in
+                Anmelden
               </Link>
             </p>
           </div>

@@ -6,7 +6,7 @@ import Navbar from '@/components/Navbar'
 import BackLink from '@/components/ui/BackLink'
 
 export const metadata: Metadata = {
-  title: 'Terms of Service - Colletro',
+  title: 'Terms of Service',
   description: 'Terms of Service for Colletro collection management platform',
 }
 

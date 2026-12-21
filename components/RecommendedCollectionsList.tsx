@@ -1,5 +1,6 @@
 'use client'
 
+import { useI18n } from '@/lib/i18n/client'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import Link from 'next/link'
@@ -28,15 +29,16 @@ interface RecommendedCollection {
 
 type SortOption = 'newest' | 'oldest' | 'mostItems' | 'leastItems' | 'alphabetical'
 
-const SORTS: Array<{ value: SortOption; label: string }> = [
-  { value: 'newest', label: 'Newest first' },
-  { value: 'alphabetical', label: 'Name, A to Z' },
-  { value: 'mostItems', label: 'Most items' },
-  { value: 'leastItems', label: 'Fewest items' },
-  { value: 'oldest', label: 'Oldest first' },
-]
+const SORTS = [
+  { value: 'newest', label: 'sortNew' },
+  { value: 'alphabetical', label: 'sortName' },
+  { value: 'mostItems', label: 'sortMost' },
+  { value: 'leastItems', label: 'sortFewest' },
+  { value: 'oldest', label: 'sortOld' },
+] as const satisfies ReadonlyArray<{ value: SortOption; label: string }>
 
 export default function RecommendedCollectionsList() {
+  const Tm = useI18n().messages.misc
   const router = useRouter()
   const pathname = usePathname()
   const searchParams = useSearchParams()
@@ -148,16 +150,16 @@ export default function RecommendedCollectionsList() {
       setPreviewId(null)
       window.dispatchEvent(new CustomEvent('collectionsUpdated'))
       showAlert({
-        title: 'Added to your collections',
-        message: `“${data.name}” is ready. Open it to start ticking off what you own.`,
+        title: Tm.added,
+        message: Tm.addedBody.replace('{name}', data.name),
         type: 'success',
-        confirmText: 'Open it',
+        confirmText: Tm.openIt,
         showCancel: true,
-        cancelText: 'Keep browsing',
+        cancelText: Tm.keepBrowsing,
         onConfirm: () => router.push(`/collections/${data.id}`),
       })
     } catch (error) {
-      showAlert({ title: 'Not added', message: (error as Error)?.message || 'The list could not be added. Please try again.', type: 'error' })
+      showAlert({ title: Tm.notAdded, message: (error as Error)?.message || Tm.notAddedBody, type: 'error' })
     } finally {
       setAdding(false)
     }
@@ -174,10 +176,10 @@ export default function RecommendedCollectionsList() {
       <CategoryChips categories={categories} value={category} onChange={setCategory} />
 
       <div className="mb-6 flex flex-wrap items-center gap-3">
-        <SearchField value={searchInput} onChange={setSearchInput} placeholder="Search lists" label="Search ready-made lists" className="w-full sm:w-[320px]" />
+        <SearchField value={searchInput} onChange={setSearchInput} placeholder={Tm.searchLists} label={Tm.searchListsLabel} className="w-full sm:w-[320px]" />
         <div className="ml-auto flex items-center gap-2">
-          <TagSelector selectedTags={selectedTags} onChange={setSelectedTags} label="Tags" allowCustom={false} compact />
-          <SortSelect value={sortBy} onChange={setSortBy} options={SORTS} />
+          <TagSelector selectedTags={selectedTags} onChange={setSelectedTags} label={Tm.tags} allowCustom={false} compact />
+          <SortSelect value={sortBy} onChange={setSortBy} options={SORTS.map((o) => ({ value: o.value, label: Tm[o.label] }))} />
         </div>
       </div>
 
@@ -187,28 +189,28 @@ export default function RecommendedCollectionsList() {
         </div>
       ) : failed ? (
         <EmptyState
-          title="The lists did not load"
+          title={Tm.listsFailed}
           actions={
             <button type="button" className={btn.ghost} onClick={() => { setLoading(true); fetchCollections() }}>
-              Try again
+              {Tm.retry}
             </button>
           }
         >
-          Check your connection and try again.
+          {Tm.checkConnection}
         </EmptyState>
       ) : visible.length === 0 ? (
         <EmptyState
           icon={<ListChecks className="h-6 w-6" />}
-          title={collections.length === 0 ? 'No ready-made lists yet' : 'No list matches'}
+          title={collections.length === 0 ? Tm.noLists : Tm.noListMatch}
           actions={
             collections.length > 0 && (
               <button type="button" className={btn.ghost} onClick={clearFilters}>
-                Clear filters
+                {Tm.clearFilters}
               </button>
             )
           }
         >
-          {collections.length === 0 ? 'New lists are on their way.' : 'Try another word or another category.'}
+          {collections.length === 0 ? Tm.listsSoon : Tm.tryAnother}
         </EmptyState>
       ) : (
         <>
@@ -235,7 +237,7 @@ export default function RecommendedCollectionsList() {
                     mine && (
                       <span className="inline-flex items-center gap-1 rounded-full bg-[var(--accent-color)] px-2.5 py-1 text-xs font-bold text-[var(--accent-ink)]">
                         <Check className="h-3.5 w-3.5" strokeWidth={3} />
-                        In your collections
+                        {Tm.inYours}
                       </span>
                     )
                   }
@@ -243,16 +245,16 @@ export default function RecommendedCollectionsList() {
                     mine ? (
                       <>
                         <Link href={`/collections/${mine}`} className={btn.ghost}>
-                          Open yours
+                          {Tm.openYours}
                         </Link>
-                        <button type="button" className={btn.icon} onClick={() => setPreviewId(c.id)} aria-label={`Preview ${c.name}`} title="Preview">
+                        <button type="button" className={btn.icon} onClick={() => setPreviewId(c.id)} aria-label={Tm.previewName.replace('{name}', c.name)} title={Tm.preview}>
                           <Eye className="h-4 w-4" />
                         </button>
                       </>
                     ) : (
                       <button type="button" className={btn.primary} onClick={() => setPreviewId(c.id)}>
                         <Plus className="h-4 w-4" />
-                        Preview and add
+                        {Tm.previewAdd}
                       </button>
                     )
                   }
