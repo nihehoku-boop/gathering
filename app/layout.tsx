@@ -182,9 +182,9 @@ export default async function RootLayout({
         <Providers locale={locale}>
           <NavTracker />
           {children}
+          <CookieConsentBanner />
         </Providers>
         <ServiceWorkerRegistration />
-        <CookieConsentBanner />
         <GatedAnalytics />
       </body>
     </html>

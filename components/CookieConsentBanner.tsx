@@ -1,5 +1,6 @@
 'use client'
 
+import { useI18n } from '@/lib/i18n/client'
 import { useState, useEffect } from 'react'
 import Link from 'next/link'
 
@@ -18,6 +19,7 @@ export function getStoredConsent(): ConsentValue {
 }
 
 export default function CookieConsentBanner() {
+  const T2 = useI18n().messages.misc2
   const [mounted, setMounted] = useState(false)
   const [consent, setConsent] = useState<ConsentValue>(null)
 
@@ -43,7 +45,7 @@ export default function CookieConsentBanner() {
     <div
       className="fixed bottom-0 left-0 right-0 z-[9999] p-4 sm:p-6"
       role="dialog"
-      aria-label="Cookie consent"
+      aria-label={T2.cookieConsent}
     >
       <div className="max-w-4xl mx-auto rounded-xl border border-[var(--border-color)] bg-[var(--bg-secondary)] shadow-lg p-4 sm:p-5 text-[var(--text-primary)]">
         <p className="text-sm sm:text-base text-[var(--text-secondary)] mb-4">
@@ -58,14 +60,14 @@ export default function CookieConsentBanner() {
             onClick={() => save('essential')}
             className="px-4 py-2 rounded-lg text-sm font-medium border border-[var(--border-hover)] text-[var(--text-primary)] hover:bg-[var(--bg-tertiary)] smooth-transition"
           >
-            Essential only
+            {T2.essentialOnly}
           </button>
           <button
             type="button"
             onClick={() => save('all')}
             className="px-4 py-2 rounded-lg text-sm font-medium bg-[var(--accent-color)] text-[var(--accent-ink)] hover:opacity-90 smooth-transition"
           >
-            Accept all
+            {T2.acceptAll}
           </button>
         </div>
       </div>

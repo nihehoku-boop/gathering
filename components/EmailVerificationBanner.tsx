@@ -1,5 +1,6 @@
 'use client'
 
+import { useI18n } from '@/lib/i18n/client'
 import { useSession } from 'next-auth/react'
 import { useState, useEffect } from 'react'
 import { AlertCircle, Mail, X } from 'lucide-react'
@@ -7,6 +8,7 @@ import { Button } from '@/components/ui/button'
 import Link from 'next/link'
 
 export default function EmailVerificationBanner() {
+  const T2 = useI18n().messages.misc2
   const { data: session, update } = useSession()
   const [isDismissed, setIsDismissed] = useState(false)
   const [resending, setResending] = useState(false)
@@ -89,10 +91,10 @@ export default function EmailVerificationBanner() {
           <AlertCircle className="h-5 w-5 text-[var(--warning-color)] flex-shrink-0" />
           <div className="flex-1 min-w-0">
             <p className="text-sm font-medium text-[var(--warning-color)]">
-              Please verify your email address
+              {T2.verifyTitle}
             </p>
             <p className="text-xs text-[var(--text-secondary)] mt-0.5">
-              Check your inbox for a verification link to unlock all features.
+              {T2.verifyBody}
             </p>
           </div>
         </div>

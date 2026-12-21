@@ -119,6 +119,7 @@ export default function CollectionDetail({ collectionId }: { collectionId: strin
   const router = useRouter()
   const toast = useToast()
   const { t } = useI18n()
+  const T2 = useI18n().messages.misc2
   const C = useI18n().messages.col
   const [collection, setCollection] = useState<Collection | null>(null)
   const [items, setItems] = useState<Item[]>([])
@@ -613,7 +614,7 @@ export default function CollectionDetail({ collectionId }: { collectionId: strin
 
   const deleteItem = async (itemId: string) => {
     const confirmed = await showConfirm({
-      title: 'Delete Item',
+      title: T2.deleteItem,
       message: C.deleteItemConfirm,
       type: 'warning',
       confirmText: C.delete,
@@ -648,7 +649,7 @@ export default function CollectionDetail({ collectionId }: { collectionId: strin
       console.error('Error deleting item:', error)
       showAlert({
         title: 'Error',
-        message: 'Failed to delete item. Please try again.',
+        message: T2.deleteItemFailed,
         type: 'error',
       })
     }
@@ -716,7 +717,7 @@ export default function CollectionDetail({ collectionId }: { collectionId: strin
     if (selectedItems.size === 0) return
 
     const confirmed = await showConfirm({
-      title: 'Delete Items',
+      title: T2.deleteItems,
       message: C.deleteManyConfirm.replace('{n}', String(selectedItems.size)),
       type: 'warning',
       confirmText: C.delete,
@@ -751,7 +752,7 @@ export default function CollectionDetail({ collectionId }: { collectionId: strin
       console.error('Error deleting items:', error)
       showAlert({
         title: 'Error',
-        message: 'Failed to delete items. Please try again.',
+        message: T2.deleteItemsFailed,
         type: 'error',
       })
     }
@@ -817,7 +818,7 @@ export default function CollectionDetail({ collectionId }: { collectionId: strin
       console.error('Error updating items:', error)
       showAlert({
         title: 'Error',
-        message: 'Failed to update items. Please try again.',
+        message: T2.updateItemsFailed,
         type: 'error',
       })
     }
@@ -868,7 +869,7 @@ export default function CollectionDetail({ collectionId }: { collectionId: strin
       console.error('Error adding items to wishlist:', error)
       showAlert({
         title: 'Error',
-        message: 'Failed to add items to wishlist. Please try again.',
+        message: T2.wishItemsFailed,
         type: 'error',
       })
     }
@@ -1261,7 +1262,7 @@ export default function CollectionDetail({ collectionId }: { collectionId: strin
               <div className="inline-flex">
                 <button type="button" onClick={() => setShowAddItemDialog(true)} className={`${primaryBtn} rounded-r-none pr-3.5`}>
                   <Plus className="h-4 w-4" />
-                  Add item
+                  {T2.addItem}
                 </button>
                 <ActionMenu
                   label={C.moreAdd}
@@ -1289,8 +1290,8 @@ export default function CollectionDetail({ collectionId }: { collectionId: strin
                     ? { label: C.autoWishStop, hint: C.autoWishStopHint, icon: Heart, onClick: toggleAutoWishlist }
                     : { label: C.autoWishStart, hint: C.autoWishStartHint, icon: Heart, onClick: toggleAutoWishlist },
                   'divider',
-                  { label: 'Download as CSV', hint: 'Opens in Excel or Numbers', icon: Download, onClick: () => window.open(`/api/collections/${collection.id}/export?format=csv`, '_blank') },
-                  { label: 'Download as JSON', icon: Download, onClick: () => window.open(`/api/collections/${collection.id}/export?format=json`, '_blank') },
+                  { label: T2.downloadCsv, hint: T2.downloadCsvHint, icon: Download, onClick: () => window.open(`/api/collections/${collection.id}/export?format=csv`, '_blank') },
+                  { label: T2.downloadJson, icon: Download, onClick: () => window.open(`/api/collections/${collection.id}/export?format=json`, '_blank') },
                   'divider',
                   { label: C.deleteCollection, icon: Trash2, danger: true, onClick: handleDeleteCollection },
                 ]}
@@ -1529,7 +1530,7 @@ export default function CollectionDetail({ collectionId }: { collectionId: strin
                               <span className="absolute bottom-2 right-2 inline-flex items-center gap-1 rounded-full bg-[color-mix(in_srgb,var(--cv-ground)_85%,transparent)] px-2 py-0.5 text-[11px] font-semibold text-[var(--cv-ink)]" title={`${count} covers`}>
                                 <Layers className="h-3 w-3" aria-hidden="true" />
                                 {count}
-                                <span className="sr-only"> covers</span>
+                                <span className="sr-only">{T2.coversSr}</span>
                               </span>
                             ) : null
                           })()}

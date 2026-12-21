@@ -1,5 +1,6 @@
 'use client'
 
+import { useI18n } from '@/lib/i18n/client'
 import { useState } from 'react'
 import { X, ChevronLeft, ChevronRight, Image as ImageIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -17,6 +18,7 @@ export default function AlternativeCoversView({
   onSelectImage,
   onClose,
 }: AlternativeCoversViewProps) {
+  const T2 = useI18n().messages.misc2
   const [currentIndex, setCurrentIndex] = useState(0)
   
   // Combine main image with alternatives
@@ -147,7 +149,7 @@ export default function AlternativeCoversView({
               onClick={handleSelect}
               className="accent-button text-white rounded-full"
             >
-              Set as Main Cover
+              {T2.setMainCover}
             </Button>
           )}
         </div>

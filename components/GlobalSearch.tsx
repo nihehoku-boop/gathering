@@ -1,5 +1,6 @@
 'use client'
 
+import { useI18n } from '@/lib/i18n/client'
 import { useState, useEffect, useRef } from 'react'
 import { useRouter } from 'next/navigation'
 import { Input } from '@/components/ui/input'
@@ -43,6 +44,7 @@ interface SearchResult {
 }
 
 export default function GlobalSearch() {
+  const T2 = useI18n().messages.misc2
   const [query, setQuery] = useState('')
   const [results, setResults] = useState<SearchResult | null>(null)
   const [loading, setLoading] = useState(false)
@@ -117,7 +119,7 @@ export default function GlobalSearch() {
         <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-[var(--text-secondary)]" />
         <Input
           type="text"
-          placeholder="Search collections, items..."
+          placeholder={T2.searchPlaceholder}
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           onFocus={() => {
@@ -146,11 +148,11 @@ export default function GlobalSearch() {
           {loading ? (
             <div className="p-4 text-center text-[var(--text-secondary)]">
               <Loader2 className="h-5 w-5 animate-spin mx-auto mb-2" />
-              <p className="text-sm">Searching...</p>
+              <p className="text-sm">{T2.searchingDots}</p>
             </div>
           ) : totalResults === 0 ? (
             <div className="p-4 text-center text-[var(--text-secondary)]">
-              <p className="text-sm">No results found</p>
+              <p className="text-sm">{T2.noResults}</p>
             </div>
           ) : (
             <div className="py-2">
