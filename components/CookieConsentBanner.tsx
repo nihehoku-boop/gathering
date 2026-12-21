@@ -43,7 +43,8 @@ export default function CookieConsentBanner() {
 
   return (
     <div
-      className="fixed bottom-0 left-0 right-0 z-[9999] p-4 sm:p-6"
+      className="fixed left-0 right-0 z-[9999] p-4 sm:p-6"
+      style={{ bottom: 'var(--bottom-nav-h, 0px)' }}
       role="dialog"
       aria-label={T2.cookieConsent}
     >

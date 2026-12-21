@@ -529,3 +529,15 @@ html,
 body {
   overflow-x: clip;
 }
+
+/* Phone tab bar (components/BottomNav.tsx): fixed bars and toasts sit on top of it via --bottom-nav-h */
+@media (max-width: 639px) {
+  html.has-bottom-nav {
+    --bottom-nav-h: calc(4rem + env(safe-area-inset-bottom));
+  }
+}
+
+@keyframes sheetUp {
+  from { transform: translateY(100%); }
+  to { transform: translateY(0); }
+}

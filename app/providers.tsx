@@ -6,6 +6,7 @@ import { ThemeProvider } from '@/components/ThemeProvider'
 import AccentColorLoader from '@/components/AccentColorLoader'
 import { ToastProvider } from '@/components/Toaster'
 import { I18nProvider } from '@/lib/i18n/client'
+import BottomNav from '@/components/BottomNav'
 import type { Locale } from '@/lib/i18n/config'
 
 export function Providers({ children, locale }: { children: React.ReactNode; locale: Locale }) {
@@ -17,6 +18,7 @@ export function Providers({ children, locale }: { children: React.ReactNode; loc
           <ToastProvider>
             <AccentColorLoader />
             {children}
+            <BottomNav />
           </ToastProvider>
         </MobileMenuProvider>
       </ThemeProvider>
