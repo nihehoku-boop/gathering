@@ -16,7 +16,7 @@ import {
 } from '@/components/ui/card'
 import { stringifyTags, LANGUAGE_REGION_TAGS, getTagColor } from '@/lib/tags'
 import TagSelector from '@/components/TagSelector'
-import { ITEM_TEMPLATES, type ItemTemplate } from '@/lib/item-templates'
+import { templatesFor, type ItemTemplate } from '@/lib/item-templates'
 import ImageUpload from './ImageUpload'
 import { useToast } from '@/components/Toaster'
 import { ChevronDown, ChevronUp, Info } from 'lucide-react'
@@ -33,6 +33,7 @@ export default function CreateCollectionDialog({
   onOpenChange,
   onSuccess,
 }: CreateCollectionDialogProps) {
+  const { locale } = useI18n()
   const D = useI18n().messages.dlg
   const [name, setName] = useState('')
   const [description, setDescription] = useState('')
@@ -69,7 +70,7 @@ export default function CreateCollectionDialog({
   }, [open])
 
   const getSelectedTemplate = (): ItemTemplate | undefined => {
-    return ITEM_TEMPLATES.find(t => t.id === template)
+    return templatesFor(locale).find(t => t.id === template)
   }
 
   const fetchFolders = async () => {
@@ -185,7 +186,7 @@ export default function CreateCollectionDialog({
                 disabled={loading}
                 className="w-full px-3 py-2 bg-[var(--bg-tertiary)] border border-[var(--border-hover)] rounded-md text-[var(--text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-color)] disabled:opacity-50 disabled:cursor-not-allowed"
               >
-                {ITEM_TEMPLATES.map((t) => (
+                {templatesFor(locale).map((t) => (
                   <option key={t.id} value={t.id}>
                     {t.icon} {t.name} - {t.description}
                   </option>

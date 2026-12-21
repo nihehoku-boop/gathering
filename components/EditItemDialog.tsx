@@ -18,7 +18,7 @@ import {
 import AlertDialog from './ui/alert-dialog'
 import { useAlert } from '@/hooks/useAlert'
 import ImageUpload from './ImageUpload'
-import { getTemplateFields, ITEM_TEMPLATES } from '@/lib/item-templates'
+import { getTemplateFields } from '@/lib/item-templates'
 
 interface EditItemDialogProps {
   open: boolean
@@ -48,6 +48,7 @@ export default function EditItemDialog({
   customFieldDefinitions,
   onSave,
 }: EditItemDialogProps) {
+  const { locale } = useI18n()
   const D = useI18n().messages.dlg
   const [name, setName] = useState('')
   const [number, setNumber] = useState('')
@@ -74,7 +75,7 @@ export default function EditItemDialog({
           return []
         }
       })()
-    : getTemplateFields(collectionTemplate)
+    : getTemplateFields(collectionTemplate, locale)
 
   useEffect(() => {
     if (item) {
@@ -142,7 +143,7 @@ export default function EditItemDialog({
           if (value === undefined || value === null || value === '') {
             showAlert({
               title: D.validation,
-              message: `"${field.label}" is required`,
+              message: D.fieldRequired.replace('{field}', field.label),
               type: 'error',
             })
             setLoading(false)
@@ -428,7 +429,7 @@ export default function EditItemDialog({
                         required={field.required}
                         className="w-full px-3 py-2 bg-[var(--bg-tertiary)] border border-[var(--border-hover)] rounded-md text-[var(--text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-color)]"
                       >
-                        <option value="">Select {field.label}</option>
+                        <option value="">{D.selectField.replace('{field}', field.label)}</option>
                         {field.options.map((option: string) => (
                           <option key={option} value={option}>
                             {option}

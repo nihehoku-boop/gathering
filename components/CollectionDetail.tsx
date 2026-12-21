@@ -73,7 +73,7 @@ const getCustomFieldDefinitions = (collection: Collection | null): any[] => {
 }
 
 // Helper function to get template fields (either from predefined template or custom definitions)
-const getTemplateFieldsForCollection = (collection: Collection | null): TemplateField[] => {
+const getTemplateFieldsForCollection = (collection: Collection | null, locale?: string): TemplateField[] => {
   if (!collection) return []
   
   // If it's a custom template, use customFieldDefinitions
@@ -82,7 +82,7 @@ const getTemplateFieldsForCollection = (collection: Collection | null): Template
   }
   
   // Otherwise, use predefined template fields
-  return getTemplateFields(collection.template)
+  return getTemplateFields(collection.template, locale)
 }
 
 // Fixed page size: every page must have the same size or offsets drift and
@@ -118,7 +118,7 @@ export default function CollectionDetail({ collectionId }: { collectionId: strin
   const [autoRemoveFromWishlist, setAutoRemoveFromWishlist] = useState(true)
   const router = useRouter()
   const toast = useToast()
-  const { t } = useI18n()
+  const { t, locale } = useI18n()
   const T2 = useI18n().messages.misc2
   const C = useI18n().messages.col
   const [collection, setCollection] = useState<Collection | null>(null)
@@ -1045,7 +1045,7 @@ export default function CollectionDetail({ collectionId }: { collectionId: strin
     if (item.wear) fields.push({ label: C.condition, value: item.wear })
     if (item.personalRating) fields.push({ label: C.yourRating, value: `${item.personalRating} of 10` })
     if (item.logDate) fields.push({ label: 'Date', value: new Date(item.logDate).toLocaleDateString() })
-    const templateFields = getTemplateFieldsForCollection(collection)
+    const templateFields = getTemplateFieldsForCollection(collection, locale)
     const customFields = getItemCustomFields(item)
     templateFields.forEach((fieldDef) => {
       const value = customFields[fieldDef.id]

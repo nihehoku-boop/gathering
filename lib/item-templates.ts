@@ -42,13 +42,48 @@ export const ITEM_TEMPLATES: ItemTemplate[] = [
   },
 ]
 
-export function getTemplateById(id: string | null | undefined): ItemTemplate | null {
-  if (!id) return null
-  return ITEM_TEMPLATES.find(t => t.id === id) || null
+/** German names, labels and placeholders; values stored on items stay as they are */
+const DE: Record<string, string> = {
+  'Disney comic': 'Disney-Comic',
+  'Taschenbücher, magazines, albums and specials': 'Taschenbücher, Hefte, Alben und Sonderausgaben',
+  Custom: 'Eigene',
+  'Only the standard fields, plus any you add yourself': 'Nur die Standardfelder und die, die du selbst anlegst',
+  Publisher: 'Verlag',
+  'e.g., Egmont Ehapa': 'z. B. Egmont Ehapa',
+  'Release date': 'Erscheinungsdatum',
+  Printing: 'Auflage',
+  Artist: 'Zeichner',
+  'e.g., Carl Barks, Don Rosa': 'z. B. Carl Barks, Don Rosa',
+  Writer: 'Autor',
+  'Writer name': 'Name des Autors',
+  Cover: 'Cover',
+  Condition: 'Zustand',
+}
+const tr = (text: string | undefined, locale?: string) => (text && locale === 'de' ? DE[text] ?? text : text)
+
+function localize(template: ItemTemplate, locale?: string): ItemTemplate {
+  if (locale !== 'de') return template
+  return {
+    ...template,
+    name: tr(template.name, locale)!,
+    description: tr(template.description, locale)!,
+    fields: template.fields.map((f) => ({ ...f, label: tr(f.label, locale)!, placeholder: tr(f.placeholder, locale) })),
+  }
 }
 
-export function getTemplateFields(templateId: string | null | undefined): TemplateField[] {
-  const template = getTemplateById(templateId)
+/** All templates with names and labels in the reader's language */
+export function templatesFor(locale?: string): ItemTemplate[] {
+  return ITEM_TEMPLATES.map((t) => localize(t, locale))
+}
+
+export function getTemplateById(id: string | null | undefined, locale?: string): ItemTemplate | null {
+  if (!id) return null
+  const template = ITEM_TEMPLATES.find(t => t.id === id)
+  return template ? localize(template, locale) : null
+}
+
+export function getTemplateFields(templateId: string | null | undefined, locale?: string): TemplateField[] {
+  const template = getTemplateById(templateId, locale)
   return template?.fields || []
 }
 

@@ -39,6 +39,7 @@ export default function BulkImportDialog({
   apiEndpoint = '/api/items/bulk',
   isRecommendedCollection = false,
 }: BulkImportDialogProps) {
+  const { locale } = useI18n()
   const Tx = useI18n().messages.dlg2
   const [loading, setLoading] = useState(false)
   const [activeTab, setActiveTab] = useState('images')
@@ -67,7 +68,7 @@ export default function BulkImportDialog({
     
     // Add template fields
     if (collectionTemplate) {
-      const templateFieldsList = getTemplateFields(collectionTemplate)
+      const templateFieldsList = getTemplateFields(collectionTemplate, locale)
       fields.push(...templateFieldsList.map(f => ({ id: f.id, label: f.label, type: f.type })))
     }
     

@@ -1,5 +1,6 @@
 'use client'
 
+import { useI18n } from '@/lib/i18n/client'
 import { useState, useEffect, useRef } from 'react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -15,7 +16,7 @@ import {
 } from '@/components/ui/card'
 import { Upload, X, Image as ImageIcon, ChevronRight, ChevronLeft, Plus, Loader2, Trash2 } from 'lucide-react'
 import { useToast } from '@/components/Toaster'
-import { getTemplateFields, ITEM_TEMPLATES } from '@/lib/item-templates'
+import { getTemplateFields, templatesFor } from '@/lib/item-templates'
 import { useAlert } from '@/hooks/useAlert'
 import AlertDialog from './ui/alert-dialog'
 
@@ -48,6 +49,8 @@ export default function BulkImageImportDialog({
   customFieldDefinitions,
   onSuccess,
 }: BulkImageImportDialogProps) {
+  const { locale } = useI18n()
+  const Ti = useI18n().messages.imp
   const [step, setStep] = useState<'upload' | 'details'>('upload')
   const [uploadedImages, setUploadedImages] = useState<string[]>([])
   const [items, setItems] = useState<ItemData[]>([])
@@ -71,9 +74,9 @@ export default function BulkImageImportDialog({
           return []
         }
       })()
-    : getTemplateFields(collectionTemplate)
+    : getTemplateFields(collectionTemplate, locale)
 
-  const currentTemplate = ITEM_TEMPLATES.find(t => t.id === collectionTemplate)
+  const currentTemplate = templatesFor(locale).find(t => t.id === collectionTemplate)
 
   // Reset when dialog opens/closes
   useEffect(() => {
@@ -146,7 +149,7 @@ export default function BulkImageImportDialog({
       for (const file of files) {
         // Validate file size (10MB max)
         if (file.size > 10 * 1024 * 1024) {
-          toast.error(`Image ${file.name} is too large (max 10MB)`)
+          toast.error(Ti.tooLarge.replace('{name}', file.name))
           continue
         }
 
@@ -161,9 +164,9 @@ export default function BulkImageImportDialog({
           })
 
           if (!res.ok) {
-            const error = await res.json().catch(() => ({ error: 'Upload failed' }))
+            const error = await res.json().catch(() => ({ error: Ti.uploadFailed }))
             console.error('Upload failed for', file.name, error)
-            toast.error(`Failed to upload ${file.name}`)
+            toast.error(Ti.uploadNameFailed.replace('{name}', file.name))
             continue
           }
 
@@ -172,21 +175,21 @@ export default function BulkImageImportDialog({
             newImages.push(data.url)
           } else {
             console.error('No URL in upload response', data)
-            toast.error(`Failed to get URL for ${file.name}`)
+            toast.error(Ti.urlFailed.replace('{name}', file.name))
           }
         } catch (uploadError) {
           console.error('Error uploading file:', uploadError)
-          toast.error(`Failed to upload ${file.name}`)
+          toast.error(Ti.uploadNameFailed.replace('{name}', file.name))
         }
       }
 
       if (newImages.length > 0) {
         setUploadedImages((prev) => [...prev, ...newImages])
-        toast.success(`Uploaded ${newImages.length} image${newImages.length > 1 ? 's' : ''}`)
+        toast.success(Ti.uploadedN.replace('{n}', String(newImages.length)))
       }
     } catch (error) {
       console.error('Error processing images:', error)
-      toast.error('Failed to process some images')
+      toast.error(Ti.processFailed)
     } finally {
       setUploading(false)
     }
@@ -221,8 +224,8 @@ export default function BulkImageImportDialog({
   const handleNext = () => {
     if (uploadedImages.length === 0) {
       showAlert({
-        title: 'No Images',
-        message: 'Please upload at least one image before continuing.',
+        title: Ti.noImages,
+        message: Ti.noImagesBody,
         type: 'error',
       })
       return
@@ -239,8 +242,8 @@ export default function BulkImageImportDialog({
     const invalidItems = items.filter((item) => !item.name.trim())
     if (invalidItems.length > 0) {
       showAlert({
-        title: 'Validation Error',
-        message: `Please provide names for all ${invalidItems.length} item${invalidItems.length > 1 ? 's' : ''}.`,
+        title: Ti.validation,
+        message: Ti.namesMissing.replace('{n}', String(invalidItems.length)),
         type: 'error',
       })
       return
@@ -291,7 +294,7 @@ export default function BulkImageImportDialog({
           if (res.ok) {
             successCount++
           } else {
-            const error = await res.json().catch(() => ({ error: 'Failed to create item' }))
+            const error = await res.json().catch(() => ({ error: Ti.createItemFailed }))
             console.error('Failed to create item:', error)
           }
         } catch (error) {
@@ -300,21 +303,21 @@ export default function BulkImageImportDialog({
       }
 
       if (successCount > 0) {
-        toast.success(`Successfully created ${successCount} item${successCount > 1 ? 's' : ''}!`)
+        toast.success(Ti.createdN.replace('{n}', String(successCount)))
         onSuccess(successCount)
         onOpenChange(false)
       } else {
         showAlert({
-          title: 'Error',
-          message: 'Failed to create items. Please try again.',
+          title: Ti.error,
+          message: Ti.createItemsFailed,
           type: 'error',
         })
       }
     } catch (error) {
       console.error('Error submitting items:', error)
       showAlert({
-        title: 'Error',
-        message: 'An error occurred while creating items.',
+        title: Ti.error,
+        message: Ti.createItemsError,
         type: 'error',
       })
     } finally {
@@ -356,7 +359,7 @@ export default function BulkImageImportDialog({
               >
                 <Upload className="mx-auto h-12 w-12 text-[var(--text-muted)] mb-4" />
                 <p className="text-lg font-medium text-[var(--text-primary)] mb-2">
-                  Drag & drop images here
+                  {Ti.dropHere}
                 </p>
                 <p className="text-sm text-[var(--text-secondary)] mb-4">
                   or click to browse files
@@ -370,12 +373,12 @@ export default function BulkImageImportDialog({
                   {uploading ? (
                     <>
                       <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                      Uploading...
+                      {Ti.uploading}
                     </>
                   ) : (
                     <>
                       <ImageIcon className="mr-2 h-4 w-4" />
-                      Select Images
+                      {Ti.selectImages}
                     </>
                   )}
                 </Button>
@@ -408,7 +411,7 @@ export default function BulkImageImportDialog({
                       className="border-[var(--border-hover)] text-[var(--text-primary)]"
                     >
                       <Plus className="mr-2 h-4 w-4" />
-                      Add More
+                      {Ti.addMore}
                     </Button>
                   </div>
                   <div className="grid grid-cols-4 sm:grid-cols-6 md:grid-cols-8 gap-4">
@@ -416,7 +419,7 @@ export default function BulkImageImportDialog({
                       <div key={index} className="relative group">
                         <img
                           src={image}
-                          alt={`Preview ${index + 1}`}
+                          alt={Ti.previewN.replace('{n}', String(index + 1))}
                           className="w-full aspect-[2/3] object-cover rounded border border-[var(--border-color)]"
                         />
                         <button
@@ -469,7 +472,7 @@ export default function BulkImageImportDialog({
                       }}
                       className="border-[var(--border-hover)] text-[var(--text-primary)]"
                     >
-                      Apply to All
+                      {Ti.applyAll}
                     </Button>
                   </div>
                   <p className="text-xs text-[var(--text-secondary)] mt-2">
@@ -488,7 +491,7 @@ export default function BulkImageImportDialog({
                         <div className="relative">
                           <img
                             src={item.image}
-                            alt={`Item ${index + 1}`}
+                            alt={Ti.itemN.replace('{n}', String(index + 1))}
                             className="w-full aspect-[2/3] object-cover rounded border border-[var(--border-color)]"
                           />
                           <div className="absolute top-1 left-1 bg-black/60 text-white text-xs px-1.5 py-0.5 rounded">
@@ -500,17 +503,17 @@ export default function BulkImageImportDialog({
                         <div className="space-y-3">
                           <div className="grid grid-cols-[1fr_80px] gap-2">
                             <div>
-                              <Label className="text-xs text-[var(--text-secondary)]">Name *</Label>
+                              <Label className="text-xs text-[var(--text-secondary)]">{Ti.name}</Label>
                               <Input
                                 value={item.name}
                                 onChange={(e) => updateItem(index, { name: e.target.value })}
-                                placeholder="Item name"
+                                placeholder={Ti.itemName}
                                 className="bg-[var(--bg-secondary)] border-[var(--border-hover)] text-[var(--text-primary)] text-sm"
                                 required
                               />
                             </div>
                             <div>
-                              <Label className="text-xs text-[var(--text-secondary)]">Number</Label>
+                              <Label className="text-xs text-[var(--text-secondary)]">{Ti.number}</Label>
                               <Input
                                 type="number"
                                 value={item.number}
@@ -579,7 +582,7 @@ export default function BulkImageImportDialog({
                                       className="w-full px-2 py-1 text-sm bg-[var(--bg-secondary)] border border-[var(--border-hover)] rounded text-[var(--text-primary)]"
                                       required={field.required}
                                       >
-                                        <option value="">Select...</option>
+                                        <option value="">{Ti.select}</option>
                                         {field.options.map((opt: string) => (
                                           <option key={opt} value={opt}>
                                             {opt}
@@ -595,7 +598,7 @@ export default function BulkImageImportDialog({
                           {/* Optional Fields (collapsible or shown if template has few fields) */}
                           <div className="grid grid-cols-3 gap-2 text-xs">
                             <div>
-                              <Label className="text-xs text-[var(--text-secondary)]">Condition</Label>
+                              <Label className="text-xs text-[var(--text-secondary)]">{Ti.condition}</Label>
                               <Input
                                 value={item.wear}
                                 onChange={(e) => updateItem(index, { wear: e.target.value })}
@@ -604,7 +607,7 @@ export default function BulkImageImportDialog({
                               />
                             </div>
                             <div>
-                              <Label className="text-xs text-[var(--text-secondary)]">Rating</Label>
+                              <Label className="text-xs text-[var(--text-secondary)]">{Ti.rating}</Label>
                               <Input
                                 type="number"
                                 min="1"
@@ -616,7 +619,7 @@ export default function BulkImageImportDialog({
                               />
                             </div>
                             <div>
-                              <Label className="text-xs text-[var(--text-secondary)]">Date</Label>
+                              <Label className="text-xs text-[var(--text-secondary)]">{Ti.date}</Label>
                               <Input
                                 type="date"
                                 value={item.logDate}
@@ -651,10 +654,10 @@ export default function BulkImageImportDialog({
             {step === 'details' ? (
               <>
                 <ChevronLeft className="mr-2 h-4 w-4" />
-                Back
+                {Ti.back}
               </>
             ) : (
-              'Cancel'
+              Ti.cancel
             )}
           </Button>
           <div className="flex gap-2">
@@ -665,7 +668,7 @@ export default function BulkImageImportDialog({
                 disabled={uploadedImages.length === 0 || uploading}
                 className="accent-button text-white"
               >
-                Next
+                {Ti.next}
                 <ChevronRight className="ml-2 h-4 w-4" />
               </Button>
             ) : (
@@ -678,10 +681,10 @@ export default function BulkImageImportDialog({
                 {loading ? (
                   <>
                     <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                    Creating...
+                    {Ti.creating}
                   </>
                 ) : (
-                  `Create ${items.length} Item${items.length > 1 ? 's' : ''}`
+                  Ti.createN.replace('{n}', String(items.length))
                 )}
               </Button>
             )}

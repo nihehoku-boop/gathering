@@ -18,7 +18,7 @@ import {
 } from '@/components/ui/card'
 import { stringifyTags, parseTags, LANGUAGE_REGION_TAGS, getTagColor } from '@/lib/tags'
 import TagSelector from '@/components/TagSelector'
-import { ITEM_TEMPLATES, TemplateField } from '@/lib/item-templates'
+import { templatesFor, TemplateField } from '@/lib/item-templates'
 import { AVAILABLE_CATEGORIES, normalizeCategory } from '@/lib/categories'
 import { X, Plus, Trash2, GripVertical } from 'lucide-react'
 import ImageUpload from './ImageUpload'
@@ -69,6 +69,7 @@ export default function EditCollectionDialog({
   collection,
   onSuccess,
 }: EditCollectionDialogProps) {
+  const { locale } = useI18n()
   const D = useI18n().messages.dlg
   const [name, setName] = useState('')
   const [description, setDescription] = useState('')
@@ -463,7 +464,7 @@ export default function EditCollectionDialog({
                 disabled={loading}
                 className="w-full px-3 py-2 bg-[var(--bg-tertiary)] border border-[var(--border-hover)] rounded-md text-[var(--text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-color)] disabled:opacity-50 disabled:cursor-not-allowed"
               >
-                {ITEM_TEMPLATES.map((t) => (
+                {templatesFor(locale).map((t) => (
                   <option key={t.id} value={t.id}>
                     {t.icon} {t.name} - {t.description}
                   </option>

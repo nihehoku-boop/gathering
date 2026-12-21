@@ -18,7 +18,7 @@ import {
 import AlertDialog from './ui/alert-dialog'
 import { useAlert } from '@/hooks/useAlert'
 import ImageUpload from './ImageUpload'
-import { getTemplateFields, ITEM_TEMPLATES } from '@/lib/item-templates'
+import { getTemplateFields, templatesFor } from '@/lib/item-templates'
 
 interface AddItemDialogProps {
   open: boolean
@@ -37,6 +37,7 @@ export default function AddItemDialog({
   customFieldDefinitions,
   onSuccess,
 }: AddItemDialogProps) {
+  const { locale } = useI18n()
   const D = useI18n().messages.dlg
   const [name, setName] = useState('')
   const [number, setNumber] = useState('')
@@ -63,10 +64,10 @@ export default function AddItemDialog({
           return []
         }
       })()
-    : getTemplateFields(collectionTemplate)
+    : getTemplateFields(collectionTemplate, locale)
 
   // Get template info for display
-  const currentTemplate = ITEM_TEMPLATES.find(t => t.id === collectionTemplate)
+  const currentTemplate = templatesFor(locale).find(t => t.id === collectionTemplate)
 
   // Reset form when dialog opens
   useEffect(() => {
@@ -111,7 +112,7 @@ export default function AddItemDialog({
           if (value === undefined || value === null || value === '') {
             showAlert({
               title: D.validation,
-              message: `"${field.label}" is required`,
+              message: D.fieldRequired.replace('{field}', field.label),
               type: 'error',
             })
             setLoading(false)
@@ -467,7 +468,7 @@ export default function AddItemDialog({
                         required={field.required}
                         className="w-full px-3 py-2 bg-[var(--bg-tertiary)] border border-[var(--border-hover)] rounded-md text-[var(--text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-color)]"
                       >
-                        <option value="">Select {field.label}</option>
+                        <option value="">{D.selectField.replace('{field}', field.label)}</option>
                         {field.options.map((option: string) => (
                           <option key={option} value={option}>
                             {option}
