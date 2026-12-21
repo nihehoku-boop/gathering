@@ -1,5 +1,6 @@
 'use client'
 
+import { useI18n } from '@/lib/i18n/client'
 import { useState, useRef, useEffect } from 'react'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -21,6 +22,7 @@ export default function TagSelector({
   allowCustom = true,
   compact = false
 }: TagSelectorProps) {
+  const Tx = useI18n().messages.dlg2
   const [isOpen, setIsOpen] = useState(false)
   const [searchQuery, setSearchQuery] = useState('')
   const [customTagInput, setCustomTagInput] = useState('')
@@ -95,7 +97,7 @@ export default function TagSelector({
                     type="button"
                     onClick={() => removeTag(tag)}
                     className="hover:opacity-70 smooth-transition"
-                    aria-label={`Remove ${tag} tag`}
+                    aria-label={Tx.removeTag.replace('{tag}', tag)}
                   >
                     <X className="h-3 w-3" />
                   </button>
@@ -132,7 +134,7 @@ export default function TagSelector({
                 <Search className="absolute left-2 top-1/2 -translate-y-1/2 h-4 w-4 text-[var(--text-muted)]" />
                 <Input
                   type="text"
-                  placeholder="Search tags..."
+                  placeholder={Tx.searchTags}
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   className="pl-8 bg-[var(--bg-tertiary)] border-[var(--border-hover)] text-[var(--text-primary)] text-sm"
@@ -171,7 +173,7 @@ export default function TagSelector({
                 </div>
               ) : (
                 <div className="text-center py-4 text-[var(--text-muted)] text-sm">
-                  {searchQuery ? 'No tags found' : 'All tags selected'}
+                  {searchQuery ? Tx.noTags : Tx.allTags}
                 </div>
               )}
             </div>
@@ -182,7 +184,7 @@ export default function TagSelector({
                 <div className="flex gap-2">
                   <Input
                     type="text"
-                    placeholder="Create custom tag..."
+                    placeholder={Tx.createTag}
                     value={customTagInput}
                     onChange={(e) => setCustomTagInput(e.target.value)}
                     onKeyDown={(e) => {
@@ -200,11 +202,11 @@ export default function TagSelector({
                     className="px-3 py-2 bg-[var(--accent-color)] text-[var(--accent-ink)] rounded-md hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed smooth-transition flex items-center gap-1"
                   >
                     <Plus className="h-4 w-4" />
-                    Add
+                    {Tx.add}
                   </button>
                 </div>
                 <p className="text-xs text-[var(--text-muted)] mt-1">
-                  Press Enter or click Add to create a custom tag
+                  {Tx.createTagHint}
                 </p>
               </div>
             )}
@@ -242,7 +244,7 @@ export default function TagSelector({
                   type="button"
                   onClick={() => removeTag(tag)}
                   className="hover:opacity-70 smooth-transition"
-                  aria-label={`Remove ${tag} tag`}
+                  aria-label={Tx.removeTag.replace('{tag}', tag)}
                 >
                   <X className="h-3 w-3" />
                 </button>
@@ -261,8 +263,8 @@ export default function TagSelector({
         >
           <span className="text-sm">
             {selectedTags.length > 0 
-              ? `${selectedTags.length} tag${selectedTags.length !== 1 ? 's' : ''} selected`
-              : 'Select tags...'}
+              ? Tx.nSelected.replace('{n}', String(selectedTags.length))
+              : Tx.selectTags}
           </span>
           {isOpen ? (
             <ChevronUp className="h-4 w-4" />
@@ -279,7 +281,7 @@ export default function TagSelector({
                 <Search className="absolute left-2 top-1/2 -translate-y-1/2 h-4 w-4 text-[var(--text-muted)]" />
                 <Input
                   type="text"
-                  placeholder="Search tags..."
+                  placeholder={Tx.searchTags}
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   className="pl-8 bg-[var(--bg-tertiary)] border-[var(--border-hover)] text-[var(--text-primary)] text-sm"
@@ -318,7 +320,7 @@ export default function TagSelector({
                 </div>
               ) : (
                 <div className="text-center py-4 text-[var(--text-muted)] text-sm">
-                  {searchQuery ? 'No tags found' : 'All tags selected'}
+                  {searchQuery ? Tx.noTags : Tx.allTags}
                 </div>
               )}
             </div>
@@ -329,7 +331,7 @@ export default function TagSelector({
                 <div className="flex gap-2">
                   <Input
                     type="text"
-                    placeholder="Create custom tag..."
+                    placeholder={Tx.createTag}
                     value={customTagInput}
                     onChange={(e) => setCustomTagInput(e.target.value)}
                     onKeyDown={(e) => {
@@ -347,11 +349,11 @@ export default function TagSelector({
                     className="px-3 py-2 bg-[var(--accent-color)] text-[var(--accent-ink)] rounded-md hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed smooth-transition flex items-center gap-1"
                   >
                     <Plus className="h-4 w-4" />
-                    Add
+                    {Tx.add}
                   </button>
                 </div>
                 <p className="text-xs text-[var(--text-muted)] mt-1">
-                  Press Enter or click Add to create a custom tag
+                  {Tx.createTagHint}
                 </p>
               </div>
             )}

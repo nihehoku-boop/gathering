@@ -1,5 +1,6 @@
 'use client'
 
+import { useI18n } from '@/lib/i18n/client'
 import { useState, useEffect } from 'react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -32,6 +33,7 @@ export default function CreateCollectionDialog({
   onOpenChange,
   onSuccess,
 }: CreateCollectionDialogProps) {
+  const D = useI18n().messages.dlg
   const [name, setName] = useState('')
   const [description, setDescription] = useState('')
   const [category, setCategory] = useState<string>(DEFAULT_CATEGORY)
@@ -107,17 +109,17 @@ export default function CreateCollectionDialog({
       })
 
       if (res.ok) {
-        toast.success('Collection created successfully!')
+        toast.success(D.created)
         // Form reset is handled by useEffect when dialog closes
         onOpenChange(false)
         onSuccess()
       } else {
         const errorData = await res.json()
-        toast.error(errorData.error || 'Failed to create collection')
+        toast.error(errorData.error || D.createFailed)
       }
     } catch (error) {
       console.error('Error creating collection:', error)
-      toast.error('An error occurred while creating the collection')
+      toast.error(D.createError)
     } finally {
       setLoading(false)
     }
@@ -135,15 +137,15 @@ export default function CreateCollectionDialog({
     <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4 animate-fade-in">
       <Card className="w-full max-w-md max-h-[90vh] bg-[var(--bg-secondary)] border-[var(--border-color)] animate-scale-in flex flex-col">
         <CardHeader className="flex-shrink-0">
-          <CardTitle className="text-[var(--text-primary)]">Create New Collection</CardTitle>
+          <CardTitle className="text-[var(--text-primary)]">{D.createTitle}</CardTitle>
           <CardDescription className="text-[var(--text-secondary)]">
-            Add a new collection to track your items
+            {D.createLead}
           </CardDescription>
         </CardHeader>
         <form onSubmit={handleSubmit} className="flex flex-col flex-1 min-h-0">
           <CardContent className="space-y-4 overflow-y-auto flex-1 min-h-0">
             <div className="space-y-2">
-              <Label htmlFor="name" className="text-[var(--text-primary)]">Collection Name *</Label>
+              <Label htmlFor="name" className="text-[var(--text-primary)]">{D.collectionName}</Label>
               <Input
                 id="name"
                 value={name}
@@ -155,14 +157,14 @@ export default function CreateCollectionDialog({
             </div>
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
-                <Label htmlFor="folder" className="text-[var(--text-primary)]">Folder</Label>
+                <Label htmlFor="folder" className="text-[var(--text-primary)]">{D.folder}</Label>
                 <select
                   id="folder"
                   value={folderId}
                   onChange={(e) => setFolderId(e.target.value)}
                   className="w-full px-3 py-2 bg-[var(--bg-tertiary)] border border-[var(--border-hover)] rounded-md text-[var(--text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-color)]"
                 >
-                  <option value="">No Folder</option>
+                  <option value="">{D.noFolder}</option>
                   {folders.map((folder) => (
                     <option key={folder.id} value={folder.id}>
                       {folder.name}
@@ -172,7 +174,7 @@ export default function CreateCollectionDialog({
               </div>
             </div>
             <div className="space-y-2">
-              <Label htmlFor="template" className="text-[var(--text-primary)]">Item Template</Label>
+              <Label htmlFor="template" className="text-[var(--text-primary)]">{D.template}</Label>
               <select
                 id="template"
                 value={template}
@@ -191,7 +193,7 @@ export default function CreateCollectionDialog({
               </select>
               <div className="flex items-center justify-between">
                 <p className="text-xs text-[var(--text-muted)]">
-                  Choose a template to customize the fields available when editing items.
+                  {D.templateHint}
                 </p>
                 <button
                   type="button"
@@ -199,7 +201,7 @@ export default function CreateCollectionDialog({
                   className="flex items-center gap-1 text-xs text-[var(--accent-text)] hover:text-[var(--accent-color-hover)] smooth-transition"
                 >
                   <Info className="h-3 w-3" />
-                  {showTemplatePreview ? 'Hide' : 'Preview'} Fields
+                  {showTemplatePreview ? D.hideFields : D.previewFields}
                   {showTemplatePreview ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />}
                 </button>
               </div>
@@ -220,19 +222,19 @@ export default function CreateCollectionDialog({
               )}
             </div>
             <div className="space-y-2">
-              <Label htmlFor="description" className="text-[var(--text-primary)]">Description</Label>
+              <Label htmlFor="description" className="text-[var(--text-primary)]">{D.description}</Label>
               <Textarea
                 id="description"
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
-                placeholder="Optional description of your collection"
+                placeholder={D.descriptionPlaceholder}
                 rows={3}
                 className="bg-[var(--bg-tertiary)] border-[var(--border-hover)] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--info-color)] smooth-transition"
               />
             </div>
             <div className="space-y-2">
               <div className="flex items-center justify-between">
-                <Label htmlFor="coverImage" className="text-[var(--text-primary)]">Cover Image</Label>
+                <Label htmlFor="coverImage" className="text-[var(--text-primary)]">{D.coverImage}</Label>
                 <button
                   type="button"
                   onClick={() => setShowCoverImageUrl(!showCoverImageUrl)}
@@ -260,23 +262,23 @@ export default function CreateCollectionDialog({
                 />
               )}
               <div className="mt-2">
-                <Label htmlFor="coverImageFit" className="text-sm text-[var(--text-primary)]">Image Fit</Label>
+                <Label htmlFor="coverImageFit" className="text-sm text-[var(--text-primary)]">{D.imageFit}</Label>
                 <select
                   id="coverImageFit"
                   value={coverImageFit}
                   onChange={(e) => setCoverImageFit(e.target.value)}
                   className="w-full px-3 py-2 bg-[var(--bg-tertiary)] border border-[var(--border-hover)] rounded-md text-[var(--text-primary)] text-sm focus:outline-none focus:ring-2 focus:ring-[var(--accent-color)] mt-1"
                 >
-                  <option value="cover">Fill (Cover) - Image fills the entire box, may be cropped</option>
-                  <option value="contain">Fit (Contain) - Image fits within box, may have empty space</option>
+                  <option value="cover">{D.fitCover}</option>
+                  <option value="contain">{D.fitContain}</option>
                 </select>
                 <p className="text-xs text-[var(--text-muted)] mt-1">
-                  Choose how the cover image should be displayed in collection cards.
+                  {D.fitHint}
                 </p>
               </div>
             </div>
             <div className="space-y-2">
-              <Label className="text-[var(--text-primary)]">Language/Region</Label>
+              <Label className="text-[var(--text-primary)]">{D.language}</Label>
               <div className="flex flex-wrap gap-2">
                 {LANGUAGE_REGION_TAGS.map((tag) => {
                   const isSelected = selectedTags.includes(tag)
@@ -303,13 +305,13 @@ export default function CreateCollectionDialog({
                 })}
               </div>
               <p className="text-xs text-[var(--text-muted)]">
-                Quick-select language/region tags for this collection.
+                {D.languageHint}
               </p>
             </div>
             <TagSelector
               selectedTags={selectedTags}
               onChange={setSelectedTags}
-              label="Tags"
+              label={D.tags}
               allowCustom={true}
             />
           </CardContent>
@@ -320,14 +322,14 @@ export default function CreateCollectionDialog({
               onClick={() => onOpenChange(false)}
               className="border-[var(--border-hover)] text-[var(--text-primary)] hover:bg-[var(--bg-tertiary)] smooth-transition"
             >
-              Cancel
+              {D.cancel}
             </Button>
             <Button 
               type="submit" 
               disabled={loading}
               className="accent-button text-white smooth-transition"
             >
-              {loading ? 'Creating...' : 'Create Collection'}
+              {loading ? D.creating : D.create}
             </Button>
           </CardFooter>
         </form>

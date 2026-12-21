@@ -1,5 +1,6 @@
 'use client'
 
+import { useI18n } from '@/lib/i18n/client'
 import { useState, useEffect, useMemo } from 'react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -38,6 +39,7 @@ export default function BulkImportDialog({
   apiEndpoint = '/api/items/bulk',
   isRecommendedCollection = false,
 }: BulkImportDialogProps) {
+  const Tx = useI18n().messages.dlg2
   const [loading, setLoading] = useState(false)
   const [activeTab, setActiveTab] = useState('images')
 
@@ -288,7 +290,7 @@ export default function BulkImportDialog({
 
   const handleImport = async (items: Array<{ name: string; number: number | null; customFields?: Record<string, any> }>) => {
     if (items.length === 0) {
-      alert('No items to import')
+      alert(Tx.noItems)
       return
     }
 
@@ -329,11 +331,11 @@ export default function BulkImportDialog({
         onSuccess(count)
       } else {
         const error = await res.json()
-        alert(`Error: ${error.error || 'Failed to import items'}`)
+        alert(Tx.errorMsg.replace('{msg}', error.error || Tx.importFailed))
       }
     } catch (error) {
       console.error('Error importing items:', error)
-      alert('Failed to import items')
+      alert(Tx.importFailed)
     } finally {
       setLoading(false)
     }
@@ -344,20 +346,20 @@ export default function BulkImportDialog({
 
     if (activeTab === 'numbered') {
       if (!seriesName.trim()) {
-        alert('Please enter a series name')
+        alert(Tx.seriesRequired)
         return
       }
       items = generateNumberedSeries()
     } else if (activeTab === 'csv') {
       items = parseCSV(csvText)
       if (items.length === 0) {
-        alert('No valid items found in CSV')
+        alert(Tx.noneInList)
         return
       }
     } else if (activeTab === 'manual') {
       items = parseManualList(manualList)
       if (items.length === 0) {
-        alert('No items found in list')
+        alert(Tx.noneInList)
         return
       }
     }
@@ -413,35 +415,35 @@ export default function BulkImportDialog({
     <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
       <Card className="w-full max-w-2xl max-h-[90vh] flex flex-col">
         <CardHeader className="flex-shrink-0">
-          <CardTitle>Bulk Import Items</CardTitle>
+          <CardTitle>{Tx.bulkTitle}</CardTitle>
           <CardDescription>
-            Add multiple items to your collection at once
+            {Tx.bulkLead}
           </CardDescription>
         </CardHeader>
         <CardContent className="flex-1 overflow-y-auto">
           <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
             <TabsList className="grid w-full grid-cols-4">
               <TabsTrigger value="images">🖼️ Upload Images</TabsTrigger>
-              <TabsTrigger value="numbered">Numbered Series</TabsTrigger>
-              <TabsTrigger value="csv">CSV Import</TabsTrigger>
-              <TabsTrigger value="manual">Manual List</TabsTrigger>
+              <TabsTrigger value="numbered">{Tx.tabNumbered}</TabsTrigger>
+              <TabsTrigger value="csv">{Tx.tabCsv}</TabsTrigger>
+              <TabsTrigger value="manual">{Tx.tabManual}</TabsTrigger>
             </TabsList>
 
             <TabsContent value="images" className="space-y-4 mt-4 text-center py-8">
               <p className="text-[var(--text-secondary)] mb-4">
-                Upload images first, then fill out details for each item.
+                {Tx.uploadFirst}
               </p>
               <Button
                 onClick={() => setActiveTab('images')}
                 className="accent-button text-white"
               >
-                Go to Upload Images
+                {Tx.goUpload}
               </Button>
             </TabsContent>
 
             <TabsContent value="numbered" className="space-y-4 mt-4">
               <div className="space-y-2">
-                <Label htmlFor="seriesName">Series Name *</Label>
+                <Label htmlFor="seriesName">{Tx.seriesName}</Label>
                 <Input
                   id="seriesName"
                   value={seriesName}
@@ -451,7 +453,7 @@ export default function BulkImportDialog({
               </div>
               <div className="grid grid-cols-3 gap-4">
                 <div className="space-y-2">
-                  <Label htmlFor="prefix">Prefix</Label>
+                  <Label htmlFor="prefix">{Tx.prefix}</Label>
                   <Input
                     id="prefix"
                     value={prefix}
@@ -460,7 +462,7 @@ export default function BulkImportDialog({
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="startNumber">Start Number</Label>
+                  <Label htmlFor="startNumber">{Tx.start}</Label>
                   <Input
                     id="startNumber"
                     type="number"
@@ -470,7 +472,7 @@ export default function BulkImportDialog({
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="endNumber">End Number</Label>
+                  <Label htmlFor="endNumber">{Tx.end}</Label>
                   <Input
                     id="endNumber"
                     type="number"
@@ -488,51 +490,51 @@ export default function BulkImportDialog({
             <TabsContent value="csv" className="space-y-4 mt-4">
               <div className="space-y-4">
                 <div className="space-y-2">
-                  <Label htmlFor="csvText">CSV Data *</Label>
+                  <Label htmlFor="csvText">{Tx.csvData}</Label>
                   <Textarea
                     id="csvText"
                     value={csvText}
                     onChange={(e) => setCsvText(e.target.value)}
-                    placeholder="Format examples:&#10;number,name&#10;1,LTB #1&#10;2,LTB #2&#10;&#10;Or just names:&#10;LTB #1&#10;LTB #2&#10;&#10;Supports comma, semicolon, tab, pipe, or space delimiters"
+                    placeholder={Tx.csvPlaceholder}
                     rows={8}
                   />
                 </div>
                 
                 <div className="border-t border-[var(--border-color)] pt-4 space-y-4">
                   <div className="space-y-1">
-                    <Label className="text-base font-semibold text-[var(--text-primary)]">CSV Parsing Options</Label>
-                    <p className="text-xs text-[var(--text-secondary)]">Configure how the CSV data should be parsed</p>
+                    <Label className="text-base font-semibold text-[var(--text-primary)]">{Tx.csvOptions}</Label>
+                    <p className="text-xs text-[var(--text-secondary)]">{Tx.csvOptionsHint}</p>
                   </div>
                   
                   <div className="grid grid-cols-2 gap-4">
                     <div className="space-y-2">
-                      <Label htmlFor="csvDelimiter" className="text-[var(--text-primary)]">Field Delimiter *</Label>
+                      <Label htmlFor="csvDelimiter" className="text-[var(--text-primary)]">{Tx.delimiter}</Label>
                       <select
                         id="csvDelimiter"
                         value={csvDelimiter}
                         onChange={(e) => setCsvDelimiter(e.target.value)}
                         className="w-full px-3 py-2 bg-[var(--bg-tertiary)] border border-[var(--border-hover)] rounded-md text-[var(--text-primary)] text-sm focus:outline-none focus:ring-2 focus:ring-[var(--accent-color)]"
                       >
-                        <option value=",">Comma (,)</option>
-                        <option value=";">Semicolon (;)</option>
-                        <option value="\t">Tab</option>
-                        <option value="|">Pipe (|)</option>
-                        <option value=" ">Space</option>
+                        <option value=",">{Tx.comma}</option>
+                        <option value=";">{Tx.semicolon}</option>
+                        <option value="\t">{Tx.tab}</option>
+                        <option value="|">{Tx.pipe}</option>
+                        <option value=" ">{Tx.space}</option>
                       </select>
                     </div>
                     
                     <div className="space-y-2">
-                      <Label htmlFor="csvNumberPattern" className="text-[var(--text-primary)]">Number Detection *</Label>
+                      <Label htmlFor="csvNumberPattern" className="text-[var(--text-primary)]">{Tx.numberDetect}</Label>
                       <select
                         id="csvNumberPattern"
                         value={csvNumberPattern}
                         onChange={(e) => setCsvNumberPattern(e.target.value)}
                         className="w-full px-3 py-2 bg-[var(--bg-tertiary)] border border-[var(--border-hover)] rounded-md text-[var(--text-primary)] text-sm focus:outline-none focus:ring-2 focus:ring-[var(--accent-color)]"
                       >
-                        <option value="auto">Auto-detect</option>
-                        <option value="first">First column is number</option>
-                        <option value="last">Last column is number</option>
-                        <option value="extract">Extract from name</option>
+                        <option value="auto">{Tx.auto}</option>
+                        <option value="first">{Tx.firstCol}</option>
+                        <option value="last">{Tx.lastCol}</option>
+                        <option value="extract">{Tx.fromName}</option>
                       </select>
                     </div>
                   </div>
@@ -545,7 +547,7 @@ export default function BulkImportDialog({
                         onChange={(e) => setCsvSkipHeader(e.target.checked)}
                         className="w-4 h-4 rounded border-[var(--border-hover)] bg-[var(--bg-tertiary)] text-[var(--accent-text)] focus:ring-[var(--accent-color)]"
                       />
-                      <span className="text-sm text-[var(--text-primary)]">Skip first row (header)</span>
+                      <span className="text-sm text-[var(--text-primary)]">{Tx.skipHeader}</span>
                     </label>
                     
                     <label className="flex items-center gap-2 cursor-pointer">
@@ -555,7 +557,7 @@ export default function BulkImportDialog({
                         onChange={(e) => setCsvTrimWhitespace(e.target.checked)}
                         className="w-4 h-4 rounded border-[var(--border-hover)] bg-[var(--bg-tertiary)] text-[var(--accent-text)] focus:ring-[var(--accent-color)]"
                       />
-                      <span className="text-sm text-[var(--text-primary)]">Trim whitespace</span>
+                      <span className="text-sm text-[var(--text-primary)]">{Tx.trim}</span>
                     </label>
                   </div>
                   
@@ -574,9 +576,9 @@ export default function BulkImportDialog({
 
               {csvDetectedColumns.length > 0 && templateFields.length > 0 && (
                 <div className="space-y-2 border-t pt-4">
-                  <Label>Map CSV Columns to Fields</Label>
+                  <Label>{Tx.mapColumns}</Label>
                   <div className="text-xs text-muted-foreground mb-2">
-                    Map each CSV column to a template field. Leave unmapped to ignore.
+                    {Tx.mapHint}
                   </div>
                   <div className="space-y-2 max-h-48 overflow-y-auto">
                     {csvDetectedColumns.map((col, index) => {
@@ -642,7 +644,7 @@ export default function BulkImportDialog({
 
             <TabsContent value="manual" className="space-y-4 mt-4">
               <div className="space-y-2">
-                <Label htmlFor="manualList">Item Names (one per line) *</Label>
+                <Label htmlFor="manualList">{Tx.manualNames}</Label>
                 <Textarea
                   id="manualList"
                   value={manualList}
@@ -659,7 +661,7 @@ export default function BulkImportDialog({
 
           {getItemCount() > 0 && (
             <div className="mt-4 p-3 bg-muted rounded-md">
-              <div className="text-sm font-medium mb-2">Preview (first 5 items):</div>
+              <div className="text-sm font-medium mb-2">{Tx.previewFirst}</div>
               <ul className="text-sm space-y-1">
                 {previewItems().map((item, idx) => (
                   <li key={idx}>
@@ -688,10 +690,10 @@ export default function BulkImportDialog({
             variant="outline"
             onClick={() => onOpenChange(false)}
           >
-            Cancel
+            {Tx.cancel}
           </Button>
           <Button onClick={handleSubmit} disabled={loading || getItemCount() === 0}>
-            {loading ? 'Importing...' : `Import ${getItemCount()} Items`}
+            {loading ? Tx.importing : Tx.importN.replace('{n}', String(getItemCount()))}
           </Button>
         </CardFooter>
       </Card>

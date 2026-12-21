@@ -1,5 +1,6 @@
 'use client'
 
+import { useI18n } from '@/lib/i18n/client'
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
@@ -11,6 +12,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Mail, Lock, User, AlertCircle, CheckCircle } from 'lucide-react'
 
 export default function SignUpPage() {
+  const A = useI18n().messages.authUp
   const router = useRouter()
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
@@ -26,23 +28,23 @@ export default function SignUpPage() {
     setError('')
 
     if (password !== confirmPassword) {
-      setError('Passwords do not match')
+      setError(A.mismatch)
       return
     }
 
     if (password.length < 10) {
-      setError('Password must be at least 10 characters long')
+      setError(A.pwRule)
       return
     }
 
     const trimmedName = name.trim()
     if (!trimmedName) {
-      setError('Name is required')
+      setError(A.nameRequired)
       return
     }
 
     if (humanCheckAnswer.trim() !== '4') {
-      setError('Please answer the bot protection question correctly')
+      setError(A.botWrong)
       return
     }
 
@@ -68,7 +70,7 @@ export default function SignUpPage() {
           router.push('/auth/signin')
         }, 2000)
       } else {
-        setError(data.error || 'Failed to create account')
+        setError(data.error || A.failed)
       }
     } catch (error) {
       console.error('Sign up error:', error)
@@ -80,17 +82,17 @@ export default function SignUpPage() {
 
   return (
     <div className="relative z-10 min-h-screen flex flex-col items-center justify-center gap-7 px-4 py-10">
-      <Link href="/" className="flex items-center gap-2.5 text-[var(--text-primary)]" aria-label="Colletro home">
+      <Link href="/" className="flex items-center gap-2.5 text-[var(--text-primary)]" aria-label={A.home}>
           <LogoIcon width={36} height={36} />
           <span className="text-xl font-extrabold tracking-[-0.02em]">Colletro</span>
         </Link>
         <Card className="w-full max-w-md bg-[var(--bg-secondary)] border-[var(--border-color)]">
         <CardHeader className="space-y-2">
           <CardTitle className="text-[30px] font-extrabold text-center text-[var(--text-primary)] tracking-[-0.03em]">
-            Create Account
+            {A.title}
           </CardTitle>
           <CardDescription className="text-center text-[var(--text-secondary)]">
-            Sign up to start collecting
+            {A.lead}
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -98,13 +100,13 @@ export default function SignUpPage() {
             <div className="text-center py-8">
               <CheckCircle className="mx-auto h-16 w-16 text-[var(--accent-text)] mb-4" />
               <h3 className="text-xl font-semibold text-[var(--text-primary)] mb-2">
-                Account Created!
+                {A.created}
               </h3>
               <p className="text-[var(--text-secondary)] mb-4">
-                We've sent a verification email to your inbox. Please check your email and click the verification link to activate your account.
+                {A.createdBody}
               </p>
               <p className="text-sm text-[var(--text-secondary)]">
-                Redirecting to sign in...
+                {A.redirecting}
               </p>
             </div>
           ) : (
@@ -117,13 +119,13 @@ export default function SignUpPage() {
               )}
               <form onSubmit={handleSubmit} className="space-y-5">
                 <div className="space-y-2">
-                  <Label htmlFor="name" className="text-[var(--text-primary)]">Name *</Label>
+                  <Label htmlFor="name" className="text-[var(--text-primary)]">{A.name}</Label>
                   <div className="relative">
                     <User className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-[var(--text-secondary)]" />
                     <Input
                       id="name"
                       type="text"
-                      placeholder="Your name"
+                      placeholder={A.namePlaceholder}
                       value={name}
                       onChange={(e) => setName(e.target.value)}
                       required
@@ -132,7 +134,7 @@ export default function SignUpPage() {
                   </div>
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="email" className="text-[var(--text-primary)]">Email *</Label>
+                  <Label htmlFor="email" className="text-[var(--text-primary)]">{A.email}</Label>
                   <div className="relative">
                     <Mail className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-[var(--text-secondary)]" />
                     <Input
@@ -147,13 +149,13 @@ export default function SignUpPage() {
                   </div>
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="password" className="text-[var(--text-primary)]">Password *</Label>
+                  <Label htmlFor="password" className="text-[var(--text-primary)]">{A.password}</Label>
                   <div className="relative">
                     <Lock className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-[var(--text-secondary)]" />
                     <Input
                       id="password"
                       type="password"
-                      placeholder="At least 10 characters"
+                      placeholder={A.pwPlaceholder}
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
                       required
@@ -166,13 +168,13 @@ export default function SignUpPage() {
                   </p>
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="confirmPassword" className="text-[var(--text-primary)]">Confirm Password *</Label>
+                  <Label htmlFor="confirmPassword" className="text-[var(--text-primary)]">{A.confirm}</Label>
                   <div className="relative">
                     <Lock className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-[var(--text-secondary)]" />
                     <Input
                       id="confirmPassword"
                       type="password"
-                      placeholder="Confirm your password"
+                      placeholder={A.confirmPlaceholder}
                       value={confirmPassword}
                       onChange={(e) => setConfirmPassword(e.target.value)}
                       required
@@ -181,12 +183,12 @@ export default function SignUpPage() {
                   </div>
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="humanCheckAnswer" className="text-[var(--text-primary)]">What is 2 + 2? *</Label>
+                  <Label htmlFor="humanCheckAnswer" className="text-[var(--text-primary)]">{A.bot}</Label>
                   <Input
                     id="humanCheckAnswer"
                     type="text"
                     inputMode="numeric"
-                    placeholder="Your answer"
+                    placeholder={A.botPlaceholder}
                     value={humanCheckAnswer}
                     onChange={(e) => setHumanCheckAnswer(e.target.value)}
                     required
@@ -198,17 +200,17 @@ export default function SignUpPage() {
                   className="w-full accent-button text-white smooth-transition font-medium" 
                   disabled={loading}
                 >
-                  {loading ? 'Creating account...' : 'Sign Up'}
+                  {loading ? A.creating : A.signUp}
                 </Button>
               </form>
               <div className="mt-6 text-center">
                 <p className="text-sm text-[var(--text-secondary)]">
-                  Already have an account?{' '}
+                  {A.haveAccount}{' '}
                   <Link 
                     href="/auth/signin" 
                     className="text-[var(--accent-text)] hover:underline font-medium"
                   >
-                    Sign in
+                    {A.signIn}
                   </Link>
                 </p>
               </div>

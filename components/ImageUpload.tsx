@@ -1,5 +1,6 @@
 'use client'
 
+import { useI18n } from '@/lib/i18n/client'
 import { useState, useRef, useEffect } from 'react'
 import { Button } from '@/components/ui/button'
 import { Upload, X, Loader2 } from 'lucide-react'
@@ -17,11 +18,12 @@ interface ImageUploadProps {
 export default function ImageUpload({
   value,
   onChange,
-  label = 'Image',
+  label,
   aspectRatio,
   maxSize = 10,
   className = '',
 }: ImageUploadProps) {
+  const Tx = useI18n().messages.dlg2
   const [uploading, setUploading] = useState(false)
   const [preview, setPreview] = useState<string | null>(value || null)
   const fileInputRef = useRef<HTMLInputElement>(null)
@@ -39,8 +41,8 @@ export default function ImageUpload({
     // Validate file type
     if (!file.type.startsWith('image/')) {
       showAlert({
-        title: 'Invalid File',
-        message: 'Please select an image file.',
+        title: Tx.invalidFile,
+        message: Tx.pickImage,
         type: 'error',
       })
       return
@@ -49,8 +51,8 @@ export default function ImageUpload({
     // Validate file size
     if (file.size > maxSize * 1024 * 1024) {
       showAlert({
-        title: 'File Too Large',
-        message: `File size must be less than ${maxSize}MB.`,
+        title: Tx.tooLarge,
+        message: Tx.maxSize.replace('{n}', String(maxSize)),
         type: 'error',
       })
       return
@@ -68,7 +70,7 @@ export default function ImageUpload({
       })
 
       if (!res.ok) {
-        let errorMessage = `Upload failed with status ${res.status}`
+        let errorMessage = Tx.uploadStatus.replace('{status}', String(res.status))
         try {
           const text = await res.text()
           console.error('Upload API error response (raw):', text)
@@ -100,14 +102,14 @@ export default function ImageUpload({
       setPreview(data.url)
       
       showAlert({
-        title: 'Success',
-        message: 'Image uploaded successfully!',
+        title: Tx.success,
+        message: Tx.uploaded,
         type: 'success',
       })
     } catch (error) {
       console.error('Upload error:', error)
       showAlert({
-        title: 'Upload Failed',
+        title: Tx.uploadFailed,
         message: error instanceof Error ? error.message : 'Failed to upload image. Please try again.',
         type: 'error',
       })
@@ -136,7 +138,7 @@ export default function ImageUpload({
 
   return (
     <div className={`space-y-2 ${className}`}>
-      <label className="text-sm font-medium text-[var(--text-primary)]">{label}</label>
+      <label className="text-sm font-medium text-[var(--text-primary)]">{label ?? Tx.image}</label>
       
       <div className="flex items-center gap-2">
         <input
@@ -159,7 +161,7 @@ export default function ImageUpload({
           {uploading ? (
             <>
               <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-              Uploading...
+              {Tx.uploading}
             </>
           ) : (
             <>
@@ -200,8 +202,8 @@ export default function ImageUpload({
 
       <p className="text-xs text-[var(--text-secondary)]">
         {value
-          ? 'Image uploaded. You can also paste a URL below.'
-          : `Upload an image (max ${maxSize}MB) or enter a URL below.`}
+          ? Tx.uploadedHint
+          : Tx.uploadHint.replace('{n}', String(maxSize))}
       </p>
     </div>
   )
