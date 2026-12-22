@@ -5,7 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useSession } from 'next-auth/react'
-import { Camera, Check, ExternalLink, Globe, ImagePlus, Lock, Star, Trash2, X } from 'lucide-react'
+import { Camera, Check, Crop, ExternalLink, Globe, ImagePlus, Lock, Star, Trash2, X } from 'lucide-react'
 import AppShell from '@/components/AppShell'
 import { PageHeader } from '@/components/ui/page-header'
 import { Segmented, SettingRow, SettingsSection, Switch, btn } from '@/components/ui/controls'
@@ -13,7 +13,9 @@ import { ProfileHero, ShowcaseGrid, type ShowcaseCollection } from '@/components
 import { useToast } from '@/components/Toaster'
 import { ACHIEVEMENTS, currentAchievements, localDescription, localName } from '@/lib/achievements'
 import { BASIC_BADGES } from '@/lib/badges'
-import { BACKDROPS, MAX_SHOWCASE, normalizeProfileTheme, type ProfileTheme } from '@/lib/profile-theme'
+import { BACKDROPS, FAVORITE_KINDS, MAX_SHOWCASE, normalizeProfileTheme, type Favorite, type FavoriteKind, type ProfileTheme } from '@/lib/profile-theme'
+import ImageCropper, { AVATAR_CROP, BANNER_CROP } from '@/components/profile/ImageCropper'
+import FavoritePicker from '@/components/profile/FavoritePicker'
 import { cn } from '@/lib/utils'
 import BackLink from '@/components/ui/BackLink'
 
@@ -38,11 +40,9 @@ interface CollectionOption extends ShowcaseCollection {}
 
 const RARITY_ORDER = ['common', 'uncommon', 'rare', 'epic', 'legendary'] as const
 
-async function uploadImage(file: File): Promise<string> {
-  if (!file.type.startsWith('image/')) throw new Error('Pick an image file (JPG, PNG, WebP or GIF).')
-  if (file.size > UPLOAD_MAX_MB * 1024 * 1024) throw new Error('too-big')
+async function uploadImage(file: Blob, name: string): Promise<string> {
   const form = new FormData()
-  form.append('file', file)
+  form.append('file', file, name)
   const res = await fetch('/api/upload', { method: 'POST', body: form })
   const data = await res.json().catch(() => ({}))
   if (!res.ok || !data.url) throw new Error(data.error || 'The upload did not work. Please try again.')
@@ -67,6 +67,8 @@ export default function ProfileEditorPage() {
   const [badgeFilter, setBadgeFilter] = useState<'all' | 'unlocked'>('all')
   const avatarInput = useRef<HTMLInputElement>(null)
   const bannerInput = useRef<HTMLInputElement>(null)
+  // Picture waiting in the crop dialog
+  const [cropping, setCropping] = useState<{ field: 'image' | 'bannerImage'; src: string; type?: string; local: boolean } | null>(null)
 
   const load = useCallback(async () => {
     setLoadError(false)
@@ -144,20 +146,43 @@ export default function ProfileEditorPage() {
   const set = <K extends keyof Draft>(key: K, value: Draft[K]) => setDraft((d) => (d ? { ...d, [key]: value } : d))
   const setTheme = (patch: Partial<ProfileTheme>) => setDraft((d) => (d ? { ...d, theme: { ...d.theme, ...patch } } : d))
 
-  const onPickFile = async (field: 'image' | 'bannerImage', file?: File | null) => {
+  // A picked file opens the crop dialog first; the cropped result is what gets uploaded
+  const onPickFile = (field: 'image' | 'bannerImage', file?: File | null) => {
+    if (avatarInput.current) avatarInput.current.value = ''
+    if (bannerInput.current) bannerInput.current.value = ''
     if (!file) return
+    if (!file.type.startsWith('image/')) return toast.error(E.notImage)
+    if (file.size > UPLOAD_MAX_MB * 1024 * 1024) return toast.error(E.tooBig.replace('{n}', String(UPLOAD_MAX_MB)))
+    setCropping({ field, src: URL.createObjectURL(file), type: file.type, local: true })
+  }
+  const closeCrop = useCallback(() => {
+    setCropping((c) => {
+      if (c?.local) URL.revokeObjectURL(c.src)
+      return null
+    })
+  }, [])
+  const onCropped = async (blob: Blob) => {
+    if (!cropping) return
+    const field = cropping.field
+    closeCrop()
     setUploading(field)
     try {
-      const url = await uploadImage(file)
+      const url = await uploadImage(blob, blob.type === 'image/png' ? 'picture.png' : 'picture.jpg')
       set(field, url)
     } catch (error) {
-      toast.error(error instanceof Error && error.message === 'too-big' ? E.tooBig.replace('{n}', String(UPLOAD_MAX_MB)) : error instanceof Error ? error.message : E.uploadFailed)
+      toast.error(error instanceof Error ? error.message : E.uploadFailed)
     } finally {
       setUploading(null)
-      if (avatarInput.current) avatarInput.current.value = ''
-      if (bannerInput.current) bannerInput.current.value = ''
     }
   }
+  const setFavorite = (kind: FavoriteKind, value: Favorite | undefined) =>
+    setDraft((d) => {
+      if (!d) return d
+      const favorites = { ...d.theme.favorites }
+      if (value) favorites[kind] = value
+      else delete favorites[kind]
+      return { ...d, theme: { ...d.theme, favorites } }
+    })
 
   const toggleShowcase = (id: string) => {
     if (!draft) return
@@ -302,6 +327,11 @@ export default function ProfileEditorPage() {
                     <Camera className="h-4 w-4" aria-hidden="true" /> {uploading === 'image' ? E.uploading : draft.image ? E.changeImg : E.uploadImg}
                   </button>
                   {draft.image && (
+                    <button type="button" className={btn.icon} aria-label={E.crop.adjust} title={E.crop.adjust} onClick={() => setCropping({ field: 'image', src: draft.image, local: false })}>
+                      <Crop className="h-4 w-4" />
+                    </button>
+                  )}
+                  {draft.image && (
                     <button type="button" className={btn.icon} aria-label={E.removePicture} onClick={() => set('image', '')}>
                       <Trash2 className="h-4 w-4" />
                     </button>
@@ -341,6 +371,20 @@ export default function ProfileEditorPage() {
               </SettingRow>
             </SettingsSection>
 
+            <SettingsSection id="favorites" title={E.fav.title} description={E.fav.lead}>
+              {FAVORITE_KINDS.map((kind) => (
+                <SettingRow key={kind} title={E.fav[kind]} stack>
+                  <FavoritePicker
+                    kind={kind}
+                    label={E.fav[kind]}
+                    placeholder={E.fav[`${kind}Placeholder`]}
+                    value={draft.theme.favorites[kind]}
+                    onChange={(v) => setFavorite(kind, v)}
+                  />
+                </SettingRow>
+              ))}
+            </SettingsSection>
+
             <SettingsSection id="look" title={E.look} description={E.lookHint}>
               <SettingRow title={E.banner} help={E.bannerHint} stack>
                 <div className="flex flex-wrap items-center gap-3">
@@ -353,6 +397,11 @@ export default function ProfileEditorPage() {
                   <button type="button" className={btn.ghost} disabled={uploading === 'bannerImage'} onClick={() => bannerInput.current?.click()}>
                     <ImagePlus className="h-4 w-4" aria-hidden="true" /> {uploading === 'bannerImage' ? E.uploading : draft.bannerImage ? E.changeBanner : E.uploadBanner}
                   </button>
+                  {draft.bannerImage && (
+                    <button type="button" className={btn.icon} aria-label={E.crop.adjust} title={E.crop.adjust} onClick={() => setCropping({ field: 'bannerImage', src: draft.bannerImage, local: false })}>
+                      <Crop className="h-4 w-4" />
+                    </button>
+                  )}
                   {draft.bannerImage && (
                     <button type="button" className={btn.ghost} onClick={() => set('bannerImage', '')}>
                       <X className="h-4 w-4" aria-hidden="true" /> {E.useBackdrop}
@@ -383,7 +432,7 @@ export default function ProfileEditorPage() {
                             </span>
                           )}
                         </span>
-                        <span className="block bg-[var(--bg-primary)] px-2.5 py-1.5 text-xs font-medium text-[var(--text-secondary)]">{E[`bd_${b.id}` as keyof typeof E] ?? b.name}</span>
+                        <span className="block bg-[var(--bg-primary)] px-2.5 py-1.5 text-xs font-medium text-[var(--text-secondary)]">{(E[`bd_${b.id}` as keyof typeof E] as string | undefined) ?? b.name}</span>
                       </button>
                     )
                   })}
@@ -558,6 +607,7 @@ export default function ProfileEditorPage() {
                   bannerImage={draft.bannerImage}
                   backdrop={draft.theme.backdrop}
                   memberSince={memberSince}
+                  favorites={draft.theme.favorites}
                   stats={draft.theme.showStats ? preview.stats : undefined}
                 />
                 {preview.shelf.length > 0 && <ShowcaseGrid compact collections={preview.shelf} />}
@@ -565,6 +615,17 @@ export default function ProfileEditorPage() {
             </div>
           </aside>
         </div>
+      )}
+
+      {cropping && (
+        <ImageCropper
+          src={cropping.src}
+          type={cropping.type}
+          shape={cropping.field === 'image' ? AVATAR_CROP : BANNER_CROP}
+          title={cropping.field === 'image' ? E.crop.avatarTitle : E.crop.bannerTitle}
+          onCancel={closeCrop}
+          onDone={onCropped}
+        />
       )}
 
       {/* Save bar, shown only with unsaved changes */}
