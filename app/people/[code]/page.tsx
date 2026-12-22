@@ -12,6 +12,8 @@ import { countryName } from '@/lib/inducks-queries'
 import { personPageData } from '@/lib/inducks-profile'
 import { ROLE_ORDER, characterHref, characterName, codeToSlug, personHref, inducksPersonUrl } from '@/lib/inducks-shared'
 import { getLocale } from '@/lib/i18n/server'
+import JsonLd, { breadcrumbs } from '@/components/JsonLd'
+import { siteUrl } from '@/lib/sitemap-base'
 import { getMessages } from '@/lib/i18n/messages'
 
 type Props = { params: Promise<{ code: string }> }
@@ -20,8 +22,16 @@ const load = async (raw: string) => prisma.inducksPerson.findUnique({ where: { c
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const person = await load((await params).code).catch(() => null)
-  if (!person) return { title: 'Artist' }
-  return { title: person.name, description: `${person.name}: ${person.storyCount} stories in German Disney comics.` }
+  const de = (await getLocale()) === 'de'
+  if (!person) return { title: de ? 'Zeichner' : 'Artist' }
+  const n = person.storyCount.toLocaleString(de ? 'de-DE' : 'en-GB')
+  return {
+    title: person.name,
+    description: de
+      ? `${person.name}: ${n} Geschichten in deutschen Disney-Comics, mit allen Heften, Figuren und Partnern.`
+      : `${person.name}: ${n} stories in German Disney comics, with every issue, character and partner.`,
+    alternates: { canonical: personHref(person.code) },
+  }
 }
 
 export default async function PersonPage({ params }: Props) {
@@ -38,6 +48,12 @@ export default async function PersonPage({ params }: Props) {
 
   return (
     <AppShell>
+      <JsonLd
+        data={[
+          { '@context': 'https://schema.org', '@type': 'Person', name: person.name, url: `${siteUrl()}${personHref(person.code)}`, sameAs: [inducksPersonUrl(person.code)] },
+          breadcrumbs(siteUrl(), [['Colletro', '/'], [T.peopleTitle, '/people'], [person.name, personHref(person.code)]]),
+        ]}
+      />
       <Link href="/people" className="mb-4 inline-flex items-center gap-1.5 text-sm text-[var(--text-secondary)] hover:text-[var(--text-primary)]">
         <ArrowLeft className="h-4 w-4" />
         {T.peopleTitle}

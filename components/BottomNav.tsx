@@ -185,8 +185,13 @@ export default function BottomNav() {
     { href: '/releases', label: t('releases.nav'), icon: Sparkles },
     { href: '/people', label: t('stories.peopleNav'), icon: Palette },
     { href: '/characters', label: t('stories.charactersNav'), icon: Smile },
-    { href: '/community', label: t('nav.community'), icon: Users },
-    { href: '/recommended', label: t('nav.readyMade'), icon: ListChecks },
+    // Both need an account; guests would only land on the sign-in page
+    ...(signedIn
+      ? [
+          { href: '/community', label: t('nav.community'), icon: Users },
+          { href: '/recommended', label: t('nav.readyMade'), icon: ListChecks },
+        ]
+      : []),
   ]
   const Tf = messages.landing.footer
   const infoLinks = [

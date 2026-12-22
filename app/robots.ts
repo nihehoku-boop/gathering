@@ -1,7 +1,8 @@
 import { MetadataRoute } from 'next'
+import { siteUrl } from '@/lib/sitemap-base'
 
 export default function robots(): MetadataRoute.Robots {
-  const baseUrl = process.env.NEXTAUTH_URL || 'https://colletro.com'
+  const baseUrl = siteUrl()
   
   return {
     rules: [
@@ -31,7 +32,7 @@ export default function robots(): MetadataRoute.Robots {
         ],
       },
     ],
-    sitemap: `${baseUrl}/sitemap.xml`,
+    sitemap: [`${baseUrl}/sitemap.xml`, `${baseUrl}/people/sitemap.xml`, `${baseUrl}/characters/sitemap.xml`, `${baseUrl}/stories/sitemap.xml`],
   }
 }
 

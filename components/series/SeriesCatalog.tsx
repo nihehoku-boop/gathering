@@ -8,20 +8,20 @@ import { useI18n } from '@/lib/i18n/client'
 import { SearchField, Segmented, EmptyState, TileSkeletons, btn } from '@/components/ui/controls'
 import { SortSelect, skipOptimization } from '@/components/catalog/CatalogCard'
 import InducksCredit from './InducksCredit'
-import type { SeriesSummary } from '@/app/api/series/route'
+import type { SeriesSummary } from '@/lib/series-data'
 
 type Kind = 'all' | 'pocket' | 'magazine' | 'album' | 'oneshot' | 'other'
 type Sort = 'popular' | 'started' | 'startedOld' | 'title' | 'issues' | 'newest'
 
 const normalize = (s: string) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
 
-export default function SeriesCatalog() {
+export default function SeriesCatalog({ initial, initialQuery = '' }: { initial?: SeriesSummary[]; initialQuery?: string }) {
   const { messages } = useI18n()
   const S = messages.series
-  const [series, setSeries] = useState<SeriesSummary[]>([])
-  const [loading, setLoading] = useState(true)
+  const [series, setSeries] = useState<SeriesSummary[]>(initial ?? [])
+  const [loading, setLoading] = useState(!initial)
   const [failed, setFailed] = useState(false)
-  const [query, setQuery] = useState('')
+  const [query, setQuery] = useState(initialQuery)
   const [kind, setKind] = useState<Kind>('all')
   const [runningOnly, setRunningOnly] = useState(false)
   const [sort, setSort] = useState<Sort>('popular')
@@ -35,7 +35,10 @@ export default function SeriesCatalog() {
       .catch(() => setFailed(true))
       .finally(() => setLoading(false))
   }
-  useEffect(load, [])
+  // The server already sent the list; only fetch when it did not
+  useEffect(() => {
+    if (!initial) load()
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
   const counts = useMemo(() => {
     const c: Record<string, number> = { all: series.length }
