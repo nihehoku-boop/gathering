@@ -5,18 +5,21 @@ import { Calendar, User, Tag } from 'lucide-react'
 import Navbar from '@/components/Navbar'
 import Sidebar from '@/components/Sidebar'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { getLocale } from '@/lib/i18n/server'
+import { getMessages } from '@/lib/i18n/messages'
 
-export const metadata: Metadata = {
-  title: 'Blog',
-  description: 'Collection management tips, guides, and updates from Colletro',
-  openGraph: {
-    title: 'Blog - Colletro',
-    description: 'Collection management tips, guides, and updates from Colletro',
-    type: 'website',
-  },
+export async function generateMetadata(): Promise<Metadata> {
+  const B = getMessages(await getLocale()).blog
+  return {
+    title: B.name,
+    description: B.lead,
+    openGraph: { title: `${B.name} | Colletro`, description: B.lead, type: 'website' },
+  }
 }
 
 export default async function BlogPage() {
+  const locale = await getLocale()
+  const B = getMessages(locale).blog
   const posts = await prisma.blogPost.findMany({
     where: {
       published: true,
@@ -44,19 +47,18 @@ export default async function BlogPage() {
       <main className="min-h-screen bg-[var(--bg-primary)] lg:ml-64">
         <div className="mx-auto w-full max-w-5xl px-4 pb-16 pt-7 sm:px-8 lg:px-10">
           <div className="mb-8">
+            <div className="mb-2 text-sm text-[var(--text-secondary)]">{B.eyebrow}</div>
             <h1 className="text-[34px] font-extrabold leading-[1.02] tracking-[-0.03em] text-[var(--text-primary)] sm:text-[46px] mb-3">
-              Blog
+              {B.name}
             </h1>
-            <p className="text-[var(--text-secondary)] text-lg">
-              Collection management tips, guides, and updates
-            </p>
+            <p className="max-w-2xl text-[var(--text-secondary)] text-lg">{B.lead}</p>
           </div>
 
           {posts.length === 0 ? (
             <Card className="bg-[var(--bg-secondary)] border-[var(--border-color)]">
               <CardContent className="pt-6">
                 <p className="text-[var(--text-secondary)] text-center">
-                  No blog posts yet. Check back soon!
+                  {B.empty}
                 </p>
               </CardContent>
             </Card>
@@ -101,7 +103,7 @@ export default async function BlogPage() {
                           <div className="flex items-center gap-1">
                             <Calendar className="h-3 w-3" />
                             <time dateTime={post.publishedAt.toISOString()}>
-                              {new Date(post.publishedAt).toLocaleDateString('en-US', {
+                              {new Date(post.publishedAt).toLocaleDateString(locale === 'de' ? 'de-DE' : 'en-US', {
                                 year: 'numeric',
                                 month: 'long',
                                 day: 'numeric',

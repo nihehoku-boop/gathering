@@ -1490,6 +1490,14 @@ const en = {
       community: 'Community',
     },
   },
+  blog: {
+    name: 'Nicos Gedankenblasen',
+    eyebrow: 'The Colletro blog',
+    lead: 'What I think about Entenhausen, its comics and collecting them. Plus what is new on Colletro.',
+    empty: 'No posts yet. The first thought bubble is on its way.',
+    back: 'All posts',
+    notFound: 'Post not found',
+  },
 }
 
 export type Messages = typeof en
@@ -2983,6 +2991,14 @@ const de: Messages = {
       cookieSettings: 'Cookie-Einstellungen',
       community: 'Community',
     },
+  },
+  blog: {
+    name: 'Nicos Gedankenblasen',
+    eyebrow: 'Der Colletro-Blog',
+    lead: 'Was ich über Entenhausen, seine Comics und das Sammeln denke. Dazu das Neue bei Colletro.',
+    empty: 'Noch keine Beiträge. Die erste Gedankenblase ist unterwegs.',
+    back: 'Alle Beiträge',
+    notFound: 'Beitrag nicht gefunden',
   },
 }
 
