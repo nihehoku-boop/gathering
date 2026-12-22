@@ -1,5 +1,5 @@
 import Image from 'next/image'
-import { skipOptimization } from '@/lib/image-hosts'
+import { comicVineSize, skipOptimization } from '@/lib/image-hosts'
 
 /**
  * Columns of covers that drift slowly up and down. Each column holds its
@@ -19,6 +19,8 @@ export default function CoverDrift({
   coverWidth?: number
 }) {
   if (images.length === 0) return null
+  // The wall is a dimmed, grey background: Comic Vine's smallest scaled size is plenty and saves megabytes
+  images = images.map((src) => comicVineSize(src, 'scale_avatar'))
   const perColumn = Math.max(4, Math.ceil(images.length / columns))
   const cols = Array.from({ length: columns }, (_, c) => {
     const list = Array.from({ length: perColumn }, (_, i) => images[(c * perColumn + i * 3 + c) % images.length])

@@ -3,7 +3,7 @@ import Image from 'next/image'
 import { CupSoda, Heart } from 'lucide-react'
 import LogoIcon from '../LogoIcon'
 import InducksCredit from '../series/InducksCredit'
-import { skipOptimization } from '@/lib/image-hosts'
+import { comicVineSize, skipOptimization } from '@/lib/image-hosts'
 import type { Messages } from '@/lib/i18n/messages'
 import { COMMUNITY_ENABLED } from '@/lib/features'
 
@@ -72,7 +72,7 @@ export default function SiteFooter({ covers, L, seriesNav, releasesNav, peopleNa
             key={i}
             className="relative h-24 w-16 shrink-0 -translate-y-6 overflow-hidden rounded-b-md opacity-50 grayscale transition duration-300 hover:-translate-y-1 hover:opacity-100 hover:grayscale-0 sm:h-28 sm:w-[76px]"
           >
-            <Image src={src} alt="" fill sizes="76px" className="object-cover" unoptimized={skipOptimization(src)} />
+            <Image src={comicVineSize(src, 'scale_avatar')} alt="" fill sizes="76px" className="object-cover" unoptimized={skipOptimization(src)} />
           </div>
         ))}
       </div>
