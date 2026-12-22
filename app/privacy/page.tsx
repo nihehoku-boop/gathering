@@ -46,6 +46,7 @@ export default function PrivacyPage() {
                 <li><strong>Collection Data:</strong> Collections, items, images, notes, and other content you create</li>
                 <li><strong>Profile Information:</strong> Display name, badge, accent color, theme preferences</li>
                 <li><strong>Community Content:</strong> Collections and items you share with the community</li>
+                <li><strong>Blog Comments:</strong> The text of comments you write under blog posts, when you wrote or edited them, and reports you send about other comments. Your comments are public together with your display name and profile picture, never your e-mail address. You can delete them at any time; deleting your account removes them all.</li>
               </ul>
 
               <h3 className="text-xl font-semibold text-[var(--text-primary)] mb-3 mt-4">2.2. Automatically Collected Information</h3>

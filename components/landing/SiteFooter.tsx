@@ -14,6 +14,7 @@ type Props = {
   releasesNav: string
   peopleNav: string
   charactersNav: string
+  blogNav: string
 }
 
 /**
@@ -21,7 +22,7 @@ type Props = {
  * the project in one sentence with the tip button, four link columns,
  * then the credits and rights.
  */
-export default function SiteFooter({ covers, L, seriesNav, releasesNav, peopleNav, charactersNav }: Props) {
+export default function SiteFooter({ covers, L, seriesNav, releasesNav, peopleNav, charactersNav, blogNav }: Props) {
   const F = L.footer
   const columns: { title: string; links: { href: string; label: string; external?: boolean }[] }[] = [
     {
@@ -46,6 +47,7 @@ export default function SiteFooter({ covers, L, seriesNav, releasesNav, peopleNa
       title: F.project,
       links: [
         { href: '/about', label: F.about },
+        { href: '/blog', label: blogNav },
         { href: '/help', label: F.help },
       ],
     },

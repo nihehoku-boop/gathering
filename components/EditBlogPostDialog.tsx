@@ -28,6 +28,7 @@ interface BlogPost {
   metaDescription: string | null
   tags: string[]
   category: string | null
+  allowComments?: boolean
 }
 
 interface EditBlogPostDialogProps {
@@ -52,6 +53,7 @@ export default function EditBlogPostDialog({
   const [metaDescription, setMetaDescription] = useState(post.metaDescription || '')
   const [tags, setTags] = useState(post.tags.join(', '))
   const [category, setCategory] = useState(post.category || '')
+  const [allowComments, setAllowComments] = useState(post.allowComments !== false)
   const [submitting, setSubmitting] = useState(false)
   const toast = useToast()
 
@@ -65,6 +67,7 @@ export default function EditBlogPostDialog({
       setMetaTitle(post.metaTitle || '')
       setMetaDescription(post.metaDescription || '')
       setTags(post.tags.join(', '))
+      setAllowComments(post.allowComments !== false)
       setCategory(post.category || '')
     }
   }, [open, post])
@@ -104,6 +107,7 @@ export default function EditBlogPostDialog({
           metaDescription: metaDescription || null,
           tags: tags.split(',').map(t => t.trim()).filter(Boolean),
           category: category || null,
+          allowComments,
         }),
       })
 
@@ -237,6 +241,18 @@ export default function EditBlogPostDialog({
                   className="bg-[var(--bg-tertiary)] border-[var(--border-color)] text-[var(--text-primary)]"
                 />
               </div>
+            </div>
+            <div className="flex items-center gap-2">
+              <input
+                type="checkbox"
+                id="allowComments"
+                checked={allowComments}
+                onChange={(e) => setAllowComments(e.target.checked)}
+                className="w-4 h-4"
+              />
+              <Label htmlFor="allowComments" className="text-[var(--text-primary)]">
+                Kommentare erlauben
+              </Label>
             </div>
             <CardFooter className="flex justify-end gap-2 pt-4 px-0">
               <Button

@@ -37,6 +37,7 @@ export default function CreateBlogPostDialog({
   const [tags, setTags] = useState('')
   const [category, setCategory] = useState('')
   const [published, setPublished] = useState(false)
+  const [allowComments, setAllowComments] = useState(true)
   const [submitting, setSubmitting] = useState(false)
   const toast = useToast()
 
@@ -79,6 +80,7 @@ export default function CreateBlogPostDialog({
           tags: tags.split(',').map(t => t.trim()).filter(Boolean),
           category: category || null,
           published,
+          allowComments,
         }),
       })
 
@@ -241,6 +243,18 @@ export default function CreateBlogPostDialog({
               />
               <Label htmlFor="published" className="text-[var(--text-primary)]">
                 Publish immediately
+              </Label>
+            </div>
+            <div className="flex items-center gap-2">
+              <input
+                type="checkbox"
+                id="allowComments"
+                checked={allowComments}
+                onChange={(e) => setAllowComments(e.target.checked)}
+                className="w-4 h-4"
+              />
+              <Label htmlFor="allowComments" className="text-[var(--text-primary)]">
+                Kommentare erlauben
               </Label>
             </div>
             <CardFooter className="flex justify-end gap-2 pt-4 px-0">
