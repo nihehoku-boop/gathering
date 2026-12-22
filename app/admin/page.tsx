@@ -39,7 +39,7 @@ export default async function AdminPage() {
       <div className="min-h-screen bg-[var(--bg-primary)] lg:ml-64">
         <div className="container mx-auto px-4 sm:px-6 py-8 sm:py-12">
           <h1 className="text-3xl sm:text-4xl font-semibold text-[var(--text-primary)] mb-2 tracking-tight">Admin</h1>
-          <p className="text-[var(--text-secondary)] mb-8">Fertige Listen, Nutzer, Meldungen und Zahlen</p>
+          <p className="text-[var(--text-secondary)] mb-8">Fertige Listen, Nutzer, Meldungen, Kommentare und Zahlen</p>
           <AdminDashboard />
         </div>
       </div>

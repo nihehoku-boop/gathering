@@ -57,7 +57,7 @@ export default function BlogComments({ slug }: { slug: string }) {
     <section aria-labelledby="comments-title" className="mt-12 border-t border-[var(--border-color)] pt-8">
       <h2 id="comments-title" className="text-2xl font-bold tracking-[-0.02em] text-[var(--text-primary)]">
         {C.title}
-        {total > 0 && <span className="ml-2 text-base font-medium text-[var(--text-muted)]">{total === 1 ? C.countOne : C.count.replace('{n}', String(total))}</span>}
+        {total > 0 && <span className="ml-2 text-base font-medium tabular-nums text-[var(--text-muted)]" aria-label={total === 1 ? C.countOne : C.count.replace('{n}', String(total))}>{total}</span>}
       </h2>
 
       {!data ? (
