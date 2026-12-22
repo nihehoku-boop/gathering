@@ -7,6 +7,8 @@ import Navbar from '@/components/Navbar'
 import Sidebar from '@/components/Sidebar'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
+import { getLocale } from '@/lib/i18n/server'
+import { getMessages } from '@/lib/i18n/messages'
 
 interface BlogPostPageProps {
   params: Promise<{ slug: string }> | { slug: string }
@@ -16,6 +18,7 @@ export async function generateMetadata(
   { params }: BlogPostPageProps
 ): Promise<Metadata> {
   const resolvedParams = await Promise.resolve(params)
+  const B = getMessages(await getLocale()).blog
   const post = await prisma.blogPost.findUnique({
     where: { slug: resolvedParams.slug },
     include: { author: { select: { name: true } } },
@@ -23,16 +26,16 @@ export async function generateMetadata(
 
   if (!post || !post.published || !post.publishedAt) {
     return {
-      title: 'Post Not Found - Colletro Blog',
+      title: B.notFound,
     }
   }
 
   const baseUrl = process.env.NEXTAUTH_URL || 'https://colletro.com'
   const title = post.metaTitle || post.title
-  const description = post.metaDescription || post.excerpt || 'Read more on Colletro Blog'
+  const description = post.metaDescription || post.excerpt || B.lead
 
   return {
-    title: `${title} - Colletro Blog`,
+    title: `${title} | ${B.name}`,
     description,
     openGraph: {
       title,
@@ -53,6 +56,8 @@ export async function generateMetadata(
 
 export default async function BlogPostPage({ params }: BlogPostPageProps) {
   const resolvedParams = await Promise.resolve(params)
+  const locale = await getLocale()
+  const B = getMessages(locale).blog
   const post = await prisma.blogPost.findUnique({
     where: { slug: resolvedParams.slug },
     include: {
@@ -115,7 +120,7 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
               className="mb-6 text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
             >
               <ArrowLeft className="mr-2 h-4 w-4" />
-              Back to Blog
+              {B.back}
             </Button>
           </Link>
 
@@ -149,7 +154,7 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
                   <div className="flex items-center gap-2">
                     <Calendar className="h-4 w-4" />
                     <time dateTime={post.publishedAt.toISOString()}>
-                      {new Date(post.publishedAt).toLocaleDateString('en-US', {
+                      {new Date(post.publishedAt).toLocaleDateString(locale === 'de' ? 'de-DE' : 'en-US', {
                         year: 'numeric',
                         month: 'long',
                         day: 'numeric',
