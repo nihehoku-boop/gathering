@@ -54,6 +54,14 @@ export const VARIANT_COVERS: Record<string, string> = {
   'de/LTB 459C': '/ltbcover/159px-LTB_459_grün.jpg',
 }
 
+/** The cover the user picked for an item: a variant from the map above, or a reissue whose picture was saved with the choice */
+export function chosenCoverOf(fields: { coverVariant?: unknown; coverVariantImage?: unknown } | null | undefined): string | null {
+  if (!fields) return null
+  const code = typeof fields.coverVariant === 'string' ? fields.coverVariant : null
+  if (!code) return null
+  return variantCover(code) ?? (typeof fields.coverVariantImage === 'string' ? fields.coverVariantImage : null)
+}
+
 /** The picture for one variant of a comic, if we have it */
 export function variantCover(code: string | null | undefined): string | null {
   return (code && VARIANT_COVERS[code]) || null

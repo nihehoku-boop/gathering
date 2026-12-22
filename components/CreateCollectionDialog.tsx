@@ -49,9 +49,10 @@ export default function CreateCollectionDialog({
   const [showCoverImageUrl, setShowCoverImageUrl] = useState(false)
   const toast = useToast()
 
+  // Folders only matter once the dialog is open (and guests have none)
   useEffect(() => {
-    fetchFolders()
-  }, [])
+    if (open) fetchFolders()
+  }, [open])
 
   // Reset form when dialog opens
   useEffect(() => {

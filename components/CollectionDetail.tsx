@@ -12,7 +12,8 @@ import { Button } from '@/components/ui/button'
 import { Progress } from '@/components/ui/progress'
 import { Input } from '@/components/ui/input'
 import { Plus, Check, X, Upload, Grid3x3, List, Edit, ChevronDown, Image as ImageIcon, Download, Share2, Trash2, Heart, CheckSquare2, Copy, Link as LinkIcon, ArrowUpDown, MoreHorizontal, Package, ChevronLeft, ChevronRight, Search, RefreshCw, Layers, Pin, PinOff, ArrowLeft } from 'lucide-react'
-import { variantCover } from '@/lib/variant-covers'
+import { chosenCoverOf } from '@/lib/variant-covers'
+import { isReissueCode } from '@/lib/ltb-reissues'
 import ItemStories from '@/components/series/ItemStories'
 import ActionMenu from './ActionMenu'
 import CollectionSyncDialog from './CollectionSyncDialog'
@@ -100,7 +101,7 @@ const itemsQuery = (key: string): string => {
 
 // Helper function to get custom fields from item
 /** The cover to show: the variant the user owns when we have its picture, else the item's own */
-const shownCover = (item: Item): string | null => variantCover(getItemCustomFields(item).coverVariant) ?? item.image
+const shownCover = (item: Item): string | null => chosenCoverOf(getItemCustomFields(item)) ?? item.image
 
 const getItemCustomFields = (item: Item): Record<string, any> => {
   if (!item.customFields) return {}
@@ -121,6 +122,7 @@ export default function CollectionDetail({ collectionId }: { collectionId: strin
   const { t, locale } = useI18n()
   const T2 = useI18n().messages.misc2
   const C = useI18n().messages.col
+  const SER = useI18n().messages.series
   const [collection, setCollection] = useState<Collection | null>(null)
   const [items, setItems] = useState<Item[]>([])
   const [loading, setLoading] = useState(true)
@@ -1517,7 +1519,8 @@ export default function CollectionDetail({ collectionId }: { collectionId: strin
                           )}
                           {(() => {
                             // The cover variant the user picked, e.g. "B" from "de/LTB 598B"
-                            const letter = String(getItemCustomFields(item).coverVariant ?? '').match(/\d([A-Z]{1,2})$/)?.[1]
+                            const chosen = String(getItemCustomFields(item).coverVariant ?? '')
+                            const letter = isReissueCode(chosen) ? SER.reissue : chosen.match(/\d([A-Z]{1,2})$/)?.[1]
                             const count = variantCounts[item.id]
                             if (letter)
                               return (

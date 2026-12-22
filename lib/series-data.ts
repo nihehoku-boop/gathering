@@ -2,6 +2,8 @@ import { prisma } from '@/lib/prisma'
 import { unstable_cache } from 'next/cache'
 import { codeToSlug, groupVariants } from '@/lib/inducks'
 import { COVER_CREDITS } from '@/lib/cover-credits'
+import { REISSUED_PUB, REISSUE_PUB, reissueCode } from '@/lib/ltb-reissues'
+import { reissueCovers } from '@/lib/reissue-covers'
 
 // Shared by the series API routes and the server-rendered series pages,
 // so search engines get the full list in the HTML instead of an empty shell.
@@ -80,7 +82,7 @@ export async function getSeriesDetail(code: string, userId?: string | null) {
 
 /** The public part of a series page, the same for everybody */
 export const getSeriesCatalogEntry = (code: string) =>
-  unstable_cache(loadSeriesCatalogEntry, ['series-detail-v1', code], { revalidate: 86400, tags: [CATALOG_TAG, seriesTag(code)] })(code)
+  unstable_cache(loadSeriesCatalogEntry, ['series-detail-v2', code], { revalidate: 86400, tags: [CATALOG_TAG, seriesTag(code)] })(code)
 
 async function loadSeriesCatalogEntry(code: string) {
   const pub = await prisma.inducksPublication.findUnique({ where: { code }, include: { issues: { orderBy: { position: 'asc' } } } })
@@ -99,6 +101,18 @@ async function loadSeriesCatalogEntry(code: string) {
     if (!item.image) continue
     if (item.sourceUrl?.startsWith(prefix)) coverByBase.set(item.sourceUrl.slice(prefix.length), item.image)
     else if (item.number !== null) coverByNumber.set(item.number, item.image)
+  }
+
+  // The LTB reissues of 1997 to 2008 are shown as one more cover of the original volume
+  type Reissue = { code: string; title: string | null; date: string | null; pages: number | null; price: string | null; comment: string | null; printRun: string | null }
+  const reissues = new Map<string, Reissue>()
+  const reissueCover = code === REISSUED_PUB ? await reissueCovers() : new Map<string, string>()
+  if (code === REISSUED_PUB) {
+    const rows = (await prisma.inducksIssue.findMany({
+      where: { publicationCode: REISSUE_PUB },
+      select: { code: true, number: true, title: true, date: true, pages: true, price: true, comment: true, printRun: true },
+    })) as (Reissue & { number: string })[]
+    for (const r of rows) reissues.set(r.code, r)
   }
 
   return {
@@ -129,8 +143,15 @@ async function loadSeriesCatalogEntry(code: string) {
           price: i.price,
           comment: full.comment,
           printRun: full.printRun,
+          image: null as string | null,
+          reissue: false,
         }
-      }),
+      }).concat(
+        ((r) =>
+          r
+            ? [{ code: r.code, number: g.base, variant: null, title: r.title, date: r.date, pages: r.pages, price: r.price, comment: r.comment, printRun: r.printRun, image: reissueCover.get(g.base) ?? null, reissue: true }]
+            : [])(reissues.get(reissueCode(code, g.base) ?? ''))
+      ),
     })),
   }
 }

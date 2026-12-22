@@ -13,6 +13,7 @@ type CoverVariant = {
   variant: string | null
   comment: string | null
   image?: string | null
+  reissue?: boolean
 }
 
 const FIRST = 8
@@ -83,7 +84,7 @@ export default function ItemStories({ itemId, onFieldsChange }: { itemId: string
       <div role="group" aria-label={V.yourCover} className={`mt-2 flex flex-wrap ${withPictures ? 'gap-3' : 'gap-1.5'}`} aria-busy={saving}>
         {variants.map((v) => {
           const active = owned === v.code
-          const label = v.variant ?? messages.series.regular
+          const label = v.reissue ? messages.series.reissue : v.variant ?? messages.series.regular
           if (withPictures)
             return (
               <button

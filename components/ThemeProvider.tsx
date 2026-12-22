@@ -27,7 +27,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
       applyTheme(savedTheme)
     } else {
       // Load from user profile if available
-      loadThemeFromProfile()
+      if (session?.user?.id) loadThemeFromProfile()
     }
   }, [session])
 

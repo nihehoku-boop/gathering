@@ -5,6 +5,8 @@ import { prisma } from '@/lib/prisma'
 import { issueContents, issueForItem } from '@/lib/inducks-queries'
 import { codeToSlug } from '@/lib/inducks-shared'
 import { variantCover } from '@/lib/variant-covers'
+import { reissueCode } from '@/lib/ltb-reissues'
+import { reissueCover } from '@/lib/reissue-covers'
 
 /**
  * The stories inside the comic an item stands for. The issue is found from
@@ -44,11 +46,15 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
     orderBy: { position: 'asc' },
   })) as { code: string; variant: string | null; comment: string | null; printRun: string | null }[]
   const contents = issues.length ? await issueContents(issues.map((i) => i.code)) : []
+  const variants = issues.map((i) => ({ code: i.code, variant: i.variant, image: variantCover(i.code), comment: i.comment && i.comment.length <= 140 ? i.comment : null, reissue: false }))
+  // The LTB reissue of 1997 to 2008 counts as one more cover of the original volume
+  const reissue = issues.length ? reissueCode(target.publicationCode, target.base) : null
+  if (reissue) variants.push({ code: reissue, variant: null, image: await reissueCover(target.base), comment: null, reissue: true })
   return NextResponse.json({
     issue: { series: codeToSlug(target.publicationCode), number: target.base },
     contents,
     // Cover variants of this number, and which one the user said they own
-    variants: issues.length > 1 ? issues.map((i) => ({ code: i.code, variant: i.variant, image: variantCover(i.code), comment: i.comment && i.comment.length <= 140 ? i.comment : null })) : [],
+    variants: variants.length > 1 ? variants : [],
     ownedVariant: ownedVariantOf(item.customFields),
   })
 }

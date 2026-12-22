@@ -7,6 +7,7 @@ import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { X, ArrowRight, BookOpen, Plus, Star, Users } from 'lucide-react'
 import LogoIcon from './LogoIcon'
+import { COMMUNITY_ENABLED } from '@/lib/features'
 
 interface OnboardingStep {
   id: string
@@ -61,7 +62,7 @@ export default function OnboardingTour() {
     checkCollections()
   }, [session])
 
-  const steps: OnboardingStep[] = [
+  const allSteps: OnboardingStep[] = [
     {
       id: 'create-collection',
       title: Tm.tour1,
@@ -103,6 +104,7 @@ export default function OnboardingTour() {
       },
     },
   ]
+  const steps = allSteps.filter((step) => COMMUNITY_ENABLED || step.id !== 'explore-community')
 
   const markStepComplete = () => {
     if (session?.user?.id) {

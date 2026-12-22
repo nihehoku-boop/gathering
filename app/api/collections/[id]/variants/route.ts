@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth-config'
 import { prisma } from '@/lib/prisma'
+import { reissueCode } from '@/lib/ltb-reissues'
 
 /** How many cover variants each item of a collection has, for those with more than one: { itemId: count } */
 export async function GET(_request: Request, { params }: { params: Promise<{ id: string }> }) {
@@ -41,8 +42,9 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
 
   const out: Record<string, number> = {}
   for (const [itemId, ref] of refs) {
-    const n = counts.get(`${ref.pub} ${ref.base}`)
-    if (n) out[itemId] = n
+    // The LTB reissue of 1997 to 2008 is one more cover of the volume
+    const n = (counts.get(`${ref.pub} ${ref.base}`) ?? 1) + (reissueCode(ref.pub, ref.base) ? 1 : 0)
+    if (n > 1) out[itemId] = n
   }
   const res = NextResponse.json(out)
   res.headers.set('Cache-Control', 'private, max-age=600')

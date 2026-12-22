@@ -1313,6 +1313,7 @@ const en = {
     sourceTitle: 'Source',
     variants: 'Cover variants',
     regular: 'Regular',
+    reissue: 'Reissue',
     coversFrom: 'Covers from',
     moreLists: 'Lists without a series of their own: LTB Lesespaß, LTB Themenbände and more',
     and: 'and',
@@ -1466,6 +1467,8 @@ const en = {
     ctaFree: 'Start for free',
     privateNote: 'Colletro is a free private fan project, not affiliated with Disney or Egmont Ehapa Media.',
     rightsNote: 'Disney characters and stories © Disney. Covers and German editions © Egmont Ehapa Media.',
+    aiNote: 'Programmed with the help of AI.',
+    aiMore: 'How and why',
     heroBadge: 'A free fan project',
     footer: {
       tagline: 'A free home for Disney comic collectors. Made by a collector, for collectors.',
@@ -2804,6 +2807,7 @@ const de: Messages = {
     sourceTitle: 'Quelle',
     variants: 'Cover-Varianten',
     regular: 'Normal',
+    reissue: 'Neuauflage',
     coversFrom: 'Cover von',
     moreLists: 'Listen ohne eigene Reihe: LTB Lesespaß, LTB Themenbände und mehr',
     and: 'und',
@@ -2957,6 +2961,8 @@ const de: Messages = {
     ctaFree: 'Kostenlos starten',
     privateNote: 'Colletro ist ein kostenloses privates Fanprojekt und nicht mit Disney oder Egmont Ehapa Media verbunden.',
     rightsNote: 'Disney-Figuren und -Geschichten © Disney. Cover und deutsche Ausgaben © Egmont Ehapa Media.',
+    aiNote: 'Mit KI-Unterstützung programmiert.',
+    aiMore: 'Wie und warum',
     heroBadge: 'Ein kostenloses Fanprojekt',
     footer: {
       tagline: 'Ein kostenloses Zuhause für Disney-Comic-Sammler. Von einem Sammler, für Sammler.',
