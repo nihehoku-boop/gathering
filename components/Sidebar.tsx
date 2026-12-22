@@ -54,6 +54,106 @@ interface Folder {
   }
 }
 
+/**
+ * Every page renders its own AppShell, so the sidebar mounts again on each navigation.
+ * This module-level memory keeps what it knew between pages; localStorage keeps the
+ * open and closed sections across reloads.
+ */
+const OPEN_KEY = 'sidebarCollectionsOpen'
+const FOLDERS_KEY = 'sidebarOpenFolders'
+const memory: {
+  loaded: boolean
+  collectionsOpen: boolean
+  openFolders: string[]
+  collections: Collection[] | null
+  folders: Folder[] | null
+} = { loaded: false, collectionsOpen: true, openFolders: [], collections: null, folders: null }
+
+function loadMemory() {
+  if (memory.loaded || typeof window === 'undefined') return
+  memory.loaded = true
+  try {
+    memory.collectionsOpen = localStorage.getItem(OPEN_KEY) !== 'false'
+    const folders = JSON.parse(localStorage.getItem(FOLDERS_KEY) || '[]')
+    memory.openFolders = Array.isArray(folders) ? folders.filter((f): f is string => typeof f === 'string') : []
+  } catch {
+    /* private mode or bad JSON: keep the defaults */
+  }
+}
+
+/** Order of one list as the sidebar shows it: saved order, else alphabetical, pinned collection first */
+function orderedList(list: Collection[], orderKey: string): Collection[] {
+  let out = [...list].sort((a, b) => a.name.localeCompare(b.name))
+  const saved = typeof window !== 'undefined' ? localStorage.getItem(orderKey) : null
+  if (saved) {
+    try {
+      const order = JSON.parse(saved) as string[]
+      const byId = new Map(list.map((c) => [c.id, c]))
+      const ordered = order.map((id) => byId.get(id)).filter((c): c is Collection => Boolean(c))
+      const rest = out.filter((c) => !order.includes(c.id))
+      out = [...ordered, ...rest]
+    } catch {
+      /* fall back to alphabetical */
+    }
+  }
+  const at = out.findIndex((c) => c.isPinned)
+  if (at > 0) out.unshift(...out.splice(at, 1))
+  return out
+}
+
+/**
+ * One collection row. Declared outside Sidebar: a component created inside another one is a new
+ * type on every render, so React would remount the rows and cut off a drag in progress.
+ */
+function SortableCollectionItem({
+  collection,
+  active,
+  onOpen,
+  dragLabel,
+  pinnedLabel,
+}: {
+  collection: Collection
+  active: boolean
+  onOpen: (id: string) => void
+  dragLabel: string
+  pinnedLabel: string
+}) {
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: collection.id })
+  const itemTotal = collection._count?.items ?? 0
+  const pct = itemTotal > 0 && collection.ownedCount !== undefined ? Math.round((collection.ownedCount / itemTotal) * 100) : null
+
+  return (
+    <div
+      ref={setNodeRef}
+      style={{ transform: CSS.Transform.toString(transform), transition, opacity: isDragging ? 0.5 : 1, position: 'relative', zIndex: isDragging ? 10 : undefined }}
+      className={cn(
+        'group flex w-full items-center gap-1 rounded-lg px-2 py-2 text-left text-sm smooth-transition',
+        active ? 'bg-[var(--bg-secondary)] text-[var(--text-primary)]' : 'text-[var(--text-secondary)] hover:bg-[var(--bg-primary)] hover:text-[var(--text-primary)]'
+      )}
+    >
+      <button
+        type="button"
+        {...attributes}
+        {...listeners}
+        aria-label={`${dragLabel}: ${collection.name}`}
+        title={dragLabel}
+        className="-ml-1 cursor-grab touch-none rounded p-1 text-[var(--text-muted)] smooth-transition hover:text-[var(--text-primary)] focus-visible:opacity-100 active:cursor-grabbing lg:opacity-0 lg:group-hover:opacity-100"
+      >
+        <GripVertical className="h-3 w-3" />
+      </button>
+      <button type="button" onClick={() => onOpen(collection.id)} className="flex min-w-0 flex-1 items-center justify-between gap-2 text-left">
+        <span className="flex min-w-0 items-center gap-1.5">
+          {collection.isPinned && <Pin className="h-3 w-3 shrink-0 text-[var(--accent-text)]" aria-label={pinnedLabel} />}
+          <span className="truncate">{collection.name}</span>
+        </span>
+        {pct !== null && (
+          <span className={cn('shrink-0 text-xs tabular-nums', active ? 'font-semibold text-[var(--accent-text)]' : 'text-[var(--text-muted)]')}>{pct}%</span>
+        )}
+      </button>
+    </div>
+  )
+}
+
 export default function Sidebar() {
   const Tm = useI18n().messages.misc
   const Tf = useI18n().messages.landing.footer
@@ -63,13 +163,55 @@ export default function Sidebar() {
   const pathname = usePathname()
   const { data: session } = useSession()
   const { isSidebarOpen, setIsSidebarOpen } = useMobileMenu()
-  const [collections, setCollections] = useState<Collection[]>([])
-  const [folders, setFolders] = useState<Folder[]>([])
-  const [openFolders, setOpenFolders] = useState<Set<string>>(new Set())
+  // After the first page, the sidebar starts with what it showed before instead of an empty list
+  const [collections, setCollectionsState] = useState<Collection[]>(() => (memory.loaded && memory.collections) || [])
+  const [folders, setFoldersState] = useState<Folder[]>(() => (memory.loaded && memory.folders) || [])
+  const [openFolders, setOpenFolders] = useState<Set<string>>(() => new Set(memory.loaded ? memory.openFolders : []))
   const [editingFolder, setEditingFolder] = useState<string | null>(null)
   const [newFolderName, setNewFolderName] = useState('')
   const [showNewFolderInput, setShowNewFolderInput] = useState(false)
-  const [isCollectionsOpen, setIsCollectionsOpen] = useState(true)
+  const [isCollectionsOpen, setIsCollectionsOpen] = useState(() => (memory.loaded ? memory.collectionsOpen : true))
+  const setCollections = useCallback((next: Collection[] | ((prev: Collection[]) => Collection[])) => {
+    setCollectionsState((prev) => {
+      const value = typeof next === 'function' ? next(prev) : next
+      memory.collections = value
+      return value
+    })
+  }, [])
+  const setFolders = useCallback((next: Folder[] | ((prev: Folder[]) => Folder[])) => {
+    setFoldersState((prev) => {
+      const value = typeof next === 'function' ? next(prev) : next
+      memory.folders = value
+      return value
+    })
+  }, [])
+
+  // First page load: read the saved open/closed state after hydration, so server and client agree
+  // Saving starts only once the saved state is applied, or the defaults would overwrite it
+  const [hydrated, setHydrated] = useState(() => memory.loaded)
+  useEffect(() => {
+    if (memory.loaded) return
+    loadMemory()
+    setIsCollectionsOpen(memory.collectionsOpen)
+    setOpenFolders(new Set(memory.openFolders))
+    setHydrated(true)
+  }, [])
+
+  // Remember open and closed sections
+  useEffect(() => {
+    if (!hydrated) return
+    memory.collectionsOpen = isCollectionsOpen
+    try {
+      localStorage.setItem(OPEN_KEY, String(isCollectionsOpen))
+    } catch {}
+  }, [isCollectionsOpen, hydrated])
+  useEffect(() => {
+    if (!hydrated) return
+    memory.openFolders = Array.from(openFolders)
+    try {
+      localStorage.setItem(FOLDERS_KEY, JSON.stringify(memory.openFolders))
+    } catch {}
+  }, [openFolders, hydrated])
   const touchStartX = useRef<number | null>(null)
   const touchStartY = useRef<number | null>(null)
   const prefetchedRoutes = useRef<Set<string>>(new Set())
@@ -358,8 +500,17 @@ export default function Sidebar() {
     }
   }, [])
 
+  const [orderVersion, setOrderVersion] = useState(0)
+  const openCollection = useCallback(
+    (id: string) => {
+      router.push(`/collections/${id}`)
+      setIsSidebarOpen(false)
+    },
+    [router, setIsSidebarOpen]
+  )
   const sensors = useSensors(
-    useSensor(PointerSensor),
+    // A few pixels of movement before a drag starts, so a tap on the handle is not a drag
+    useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
     useSensor(KeyboardSensor, {
       coordinateGetter: sortableKeyboardCoordinates,
     })
@@ -381,159 +532,28 @@ export default function Sidebar() {
       }
     })
 
-    // Apply saved order from localStorage, fallback to alphabetical
-    const applyOrder = (collections: Collection[], orderKey: string) => {
-      const savedOrder = typeof window !== 'undefined' 
-        ? localStorage.getItem(orderKey) 
-        : null
-      
-      if (savedOrder) {
-        try {
-          const order = JSON.parse(savedOrder) as string[]
-          const ordered = order
-            .map(id => collections.find(c => c.id === id))
-            .filter(Boolean) as Collection[]
-          const unordered = collections.filter(c => !order.includes(c.id))
-          return [...ordered, ...unordered]
-        } catch {
-          // If parsing fails, fall back to alphabetical
-          return collections.sort((a, b) => a.name.localeCompare(b.name))
-        }
-      }
-      // Default to alphabetical if no saved order
-      return collections.sort((a, b) => a.name.localeCompare(b.name))
-    }
-
-    // Apply order to each folder
-    for (const folderId in grouped) {
-      grouped[folderId] = applyOrder(grouped[folderId], `collectionOrder_${folderId}`)
-    }
-    // Apply order to noFolder collections using the same applyOrder function
-    const savedNoFolderOrder = typeof window !== 'undefined' 
-      ? localStorage.getItem('collectionOrder_noFolder') 
-      : null
-    if (savedNoFolderOrder) {
-      try {
-        const order = JSON.parse(savedNoFolderOrder) as string[]
-        const ordered = order
-          .map(id => noFolder.find(c => c.id === id))
-          .filter(Boolean) as Collection[]
-        const unordered = noFolder.filter(c => !order.includes(c.id))
-        // Replace noFolder array contents
-        noFolder.splice(0, noFolder.length, ...ordered, ...unordered)
-      } catch {
-        noFolder.sort((a, b) => a.name.localeCompare(b.name))
-      }
-    } else {
-      noFolder.sort((a, b) => a.name.localeCompare(b.name))
-    }
-
-    // The pinned main collection always comes first
-    const pinFirst = (list: Collection[]) => {
-      const at = list.findIndex((c) => c.isPinned)
-      if (at > 0) list.unshift(...list.splice(at, 1))
-    }
-    pinFirst(noFolder)
-    for (const folderId in grouped) pinFirst(grouped[folderId])
+    for (const folderId in grouped) grouped[folderId] = orderedList(grouped[folderId], `collectionOrder_${folderId}`)
+    const sortedNoFolder = orderedList(noFolder, 'collectionOrder_noFolder')
+    noFolder.splice(0, noFolder.length, ...sortedNoFolder)
 
     return { grouped, noFolder }
-  }, [collections])
+  }, [collections, orderVersion])
 
+  // Reorder within the list as it is shown (saved order, pinned first), not the order the API returned
   const handleCollectionDragEnd = useCallback((event: DragEndEvent, folderId: string | null) => {
     const { active, over } = event
     if (!over || active.id === over.id) return
-
-    setCollections((prev) => {
-      const targetCollections = folderId 
-        ? prev.filter(c => c.folderId === folderId)
-        : prev.filter(c => !c.folderId)
-      
-      const otherCollections = folderId
-        ? prev.filter(c => c.folderId !== folderId)
-        : prev.filter(c => c.folderId)
-
-      const oldIndex = targetCollections.findIndex((c) => c.id === active.id)
-      const newIndex = targetCollections.findIndex((c) => c.id === over.id)
-
-      if (oldIndex !== -1 && newIndex !== -1) {
-        const reordered = arrayMove(targetCollections, oldIndex, newIndex)
-        
-        // Save order to localStorage
-        const orderKey = folderId ? `collectionOrder_${folderId}` : 'collectionOrder_noFolder'
-        const order = reordered.map(c => c.id)
-        localStorage.setItem(orderKey, JSON.stringify(order))
-        
-        // Dispatch custom event to notify CollectionsList
-        window.dispatchEvent(new Event('collectionOrderChanged'))
-        
-        // Return reordered collections combined with others
-        return [...otherCollections, ...reordered]
-      }
-      
-      return prev
-    })
-  }, [])
-
-  // Sortable collection item component
-  function SortableCollectionItem({ collection, folderId }: { collection: Collection; folderId: string | null }) {
-    const {
-      attributes,
-      listeners,
-      setNodeRef,
-      transform,
-      transition,
-      isDragging,
-    } = useSortable({ id: collection.id })
-    const itemTotal = collection._count?.items ?? 0
-    const pct = itemTotal > 0 && collection.ownedCount !== undefined
-      ? Math.round((collection.ownedCount / itemTotal) * 100)
-      : null
-    
-    const style = {
-      transform: CSS.Transform.toString(transform),
-      transition,
-      opacity: isDragging ? 0.5 : 1,
-    }
-    
-    return (
-      <div
-        ref={setNodeRef}
-        style={style}
-        className={cn(
-          "w-full flex items-center gap-1 px-2 py-2 rounded-lg text-left smooth-transition text-sm group",
-          isCollectionActive(collection.id)
-            ? "bg-[var(--bg-secondary)] text-[var(--text-primary)]"
-            : "text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-primary)]"
-        )}
-      >
-        <div
-          {...attributes}
-          {...listeners}
-          className="cursor-grab active:cursor-grabbing text-[var(--text-muted)] hover:text-[var(--text-primary)] opacity-0 group-hover:opacity-100 smooth-transition p-1 -ml-1"
-          title={Tm.dragToReorder}
-        >
-          <GripVertical className="h-3 w-3" />
-        </div>
-        <button
-          onClick={() => {
-            router.push(`/collections/${collection.id}`)
-            setIsSidebarOpen(false)
-          }}
-          className="flex min-w-0 flex-1 items-center justify-between gap-2 text-left"
-        >
-          <span className="flex min-w-0 items-center gap-1.5">
-            {collection.isPinned && <Pin className="h-3 w-3 shrink-0 text-[var(--accent-text)]" aria-label={Tm.pinned} />}
-            <span className="truncate">{collection.name}</span>
-          </span>
-          {pct !== null && (
-            <span className={cn("shrink-0 text-xs tabular-nums", isCollectionActive(collection.id) ? "font-semibold text-[var(--accent-text)]" : "text-[var(--text-muted)]")}>
-              {pct}%
-            </span>
-          )}
-        </button>
-      </div>
-    )
-  }
+    const shown = folderId ? collectionsByFolder.grouped[folderId] || [] : collectionsByFolder.noFolder
+    const oldIndex = shown.findIndex((c) => c.id === active.id)
+    const newIndex = shown.findIndex((c) => c.id === over.id)
+    if (oldIndex === -1 || newIndex === -1) return
+    const orderKey = folderId ? `collectionOrder_${folderId}` : 'collectionOrder_noFolder'
+    try {
+      localStorage.setItem(orderKey, JSON.stringify(arrayMove(shown, oldIndex, newIndex).map((c) => c.id)))
+    } catch {}
+    setOrderVersion((v) => v + 1)
+    window.dispatchEvent(new Event('collectionOrderChanged'))
+  }, [collectionsByFolder])
 
   return (
     <>
@@ -842,7 +862,10 @@ export default function Sidebar() {
                                   <SortableCollectionItem
                                     key={collection.id}
                                     collection={collection}
-                                    folderId={folder.id}
+                                    active={isCollectionActive(collection.id)}
+                                    onOpen={openCollection}
+                                    dragLabel={Tm.dragToReorder}
+                                    pinnedLabel={Tm.pinned}
                                   />
                                 ))}
                               </SortableContext>
@@ -869,7 +892,10 @@ export default function Sidebar() {
                             <SortableCollectionItem
                               key={collection.id}
                               collection={collection}
-                              folderId={null}
+                              active={isCollectionActive(collection.id)}
+                              onOpen={openCollection}
+                              dragLabel={Tm.dragToReorder}
+                              pinnedLabel={Tm.pinned}
                             />
                           ))}
                         </SortableContext>
