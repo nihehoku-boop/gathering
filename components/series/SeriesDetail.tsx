@@ -14,7 +14,7 @@ import InducksCredit from './InducksCredit'
 import { RIGHTS_HOLDER, type CoverCredit } from '@/lib/cover-credits'
 import IssueContents from './IssueContents'
 
-type Variant = { code: string; number: string; variant: string | null; title: string | null; date: string | null; pages: number | null; price: string | null; comment: string | null; printRun: string | null }
+type Variant = { code: string; number: string; variant: string | null; title: string | null; date: string | null; pages: number | null; price: string | null; comment: string | null; printRun: string | null; image?: string | null; reissue?: boolean }
 type Issue = { base: string; cover: string | null; variants: Variant[] }
 type Series = {
   code: string
@@ -206,9 +206,13 @@ export default function SeriesDetail({ slug, initial, intro }: { slug: string; i
                     <span className="flex items-start gap-3">
                       {hasCovers && (
                         <span className="relative h-11 w-[30px] shrink-0 overflow-hidden rounded-[3px] bg-[var(--bg-tertiary)]">
-                          {issue.cover && (picked[issue.base] ?? 0) === 0 && (
-                            <Image src={issue.cover} alt={`${series.title} ${issue.base}${shown.title ? `: ${shown.title}` : ''}`} fill sizes="60px" className="object-cover" loading="lazy" unoptimized={skipOptimization(issue.cover)} />
-                          )}
+                          {(() => {
+                            // The list's cover is the regular edition; other covers only when we have their picture
+                            const src = (picked[issue.base] ?? 0) === 0 ? issue.cover : shown.image
+                            return src ? (
+                              <Image src={src} alt={`${series.title} ${issue.base}${shown.title ? `: ${shown.title}` : ''}`} fill sizes="60px" className="object-cover" loading="lazy" unoptimized={skipOptimization(src)} />
+                            ) : null
+                          })()}
                         </span>
                       )}
                       <span className="min-w-0 flex-1">
@@ -234,7 +238,7 @@ export default function SeriesDetail({ slug, initial, intro }: { slug: string; i
                                       : 'bg-[var(--bg-primary)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]')
                                   }
                                 >
-                                  {v.variant ?? S.regular}
+                                  {v.reissue ? S.reissue : v.variant ?? S.regular}
                                 </button>
                               )
                             })}
@@ -252,7 +256,7 @@ export default function SeriesDetail({ slug, initial, intro }: { slug: string; i
                 {expanded[issue.base] && (
                   <tr>
                     <td colSpan={5} className="bg-[var(--bg-primary)] px-4 py-3 sm:pl-12">
-                      <IssueContents codes={issue.variants.map((v) => v.code)} />
+                      <IssueContents codes={issue.variants.filter((v) => !v.reissue).map((v) => v.code)} />
                     </td>
                   </tr>
                 )}

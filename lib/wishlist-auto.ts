@@ -4,7 +4,7 @@
  * ticking an item off or a new volume arriving shows up at once.
  */
 import { prisma } from '@/lib/prisma'
-import { variantCover } from '@/lib/variant-covers'
+import { chosenCoverOf } from '@/lib/variant-covers'
 
 export const AUTO_PREFIX = 'auto:'
 const LIMIT = 5000
@@ -25,7 +25,7 @@ export type AutoWishlistEntry = {
 function chosenCover(customFields: unknown): string | null {
   try {
     const cf = typeof customFields === 'string' ? JSON.parse(customFields) : customFields
-    return variantCover((cf as { coverVariant?: string } | null)?.coverVariant ?? null)
+    return chosenCoverOf(cf as { coverVariant?: unknown; coverVariantImage?: unknown } | null)
   } catch {
     return null
   }
