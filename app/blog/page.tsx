@@ -6,6 +6,7 @@ import Navbar from '@/components/Navbar'
 import Sidebar from '@/components/Sidebar'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { getLocale } from '@/lib/i18n/server'
+import { UPDATES_CATEGORY } from '@/lib/blog-categories'
 import { getMessages } from '@/lib/i18n/messages'
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -23,6 +24,8 @@ export default async function BlogPage() {
   const posts = await prisma.blogPost.findMany({
     where: {
       published: true,
+      // Colletro's news are shown under Neuheiten
+      OR: [{ category: null }, { category: { not: UPDATES_CATEGORY } }],
       publishedAt: { not: null },
     },
     include: {
