@@ -8,6 +8,7 @@ import { withRateLimit } from '@/lib/rate-limit-middleware'
 import { rateLimitConfigs } from '@/lib/rate-limit'
 import { logger } from '@/lib/logger'
 import { safeParseJson } from '@/lib/sanitize'
+import { importBackupIntoSeries } from '@/lib/series-import'
 
 async function importCollectionsHandler(request: NextRequest) {
   try {
@@ -194,11 +195,18 @@ async function importCollectionsHandler(request: NextRequest) {
     logger.debug(`Processing ${collections.length} collections for import`)
 
     // Create collections
-    const createdCollections = []
+    const createdCollections: { id: string; name: string; itemCount: number; series?: boolean }[] = []
     const errors: string[] = []
     
     for (const collectionData of collections) {
       try {
+        // A collection of one of our series goes back into that series, so it stays linked
+        const linked = await importBackupIntoSeries(session.user.id, collectionData)
+        if (linked) {
+          createdCollections.push({ id: linked.id, name: linked.name, itemCount: linked.matched, series: true })
+          continue
+        }
+
         // Handle tags - can be array or already stringified
         let tagsString = '[]'
         if (collectionData.tags) {
@@ -259,7 +267,7 @@ async function importCollectionsHandler(request: NextRequest) {
             items: true,
           },
         })
-        createdCollections.push(newCollection)
+        createdCollections.push({ id: newCollection.id, name: newCollection.name, itemCount: newCollection.items.length })
         logger.debug(`Successfully imported collection: ${newCollection.name} with ${newCollection.items.length} items`)
       } catch (error) {
         const errorMsg = `Failed to import collection "${collectionData.name}": ${error instanceof Error ? error.message : 'Unknown error'}`
@@ -290,7 +298,7 @@ async function importCollectionsHandler(request: NextRequest) {
       success: true,
       collections: createdCollections,
       count: createdCollections.length,
-      totalItems: createdCollections.reduce((sum, c) => sum + c.items.length, 0),
+      totalItems: createdCollections.reduce((sum, c) => sum + c.itemCount, 0),
       newlyUnlockedAchievements: newlyUnlocked,
     }, { status: 201 })
   } catch (error) {

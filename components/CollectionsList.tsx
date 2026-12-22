@@ -34,6 +34,7 @@ import CategoryIcon from './icons/CategoryIcon'
 import CreateCollectionDialog from './CreateCollectionDialog'
 import EditCollectionDialog from './EditCollectionDialog'
 import ImportCollectionDialog from './ImportCollectionDialog'
+import SeriesImportDialog from './SeriesImportDialog'
 import CollectionSyncDialog from './CollectionSyncDialog'
 import TagSelector from '@/components/TagSelector'
 import AlertDialog from './ui/alert-dialog'
@@ -124,6 +125,7 @@ export default function CollectionsList() {
   const [loading, setLoading] = useState(true)
   const [showCreateDialog, setShowCreateDialog] = useState(false)
   const [showImportDialog, setShowImportDialog] = useState(false)
+  const [showSeriesImport, setShowSeriesImport] = useState(false)
   const [showExportMenu, setShowExportMenu] = useState(false)
   const [editingCollection, setEditingCollection] = useState<Collection | null>(null)
   const [searchQuery, setSearchQuery] = useState('')
@@ -553,7 +555,7 @@ export default function CollectionsList() {
         }
         actions={
           <>
-            <button type="button" onClick={() => setShowImportDialog(true)} className={btn.icon} aria-label={L.import} title={L.importShort}>
+            <button type="button" onClick={() => setShowSeriesImport(true)} className={btn.icon} aria-label={L.import} title={L.importShort}>
               <Upload className="h-4 w-4" />
             </button>
             <div className="relative" ref={exportMenuRef}>
@@ -570,6 +572,22 @@ export default function CollectionsList() {
               </button>
               {showExportMenu && (
                 <Menu className="right-0 w-60">
+                  <MenuItem
+                    onClick={() => {
+                      window.open('/api/collections/export?format=list', '_blank')
+                      setShowExportMenu(false)
+                    }}
+                  >
+                    {L.exportList}
+                  </MenuItem>
+                  <MenuItem
+                    onClick={() => {
+                      window.open('/api/collections/export?format=missing', '_blank')
+                      setShowExportMenu(false)
+                    }}
+                  >
+                    {L.exportMissing}
+                  </MenuItem>
                   <MenuItem
                     onClick={() => {
                       window.open('/api/collections/export?format=csv', '_blank')
@@ -614,6 +632,10 @@ export default function CollectionsList() {
                 <ListChecks className="h-4 w-4" />
                 {L.pickSeries}
               </Link>
+              <button type="button" onClick={() => setShowSeriesImport(true)} className={btn.ghost}>
+                <Upload className="h-4 w-4" />
+                {L.importList}
+              </button>
             </>
           }
         >
@@ -806,6 +828,16 @@ export default function CollectionsList() {
 
       <CreateCollectionDialog open={showCreateDialog} onOpenChange={setShowCreateDialog} onSuccess={fetchCollections} />
       <ImportCollectionDialog open={showImportDialog} onOpenChange={setShowImportDialog} onSuccess={fetchCollections} />
+      {showSeriesImport && (
+        <SeriesImportDialog
+          onClose={() => setShowSeriesImport(false)}
+          onDone={fetchCollections}
+          onBackup={() => {
+            setShowSeriesImport(false)
+            setShowImportDialog(true)
+          }}
+        />
+      )}
       <EditCollectionDialog
         open={editingCollection !== null}
         onOpenChange={(open) => !open && setEditingCollection(null)}
