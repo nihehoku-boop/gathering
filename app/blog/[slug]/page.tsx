@@ -10,6 +10,7 @@ import { Card, CardContent } from '@/components/ui/card'
 import { getLocale } from '@/lib/i18n/server'
 import { getMessages } from '@/lib/i18n/messages'
 import BlogComments from '@/components/blog/BlogComments'
+import { UPDATES_CATEGORY } from '@/lib/blog-categories'
 
 interface BlogPostPageProps {
   params: Promise<{ slug: string }> | { slug: string }
@@ -36,7 +37,7 @@ export async function generateMetadata(
   const description = post.metaDescription || post.excerpt || B.lead
 
   return {
-    title: `${title} | ${B.name}`,
+    title: post.category === UPDATES_CATEGORY ? title : `${title} | ${B.name}`,
     description,
     openGraph: {
       title,
@@ -115,13 +116,13 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
       <Navbar />
       <main className="min-h-screen bg-[var(--bg-primary)] lg:ml-64">
         <div className="mx-auto w-full max-w-3xl px-4 pb-16 pt-7 sm:px-8 lg:px-10">
-          <Link href="/blog">
+          <Link href={post.category === UPDATES_CATEGORY ? '/releases' : '/blog'}>
             <Button
               variant="ghost"
               className="mb-6 text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
             >
               <ArrowLeft className="mr-2 h-4 w-4" />
-              {B.back}
+              {post.category === UPDATES_CATEGORY ? B.backReleases : B.back}
             </Button>
           </Link>
 
