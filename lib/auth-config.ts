@@ -3,7 +3,16 @@ import { emailWhere } from '@/lib/user-email'
 import CredentialsProvider from 'next-auth/providers/credentials'
 import { prisma } from '@/lib/prisma'
 import bcrypt from 'bcryptjs'
+import { createHash } from 'crypto'
 import { checkRateLimit, rateLimitConfigs } from '@/lib/rate-limit'
+
+/** How often a signed-in session is checked against the database */
+const SESSION_CHECK_MS = 5 * 60 * 1000
+
+/** Short fingerprint of the stored password hash; changes whenever the password does */
+function passwordFingerprint(hash: string | null | undefined) {
+  return createHash('sha256').update(`${hash ?? ''}|${process.env.NEXTAUTH_SECRET ?? ''}`).digest('hex').slice(0, 16)
+}
 
 // bcrypt hash of a random string, only used to spend the same time on unknown addresses
 const DUMMY_HASH = '$2b$10$HAbgpA57oCOAOKCB0rZjjOeOQTahCrS7XGkQbaBu1POaaIjm4u9UO'
@@ -87,6 +96,27 @@ export const authOptions: NextAuthOptions = {
   },
   callbacks: {
     async jwt({ token, user, trigger }) {
+      // Sessions end when the password changes or the account is gone. A JWT cannot be
+      // revoked, so every few minutes we compare a fingerprint of the password hash.
+      // Throwing here makes NextAuth clear the session cookie: the visitor is signed out.
+      if (user?.id) {
+        const row = await prisma.user.findUnique({ where: { id: user.id }, select: { password: true } }).catch(() => null)
+        token.pwv = passwordFingerprint(row?.password)
+        token.checkedAt = Date.now()
+      } else if (token.id && Date.now() - ((token.checkedAt as number) || 0) > SESSION_CHECK_MS) {
+        const row = await prisma.user
+          .findUnique({ where: { id: token.id as string }, select: { password: true, isAdmin: true } })
+          .catch(() => undefined) // database hiccup: keep the session, check again next time
+        if (row === null) throw new Error('SESSION_REVOKED: account deleted')
+        if (row) {
+          const fp = passwordFingerprint(row.password)
+          // Sessions from before this check have no fingerprint yet: adopt it instead of signing everyone out
+          if (token.pwv && token.pwv !== fp) throw new Error('SESSION_REVOKED: password changed')
+          token.pwv = fp
+          token.isAdmin = row.isAdmin || false
+          token.checkedAt = Date.now()
+        }
+      }
       try {
         if (trigger === 'update' && token.id && !user) {
           // Profile or settings changed: reload the shown fields from the database.
