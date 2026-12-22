@@ -1,10 +1,17 @@
 import { prisma } from '@/lib/prisma'
-import { serverCache } from '@/lib/server-cache'
+import { unstable_cache } from 'next/cache'
 import { codeToSlug, groupVariants } from '@/lib/inducks'
 import { COVER_CREDITS } from '@/lib/cover-credits'
 
 // Shared by the series API routes and the server-rendered series pages,
 // so search engines get the full list in the HTML instead of an empty shell.
+//
+// The catalogue only changes when the import crons run, so both are kept in Next's data
+// cache (shared by all server instances on Vercel) and the crons clear CATALOG_TAG.
+// Only "does this user collect it" is asked live.
+
+/** Cleared by the Inducks and list crons after an import */
+export const CATALOG_TAG = 'inducks'
 
 export type SeriesSummary = {
   slug: string
@@ -25,11 +32,13 @@ export type SeriesSummary = {
 }
 
 /** All German series from Inducks, with our ready-made list where there is one */
-export async function getSeriesSummaries(): Promise<SeriesSummary[]> {
-  const cacheKey = 'series:de:all'
-  const cached = serverCache.get<SeriesSummary[]>(cacheKey)
-  if (cached) return cached
+/** Cleared when a series gets its ready-made list, which changes the list's cover and link */
+export const SERIES_LIST_TAG = 'series-list'
+export const seriesTag = (code: string) => `series:${code}`
 
+export const getSeriesSummaries = unstable_cache(loadSeriesSummaries, ['series-summaries-v1'], { revalidate: 3600, tags: [CATALOG_TAG, SERIES_LIST_TAG] })
+
+async function loadSeriesSummaries(): Promise<SeriesSummary[]> {
   const [pubs, lists] = await Promise.all([
     prisma.inducksPublication.findMany({ where: { country: 'de', issueCount: { gt: 0 } }, orderBy: { popularity: 'desc' } }),
     prisma.recommendedCollection.findMany({ where: { inducksCode: { not: null } }, orderBy: { createdAt: 'desc' }, select: { id: true, inducksCode: true, coverImage: true } }),
@@ -56,12 +65,24 @@ export async function getSeriesSummaries(): Promise<SeriesSummary[]> {
       coverImage: list?.coverImage ?? null,
     }
   })
-  serverCache.set(cacheKey, data, 10 * 60 * 1000)
   return data
 }
 
 /** One series with all its issues, and whether this user already collects it */
 export async function getSeriesDetail(code: string, userId?: string | null) {
+  const data = await getSeriesCatalogEntry(code)
+  if (!data) return null
+  const mine = userId && data.listId
+    ? await prisma.collection.findFirst({ where: { userId, recommendedCollectionId: data.listId }, select: { id: true } })
+    : null
+  return { ...data, myCollectionId: (mine?.id as string | undefined) ?? null }
+}
+
+/** The public part of a series page, the same for everybody */
+export const getSeriesCatalogEntry = (code: string) =>
+  unstable_cache(loadSeriesCatalogEntry, ['series-detail-v1', code], { revalidate: 86400, tags: [CATALOG_TAG, seriesTag(code)] })(code)
+
+async function loadSeriesCatalogEntry(code: string) {
   const pub = await prisma.inducksPublication.findUnique({ where: { code }, include: { issues: { orderBy: { position: 'asc' } } } })
   if (!pub) return null
 
@@ -80,10 +101,6 @@ export async function getSeriesDetail(code: string, userId?: string | null) {
     else if (item.number !== null) coverByNumber.set(item.number, item.image)
   }
 
-  const mine = userId && list
-    ? await prisma.collection.findFirst({ where: { userId, recommendedCollectionId: list.id }, select: { id: true } })
-    : null
-
   return {
     code: pub.code,
     title: pub.title,
@@ -96,7 +113,6 @@ export async function getSeriesDetail(code: string, userId?: string | null) {
     active: pub.active,
     listId: list?.id ?? null,
     coverImage: list?.coverImage ?? null,
-    myCollectionId: mine?.id ?? null,
     coverCredit: COVER_CREDITS[code] ?? null,
     issues: groupVariants(pub.issues as Parameters<typeof groupVariants>[0]).map((g) => ({
       base: g.base,

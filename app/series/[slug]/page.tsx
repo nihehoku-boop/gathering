@@ -1,14 +1,13 @@
 import type { Metadata } from 'next'
 import AppShell from '@/components/AppShell'
 import SeriesDetail from '@/components/series/SeriesDetail'
-import { prisma } from '@/lib/prisma'
 import { slugToCode, codeToSlug } from '@/lib/inducks-shared'
 import { getLocale } from '@/lib/i18n/server'
 import { seriesDescription } from '@/lib/series-descriptions'
 import { notFound } from 'next/navigation'
 import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth-config'
-import { getSeriesDetail } from '@/lib/series-data'
+import { getSeriesCatalogEntry, getSeriesDetail } from '@/lib/series-data'
 import JsonLd, { breadcrumbs } from '@/components/JsonLd'
 import { siteUrl } from '@/lib/sitemap-base'
 import { getMessages } from '@/lib/i18n/messages'
@@ -16,9 +15,8 @@ import { getMessages } from '@/lib/i18n/messages'
 type Props = { params: Promise<{ slug: string }> }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const pub = await prisma.inducksPublication
-    .findUnique({ where: { code: slugToCode((await params).slug) }, select: { title: true, issueCount: true } })
-    .catch(() => null)
+  // Same cached entry the page itself uses, so metadata costs no extra query
+  const pub = await getSeriesCatalogEntry(slugToCode((await params).slug)).catch(() => null)
   const locale = await getLocale()
   const de = locale === 'de'
   if (!pub) return { title: de ? 'Reihe' : 'Series' }

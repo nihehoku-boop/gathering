@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { importAllLtbLists } from '@/lib/ltb-import'
 import { logger } from '@/lib/logger'
+import { revalidateTag } from 'next/cache'
+import { CATALOG_TAG } from '@/lib/series-data'
 
 /**
  * Daily check for new Lustiges Taschenbuch volumes (vercel.json "crons").
@@ -24,6 +26,8 @@ export async function GET(request: NextRequest) {
     // A cap keeps one run well inside the time limit; the rest follows next day
     const reports = await importAllLtbLists({ limit: 40, log: (line) => lines.push(line) })
     const changed = reports.filter((r) => r.added || r.created || r.linkedExisting)
+    // New volumes or covers: series pages pick them up on their next visit
+    if (changed.length) revalidateTag(CATALOG_TAG, 'max')
     logger.info('[LTB cron] done', { changed: changed.length, lines })
     return NextResponse.json({
       ok: true,
