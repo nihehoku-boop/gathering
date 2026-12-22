@@ -73,6 +73,7 @@ export async function POST(request: NextRequest) {
       metaDescription,
       tags,
       category,
+      allowComments,
     } = body
 
     if (!title || !slug || !content) {
@@ -108,6 +109,7 @@ export async function POST(request: NextRequest) {
         metaDescription: metaDescription || null,
         tags: tags || [],
         category: category || null,
+        allowComments: allowComments !== false,
       },
       include: {
         author: {

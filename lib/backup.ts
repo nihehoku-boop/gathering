@@ -31,6 +31,8 @@ export const BACKUP_TABLES = [
   'wishlistItem',
   'contentReport',
   'blogPost',
+  'blogComment',
+  'blogCommentReport',
   'notification',
 ] as const
 
@@ -52,7 +54,8 @@ export async function collectBackup(): Promise<BackupFile> {
   for (const name of BACKUP_TABLES) {
     const delegate = (prisma as unknown as Record<string, Delegate>)[name]
     // VerificationToken has no id column; its rows are few, so it is read in one go
-    const orderBy = name === 'verificationToken' ? undefined : { id: 'asc' as const }
+    // Comments by date, so a reply is restored after the comment it answers
+    const orderBy: Record<string, 'asc'> | undefined = name === 'verificationToken' ? undefined : name === 'blogComment' ? { createdAt: 'asc' as const } : { id: 'asc' as const }
     const rows: Record<string, unknown>[] = []
     for (let skip = 0; ; skip += PAGE) {
       const page = await delegate.findMany({ take: PAGE, skip, ...(orderBy ? { orderBy } : {}) })

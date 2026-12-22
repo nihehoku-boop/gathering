@@ -69,6 +69,8 @@ model User {
   contentReports           ContentReport[]
   wishlists                Wishlist[]
   blogPosts                BlogPost[]
+  blogComments             BlogComment[]             @relation("BlogCommentAuthor")
+  blogCommentReports       BlogCommentReport[]
   createdAt                DateTime                  @default(now())
   updatedAt                DateTime                  @updatedAt
 
@@ -331,6 +333,8 @@ model BlogPost {
   tags            String[] // Array of tags for categorization
   category        String? // Main category (e.g., "Guides", "Updates", "Tips")
   viewCount       Int       @default(0) // Track views for analytics
+  allowComments   Boolean   @default(true) // Readers may comment on this post
+  comments        BlogComment[]
   createdAt       DateTime  @default(now())
   updatedAt       DateTime  @updatedAt
 
@@ -486,4 +490,41 @@ model InducksRelease {
   newStoryTotal  Int      @default(0)
 
   @@index([createdAt])
+}
+
+/// A reader's comment on a blog post. One level of replies: a reply points to a top-level comment.
+model BlogComment {
+  id         String              @id @default(cuid())
+  postId     String
+  post       BlogPost            @relation(fields: [postId], references: [id], onDelete: Cascade)
+  authorId   String
+  author     User                @relation("BlogCommentAuthor", fields: [authorId], references: [id], onDelete: Cascade)
+  parentId   String?
+  parent     BlogComment?        @relation("BlogCommentReplies", fields: [parentId], references: [id], onDelete: Cascade)
+  replies    BlogComment[]       @relation("BlogCommentReplies")
+  body       String              @db.Text
+  status     String              @default("visible") // visible | held (waits for approval) | hidden (by an admin) | deleted (by the author, kept for its replies)
+  heldReason String? // Why the filter held it back
+  editedAt   DateTime?
+  createdAt  DateTime            @default(now())
+  updatedAt  DateTime            @updatedAt
+  reports    BlogCommentReport[]
+
+  @@index([postId, createdAt])
+  @@index([authorId, createdAt])
+  @@index([status])
+}
+
+model BlogCommentReport {
+  id         String      @id @default(cuid())
+  commentId  String
+  comment    BlogComment @relation(fields: [commentId], references: [id], onDelete: Cascade)
+  reporterId String
+  reporter   User        @relation(fields: [reporterId], references: [id], onDelete: Cascade)
+  reason     String?
+  resolvedAt DateTime?
+  createdAt  DateTime    @default(now())
+
+  @@unique([commentId, reporterId])
+  @@index([resolvedAt])
 }

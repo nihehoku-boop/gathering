@@ -5,7 +5,7 @@ import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
 import { useSession } from 'next-auth/react'
 import {
-  Award, BarChart3, BookOpen, Compass, ListChecks, FolderTree, Heart, Home, Library, LogIn, Palette, Pencil,
+  Award, BarChart3, BookOpen, Compass, ListChecks, FolderTree, Heart, Home, Library, LogIn, MessageCircle, Palette, Pencil,
   Search, Settings, Smile, Sparkles, Trophy, UserRound, Users, X,
 } from 'lucide-react'
 import { useI18n } from '@/lib/i18n/client'
@@ -26,7 +26,7 @@ type Sheet = null | 'explore' | 'me' | 'collections'
 
 /** Pages that bring their own frame and get no bottom bar */
 const HIDDEN_ON = /^\/(auth|admin|preview-illustrations)(\/|$)/
-const EXPLORE_PATHS = ['/series', '/releases', '/people', '/characters', '/community', '/recommended', '/stories', '/collect']
+const EXPLORE_PATHS = ['/series', '/releases', '/blog', '/people', '/characters', '/community', '/recommended', '/stories', '/collect']
 const ME_PATHS = ['/profile', '/statistics', '/achievements', '/leaderboard', '/settings', '/help', '/about']
 const LONG_PRESS_MS = 450
 
@@ -193,6 +193,7 @@ export default function BottomNav() {
         ]
       : []),
     { href: '/releases', label: t('releases.nav'), icon: Sparkles },
+    { href: '/blog', label: messages.blog.name, icon: MessageCircle },
   ]
   const Tf = messages.landing.footer
   const infoLinks = [

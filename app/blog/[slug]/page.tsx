@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { getLocale } from '@/lib/i18n/server'
 import { getMessages } from '@/lib/i18n/messages'
+import BlogComments from '@/components/blog/BlogComments'
 
 interface BlogPostPageProps {
   params: Promise<{ slug: string }> | { slug: string }
@@ -196,6 +197,8 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
               </CardContent>
             </Card>
           </article>
+
+          <BlogComments slug={post.slug} />
         </div>
       </main>
     </>

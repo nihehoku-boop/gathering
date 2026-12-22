@@ -373,7 +373,7 @@ export default function LandingPage({ data }: { data: LandingData }) {
         </div>
       </div>
 
-      <SiteFooter covers={data.covers.slice(0, 16).map((c) => c.image)} L={L} seriesNav={messages.series.nav} releasesNav={messages.releases.nav} peopleNav={messages.stories.peopleNav} charactersNav={messages.stories.charactersNav} />
+      <SiteFooter covers={data.covers.slice(0, 16).map((c) => c.image)} L={L} seriesNav={messages.series.nav} releasesNav={messages.releases.nav} peopleNav={messages.stories.peopleNav} charactersNav={messages.stories.charactersNav} blogNav={messages.blog.name} />
     </div>
   )
 }
