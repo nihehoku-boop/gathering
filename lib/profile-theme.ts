@@ -21,14 +21,40 @@ export const BACKDROPS: Backdrop[] = [
 
 export const MAX_SHOWCASE = 3
 
+/** Favourites on the public profile. code links to the catalogue page; label is what the owner typed or picked. */
+export const FAVORITE_KINDS = ['character', 'person', 'story'] as const
+export type FavoriteKind = (typeof FAVORITE_KINDS)[number]
+export interface Favorite {
+  code: string | null
+  label: string
+}
+export type Favorites = Partial<Record<FavoriteKind, Favorite>>
+export const FAVORITE_MAX = 80
+
 export interface ProfileTheme {
   backdrop: string
   /** Collection ids shown first on the public profile, in order */
   showcase: string[]
   showStats: boolean
+  favorites: Favorites
 }
 
-export const DEFAULT_PROFILE_THEME: ProfileTheme = { backdrop: 'shelf', showcase: [], showStats: true }
+export const DEFAULT_PROFILE_THEME: ProfileTheme = { backdrop: 'shelf', showcase: [], showStats: true, favorites: {} }
+
+function normalizeFavorites(raw: unknown): Favorites {
+  const out: Favorites = {}
+  if (!raw || typeof raw !== 'object') return out
+  for (const kind of FAVORITE_KINDS) {
+    const f = (raw as Record<string, any>)[kind]
+    if (!f || typeof f !== 'object' || typeof f.label !== 'string') continue
+    // Strip angle brackets and control characters; React escapes the rest
+    const label = f.label.replace(/[<>\u0000-\u001F\u007F]/g, '').trim().slice(0, FAVORITE_MAX)
+    if (!label) continue
+    const code = typeof f.code === 'string' && f.code.length > 0 && f.code.length <= 60 ? f.code : null
+    out[kind] = { code, label }
+  }
+  return out
+}
 
 export function getBackdrop(id?: string | null): Backdrop {
   return BACKDROPS.find((b) => b.id === id) || BACKDROPS[0]
@@ -52,5 +78,6 @@ export function normalizeProfileTheme(raw: unknown): ProfileTheme {
     backdrop: BACKDROPS.some((b) => b.id === value.backdrop) ? value.backdrop : DEFAULT_PROFILE_THEME.backdrop,
     showcase: showcase as string[],
     showStats: value.showStats !== false,
+    favorites: normalizeFavorites(value.favorites),
   }
 }

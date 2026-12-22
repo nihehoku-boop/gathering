@@ -137,6 +137,7 @@ export default function PublicProfilePage() {
               bannerImage={state.profile.bannerImage}
               backdrop={state.profile.profileTheme?.backdrop}
               memberSince={state.profile.memberSince}
+              favorites={state.profile.profileTheme?.favorites}
               stats={
                 state.profile.profileTheme?.showStats === false
                   ? undefined

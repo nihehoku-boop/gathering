@@ -5,7 +5,8 @@ import Link from 'next/link'
 import { useI18n } from '@/lib/i18n/client'
 import { BadgeCheck, Lock, Star } from 'lucide-react'
 import { getBadgeEmoji } from '@/lib/badges'
-import { getBackdrop } from '@/lib/profile-theme'
+import { FAVORITE_KINDS, getBackdrop, type FavoriteKind, type Favorites } from '@/lib/profile-theme'
+import { characterHref, personHref, storyHref } from '@/lib/inducks-shared'
 import { cn } from '@/lib/utils'
 
 export interface ProfileHeroProps {
@@ -18,10 +19,13 @@ export interface ProfileHeroProps {
   backdrop?: string
   memberSince?: string | Date | null
   stats?: { label: string; value: number | string }[]
+  favorites?: Favorites
   actions?: ReactNode
   /** Smaller type for the editor preview */
   compact?: boolean
 }
+
+const FAVORITE_HREF: Record<FavoriteKind, (code: string) => string> = { character: characterHref, person: personHref, story: storyHref }
 
 function initials(name: string) {
   return (
@@ -35,13 +39,14 @@ function initials(name: string) {
 }
 
 /** Banner, avatar, name and numbers. Used by the public profile and the editor preview, so both look the same. */
-export function ProfileHero({ name, image, badge, isVerified, bio, bannerImage, backdrop, memberSince, stats, actions, compact }: ProfileHeroProps) {
+export function ProfileHero({ name, image, badge, isVerified, bio, bannerImage, backdrop, memberSince, stats, favorites, actions, compact }: ProfileHeroProps) {
   const back = getBackdrop(backdrop)
   const badgeEmoji = getBadgeEmoji(badge)
   const { messages, locale } = useI18n()
   const P = messages.publicProfile
   const tag = locale === 'de' ? 'de-DE' : 'en-US'
   const since = memberSince ? new Date(memberSince) : null
+  const favs = FAVORITE_KINDS.flatMap((kind) => (favorites?.[kind] ? [{ kind, ...favorites[kind]! }] : []))
 
   return (
     <section className="overflow-hidden rounded-[26px] bg-[var(--bg-secondary)]">
@@ -97,6 +102,25 @@ export function ProfileHero({ name, image, badge, isVerified, bio, bannerImage, 
           </p>
         )}
         {bio && <p className={cn('mt-3 max-w-2xl whitespace-pre-line leading-relaxed text-[var(--text-secondary)]', compact && 'text-sm')}>{bio}</p>}
+
+        {favs.length > 0 && (
+          <dl className={cn('mt-5 grid gap-x-6 gap-y-3', compact ? 'grid-cols-1' : 'grid-cols-1 sm:grid-cols-3')}>
+            {favs.map((f) => (
+              <div key={f.kind} className="min-w-0">
+                <dt className="text-xs font-semibold uppercase tracking-[0.08em] text-[var(--text-muted)]">{P.fav[f.kind]}</dt>
+                <dd className={cn('mt-0.5 line-clamp-2 break-words font-semibold text-[var(--text-primary)]', compact && 'text-sm')}>
+                  {f.code ? (
+                    <Link href={FAVORITE_HREF[f.kind](f.code)} className="hover:text-[var(--accent-text)] hover:underline">
+                      {f.label}
+                    </Link>
+                  ) : (
+                    f.label
+                  )}
+                </dd>
+              </div>
+            ))}
+          </dl>
+        )}
 
         {stats && stats.length > 0 && (
           <dl className={cn('mt-6 grid gap-2.5', compact ? 'grid-cols-2' : stats.length >= 4 ? 'grid-cols-2 sm:grid-cols-4' : 'grid-cols-3')}>
