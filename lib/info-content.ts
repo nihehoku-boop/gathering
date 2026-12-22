@@ -18,7 +18,8 @@ type InfoContent = {
     sourcesLead: string
     sources: { name: string; url: string; body: string }[]
     rights: string
-    aiNote: string
+    aiTitle: string
+    ai: string[]
     supportTitle: string
     supportBody: string
     tip: string
@@ -65,7 +66,11 @@ const de: InfoContent = {
       { name: 'Egmont Shop', url: 'https://www.egmont-shop.de/magazine/micky-maus/', body: 'Cover der neuesten Micky-Maus-Hefte.' },
     ],
     rights: 'Colletro ist ein privates Fanprojekt und nicht mit Disney oder Egmont Ehapa Media verbunden. Disney-Figuren und -Geschichten © Disney. Cover und deutsche Ausgaben © Egmont Ehapa Media.',
-    aiNote: 'Beim Programmieren helfen mir KI-Werkzeuge. Was Colletro kann und wie es aussieht, entscheide ich selbst.',
+    aiTitle: 'Mit KI programmiert',
+    ai: [
+      'Ich will da offen sein: Colletro ist mit KI-Unterstützung entstanden. Den Großteil des Codes habe ich zusammen mit einem KI-Assistenten geschrieben, vor allem mit Claude von Anthropic.',
+      'Die Ideen, die Entscheidungen und die Texte über die Hefte kommen von mir. Ich lege fest, was Colletro können soll und wie es aussieht, probiere jede Änderung aus und entscheide, was online geht. Die Daten zu Reihen, Geschichten und Zeichnern stammen aus den Quellen weiter unten, nicht von der KI.',
+    ],
     supportTitle: 'Mithelfen',
     supportBody: 'Colletro kostet nichts und bleibt so. Wenn es dir gefällt, freue ich mich über einen Blubberlutsch, und noch mehr über Rückmeldungen: Was fehlt, was nervt, was ist kaputt?',
     tip: 'Spendier mir einen Blubberlutsch',
@@ -153,7 +158,11 @@ const en: InfoContent = {
       { name: 'Egmont Shop', url: 'https://www.egmont-shop.de/magazine/micky-maus/', body: 'Covers of the newest Micky Maus issues.' },
     ],
     rights: 'Colletro is a private fan project and is not affiliated with Disney or Egmont Ehapa Media. Disney characters and stories © Disney. Covers and German editions © Egmont Ehapa Media.',
-    aiNote: 'AI tools help me with the programming. What Colletro does and how it looks is my own decision.',
+    aiTitle: 'Built with AI',
+    ai: [
+      'I want to be upfront about this: Colletro was built with the help of AI. I wrote most of the code together with an AI assistant, mainly Claude by Anthropic.',
+      'The ideas, the decisions and the writing about the comics are mine. I decide what Colletro should do and how it looks, try every change and decide what goes online. The data on series, stories and artists comes from the sources below, not from the AI.',
+    ],
     supportTitle: 'Help out',
     supportBody: 'Colletro costs nothing and will stay that way. If you like it, a soda makes my day, and feedback even more: what is missing, what is annoying, what is broken?',
     tip: 'Buy me a soda',

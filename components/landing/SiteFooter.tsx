@@ -125,6 +125,12 @@ export default function SiteFooter({ covers, L, seriesNav, releasesNav, peopleNa
           </p>
           <p>{L.rightsNote}</p>
           <p>
+            {L.aiNote}{' '}
+            <Link href="/about#ki" className="underline underline-offset-2 hover:text-[var(--text-primary)]">
+              {L.aiMore}
+            </Link>
+          </p>
+          <p>
             {L.coverNote.split('Comic Vine')[0]}
             <a href="https://comicvine.gamespot.com" target="_blank" rel="noopener noreferrer" className="underline underline-offset-2 hover:text-[var(--text-primary)]">
               Comic Vine

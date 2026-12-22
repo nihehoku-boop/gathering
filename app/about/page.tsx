@@ -31,6 +31,15 @@ export default async function AboutPage() {
           </div>
         </section>
 
+        <section id="ki" className="scroll-mt-24">
+          <h2 className="mb-4 text-2xl font-bold tracking-[-0.02em]">{A.aiTitle}</h2>
+          <div className="space-y-4 leading-relaxed text-[var(--text-secondary)]">
+            {A.ai.map((p, i) => (
+              <p key={i}>{p}</p>
+            ))}
+          </div>
+        </section>
+
         <section>
           <h2 className="mb-5 text-2xl font-bold tracking-[-0.02em]">{A.whatTitle}</h2>
           <div className="grid gap-3 sm:grid-cols-2">
@@ -58,7 +67,6 @@ export default async function AboutPage() {
             ))}
           </ul>
           <p className="mt-5 text-sm text-[var(--text-muted)]">{A.rights}</p>
-          <p className="mt-2 text-sm text-[var(--text-muted)]">{A.aiNote}</p>
         </section>
 
         <section className="rounded-[24px] bg-[var(--bg-secondary)] p-6 sm:p-8">
