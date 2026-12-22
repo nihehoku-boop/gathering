@@ -108,12 +108,8 @@ export default async function RootLayout({
   return (
     <html lang={locale} suppressHydrationWarning>
       <head>
-        {/* Resource hints for faster external resource loading */}
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
+        {/* Fonts are served from our own domain (next/font): no connection to Google, which would hand visitors' IPs to a third party */}
         <link rel="dns-prefetch" href="https://res.cloudinary.com" />
-        <link rel="dns-prefetch" href="https://assets.tcgdex.net" />
-        <link rel="dns-prefetch" href="https://images.unsplash.com" />
         
         {/* Favicons: the SVG mark first, the PNG for browsers without SVG icons. Raise ?v= when the logo changes, browsers cache icons for a long time */}
         <link rel="icon" type="image/svg+xml" href="/logo-mark.svg?v=2" />

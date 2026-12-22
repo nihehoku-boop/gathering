@@ -4,7 +4,7 @@ import { useI18n } from '@/lib/i18n/client'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { signOut, useSession } from 'next-auth/react'
+import { signIn, signOut, useSession } from 'next-auth/react'
 import { AlertTriangle, Check, Download, Eye, EyeOff, Mail, Moon, RotateCcw, Sparkles, Sun, Trash2, UserRound } from 'lucide-react'
 import AppShell from '@/components/AppShell'
 import AlertDialog from '@/components/ui/alert-dialog'
@@ -243,6 +243,8 @@ export default function SettingsPage() {
       })
       const data = await res.json().catch(() => ({}))
       if (!res.ok) throw new Error(data.error || data.message || S.pwFailed)
+      // The new password ends every other session; sign this one in again so it stays
+      if (session?.user?.email) await signIn('credentials', { email: session.user.email, password: pw.next, redirect: false })
       setPw({ current: '', next: '', confirm: '' })
       toast.success(S.pwChanged)
     } catch (error) {
