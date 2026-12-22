@@ -7,7 +7,7 @@ import { useSession } from 'next-auth/react'
 import { Button } from '@/components/ui/button'
 import { ArrowRight, Sparkles, ChevronDown, Bell, Heart, Link as LinkIcon } from 'lucide-react'
 import { variantCover } from '@/lib/variant-covers'
-import { skipOptimization } from '@/lib/image-hosts'
+import { skipOptimization, comicVineSize } from '@/lib/image-hosts'
 import type { LandingData } from '@/lib/landing-data'
 import CoverDrift from './landing/CoverDrift'
 import Reveal from './landing/Reveal'
@@ -185,7 +185,7 @@ export default function LandingPage({ data }: { data: LandingData }) {
                 >
                   {s.cover && (
                     <Image
-                      src={s.cover}
+                      src={comicVineSize(s.cover, 'scale_small')}
                       alt=""
                       fill
                       sizes="(min-width: 640px) 25vw, 50vw"
@@ -287,7 +287,7 @@ export default function LandingPage({ data }: { data: LandingData }) {
                     className="absolute top-0 h-40 w-[104px] overflow-hidden rounded-lg shadow-[0_12px_28px_rgba(0,0,0,0.45)] transition-transform duration-500 group-hover:!translate-y-0"
                     style={{ left: `${i * 49}px`, transform: `translateY(${Math.abs(i - 2) * 8}px) rotate(${(i - 2) * 6}deg)`, zIndex: 5 - Math.abs(i - 2) }}
                   >
-                    <Image src={src} alt="" fill sizes="104px" className="object-cover" unoptimized />
+                    <Image src={comicVineSize(src, 'scale_small')} alt="" fill sizes="104px" className="object-cover" unoptimized />
                   </div>
                 ) : null
               })}
