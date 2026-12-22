@@ -1,22 +1,25 @@
-/**
- * Structured Data (JSON-LD) for SEO
- * Provides schema.org markup for better search engine understanding
- */
+import { siteUrl } from '@/lib/sitemap-base'
+import JsonLd from './JsonLd'
 
+/**
+ * Site-wide structured data (JSON-LD): the site with its series search, the
+ * project behind it and the free web app. Pages add their own on top (JsonLd).
+ */
 export default function StructuredData() {
-  const baseUrl = process.env.NEXTAUTH_URL || 'https://colletro.com'
-  
+  const baseUrl = siteUrl()
+
   const websiteSchema = {
     '@context': 'https://schema.org',
     '@type': 'WebSite',
     name: 'Colletro',
     url: baseUrl,
-    description: 'Collect Lustiges Taschenbuch and other Disney comics: every series with covers, progress, a wishlist and alerts for new volumes.',
+    inLanguage: 'de-DE',
+    description: 'Lustiges Taschenbuch und alle anderen Disney-Comics sammeln: jede Reihe mit Covern, Fortschritt, Wunschliste und Benachrichtigung bei neuen Bänden.',
     potentialAction: {
       '@type': 'SearchAction',
       target: {
         '@type': 'EntryPoint',
-        urlTemplate: `${baseUrl}/community?search={search_term_string}`,
+        urlTemplate: `${baseUrl}/series?q={search_term_string}`,
       },
       'query-input': 'required name=search_term_string',
     },
@@ -27,41 +30,21 @@ export default function StructuredData() {
     '@type': 'Organization',
     name: 'Colletro',
     url: baseUrl,
-    logo: `${baseUrl}/favicon.svg`,
-    description: 'A home for collectors of Disney comics',
-    sameAs: [], // Add social media links here when available
+    logo: `${baseUrl}/android-chrome-512x512.png`,
+    description: 'Ein kostenloses Fanprojekt für Sammler deutscher Disney-Comics',
   }
 
-  const softwareApplicationSchema = {
+  const appSchema = {
     '@context': 'https://schema.org',
     '@type': 'WebApplication',
     name: 'Colletro',
     url: baseUrl,
-    applicationCategory: 'UtilityApplication',
+    applicationCategory: 'LifestyleApplication',
     operatingSystem: 'Web',
-    description: 'Collection tracker for Disney comics such as Lustiges Taschenbuch',
-    offers: {
-      '@type': 'Offer',
-      price: '0',
-      priceCurrency: 'USD',
-    },
+    inLanguage: 'de-DE',
+    description: 'Sammlungs-Tracker für Disney-Comics wie das Lustige Taschenbuch',
+    offers: { '@type': 'Offer', price: '0', priceCurrency: 'EUR' },
   }
 
-  return (
-    <>
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(websiteSchema) }}
-      />
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(organizationSchema) }}
-      />
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(softwareApplicationSchema) }}
-      />
-    </>
-  )
+  return <JsonLd data={[websiteSchema, organizationSchema, appSchema]} />
 }
-

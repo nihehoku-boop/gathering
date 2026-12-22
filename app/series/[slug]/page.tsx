@@ -5,6 +5,13 @@ import { prisma } from '@/lib/prisma'
 import { slugToCode, codeToSlug } from '@/lib/inducks-shared'
 import { getLocale } from '@/lib/i18n/server'
 import { seriesDescription } from '@/lib/series-descriptions'
+import { notFound } from 'next/navigation'
+import { getServerSession } from 'next-auth'
+import { authOptions } from '@/lib/auth-config'
+import { getSeriesDetail } from '@/lib/series-data'
+import JsonLd, { breadcrumbs } from '@/components/JsonLd'
+import { siteUrl } from '@/lib/sitemap-base'
+import { getMessages } from '@/lib/i18n/messages'
 
 type Props = { params: Promise<{ slug: string }> }
 
@@ -31,9 +38,33 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function SeriesDetailPage({ params }: Props) {
   const { slug } = await params
+  const session = await getServerSession(authOptions)
+  const data = await getSeriesDetail(slugToCode(slug), session?.user?.id).catch(() => undefined)
+  if (data === null) notFound()
+  const locale = await getLocale()
+  const base = siteUrl()
+  const path = `/series/${codeToSlug(slugToCode(slug))}`
+  const ld = data
+    ? [
+        {
+          '@context': 'https://schema.org',
+          '@type': 'ComicSeries',
+          name: data.title,
+          url: `${base}${path}`,
+          inLanguage: 'de',
+          ...(data.publisher ? { publisher: { '@type': 'Organization', name: data.publisher } } : {}),
+          ...(data.firstDate ? { startDate: data.firstDate.slice(0, 10) } : {}),
+          ...(!data.active && data.lastDate ? { endDate: data.lastDate.slice(0, 10) } : {}),
+          ...(data.coverImage ? { image: data.coverImage } : {}),
+          description: seriesDescription({ inducksCode: data.code, name: data.title }, locale) ?? undefined,
+        },
+        breadcrumbs(base, [['Colletro', '/'], [getMessages(locale).series.nav, '/series'], [data.title, path]]),
+      ]
+    : []
   return (
     <AppShell>
-      <SeriesDetail slug={slug} />
+      <JsonLd data={ld} />
+      <SeriesDetail slug={slug} initial={data} intro={data ? seriesDescription({ inducksCode: data.code, name: data.title }, await getLocale()) : null} />
     </AppShell>
   )
 }

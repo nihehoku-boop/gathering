@@ -35,21 +35,23 @@ type Series = {
 
 const normalize = (s: string) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
 
-export default function SeriesDetail({ slug }: { slug: string }) {
+export default function SeriesDetail({ slug, initial, intro }: { slug: string; initial?: Series; intro?: string | null }) {
   const { messages, locale } = useI18n()
   const S = messages.series
   const T = messages.stories
   const router = useRouter()
   const toast = useToast()
   const { status } = useSession()
-  const [series, setSeries] = useState<Series | null>(null)
-  const [state, setState] = useState<'loading' | 'ready' | 'missing' | 'failed'>('loading')
+  const [series, setSeries] = useState<Series | null>(initial ?? null)
+  const [state, setState] = useState<'loading' | 'ready' | 'missing' | 'failed'>(initial ? 'ready' : 'loading')
   const [adding, setAdding] = useState(false)
   const [query, setQuery] = useState('')
   const [picked, setPicked] = useState<Record<string, number>>({})
   const [expanded, setExpanded] = useState<Record<string, boolean>>({})
 
   useEffect(() => {
+    // Server-rendered pages arrive with the data already
+    if (initial) return
     fetch(`/api/series/${slug}`)
       .then(async (r) => {
         if (r.status === 404) return setState('missing')
@@ -131,7 +133,7 @@ export default function SeriesDetail({ slug }: { slug: string }) {
         <div className="flex min-w-0 items-center gap-5">
           {series.coverImage && (
             <span className="relative hidden h-24 w-28 shrink-0 sm:block">
-              <Image src={series.coverImage} alt="" fill sizes="112px" className="object-contain" unoptimized={skipOptimization(series.coverImage)} />
+              <Image src={series.coverImage} alt={series.title} fill sizes="112px" className="object-contain" unoptimized={skipOptimization(series.coverImage)} />
             </span>
           )}
           <div className="min-w-0">
@@ -158,6 +160,8 @@ export default function SeriesDetail({ slug }: { slug: string }) {
           )}
         </div>
       </header>
+
+      {intro && <p className="-mt-3 mb-7 max-w-3xl leading-relaxed text-[var(--text-secondary)]">{intro}</p>}
 
       {!hasCovers && <p className="mb-5 max-w-2xl text-sm text-[var(--text-muted)]">{S.noCoversNote}</p>}
 
@@ -203,7 +207,7 @@ export default function SeriesDetail({ slug }: { slug: string }) {
                       {hasCovers && (
                         <span className="relative h-11 w-[30px] shrink-0 overflow-hidden rounded-[3px] bg-[var(--bg-tertiary)]">
                           {issue.cover && (picked[issue.base] ?? 0) === 0 && (
-                            <Image src={issue.cover} alt="" fill sizes="60px" className="object-cover" loading="lazy" unoptimized={skipOptimization(issue.cover)} />
+                            <Image src={issue.cover} alt={`${series.title} ${issue.base}${shown.title ? `: ${shown.title}` : ''}`} fill sizes="60px" className="object-cover" loading="lazy" unoptimized={skipOptimization(issue.cover)} />
                           )}
                         </span>
                       )}

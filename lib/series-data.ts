@@ -1,0 +1,122 @@
+import { prisma } from '@/lib/prisma'
+import { serverCache } from '@/lib/server-cache'
+import { codeToSlug, groupVariants } from '@/lib/inducks'
+import { COVER_CREDITS } from '@/lib/cover-credits'
+
+// Shared by the series API routes and the server-rendered series pages,
+// so search engines get the full list in the HTML instead of an empty shell.
+
+export type SeriesSummary = {
+  slug: string
+  code: string
+  title: string
+  kind: string
+  category: string | null
+  publisher: string | null
+  issueCount: number
+  firstYear: string | null
+  firstDate: string | null
+  lastYear: string | null
+  active: boolean
+  popularity: number
+  collectors: number
+  listId: string | null
+  coverImage: string | null
+}
+
+/** All German series from Inducks, with our ready-made list where there is one */
+export async function getSeriesSummaries(): Promise<SeriesSummary[]> {
+  const cacheKey = 'series:de:all'
+  const cached = serverCache.get<SeriesSummary[]>(cacheKey)
+  if (cached) return cached
+
+  const [pubs, lists] = await Promise.all([
+    prisma.inducksPublication.findMany({ where: { country: 'de', issueCount: { gt: 0 } }, orderBy: { popularity: 'desc' } }),
+    prisma.recommendedCollection.findMany({ where: { inducksCode: { not: null } }, orderBy: { createdAt: 'desc' }, select: { id: true, inducksCode: true, coverImage: true } }),
+  ])
+  type ListRef = { id: string; inducksCode: string | null; coverImage: string | null }
+  const listBy = new Map<string | null, ListRef>(lists.map((l: ListRef) => [l.inducksCode, l]))
+  const data: SeriesSummary[] = pubs.map((p: { code: string; title: string; kind: string; category: string | null; publisher: string | null; issueCount: number; firstDate: string | null; lastDate: string | null; active: boolean; popularity: number; collectors: number }) => {
+    const list = listBy.get(p.code)
+    return {
+      slug: codeToSlug(p.code),
+      code: p.code,
+      title: p.title,
+      kind: p.kind,
+      category: p.category,
+      publisher: p.publisher,
+      issueCount: p.issueCount,
+      firstYear: p.firstDate?.slice(0, 4) ?? null,
+      firstDate: p.firstDate,
+      lastYear: p.lastDate?.slice(0, 4) ?? null,
+      active: p.active,
+      popularity: p.popularity,
+      collectors: p.collectors,
+      listId: list?.id ?? null,
+      coverImage: list?.coverImage ?? null,
+    }
+  })
+  serverCache.set(cacheKey, data, 10 * 60 * 1000)
+  return data
+}
+
+/** One series with all its issues, and whether this user already collects it */
+export async function getSeriesDetail(code: string, userId?: string | null) {
+  const pub = await prisma.inducksPublication.findUnique({ where: { code }, include: { issues: { orderBy: { position: 'asc' } } } })
+  if (!pub) return null
+
+  const list = await prisma.recommendedCollection.findFirst({
+    where: { inducksCode: code },
+    orderBy: { createdAt: 'asc' },
+    select: { id: true, coverImage: true, items: { select: { sourceUrl: true, number: true, image: true } } },
+  })
+  // Covers from the list: items made from Inducks know their issue, our LTB lists match by number
+  const coverByNumber = new Map<number, string>()
+  const coverByBase = new Map<string, string>()
+  const prefix = `inducks:${code}#`
+  for (const item of list?.items ?? []) {
+    if (!item.image) continue
+    if (item.sourceUrl?.startsWith(prefix)) coverByBase.set(item.sourceUrl.slice(prefix.length), item.image)
+    else if (item.number !== null) coverByNumber.set(item.number, item.image)
+  }
+
+  const mine = userId && list
+    ? await prisma.collection.findFirst({ where: { userId, recommendedCollectionId: list.id }, select: { id: true } })
+    : null
+
+  return {
+    code: pub.code,
+    title: pub.title,
+    kind: pub.kind,
+    category: pub.category,
+    publisher: pub.publisher,
+    issueCount: pub.issueCount,
+    firstDate: pub.firstDate,
+    lastDate: pub.lastDate,
+    active: pub.active,
+    listId: list?.id ?? null,
+    coverImage: list?.coverImage ?? null,
+    myCollectionId: mine?.id ?? null,
+    coverCredit: COVER_CREDITS[code] ?? null,
+    issues: groupVariants(pub.issues as Parameters<typeof groupVariants>[0]).map((g) => ({
+      base: g.base,
+      cover: coverByBase.get(g.base) ?? (/^\d+$/.test(g.base) ? coverByNumber.get(Number(g.base)) ?? null : null),
+      variants: g.issues.map((i) => {
+        const full = i as typeof i & { comment: string | null; printRun: string | null }
+        return {
+          code: i.code,
+          number: i.number,
+          variant: i.variant,
+          title: i.title,
+          date: i.date,
+          pages: i.pages,
+          price: i.price,
+          comment: full.comment,
+          printRun: full.printRun,
+        }
+      }),
+    })),
+  }
+}
+
+export type SeriesDetailData = NonNullable<Awaited<ReturnType<typeof getSeriesDetail>>>

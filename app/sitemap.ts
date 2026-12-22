@@ -2,9 +2,10 @@ import { MetadataRoute } from 'next'
 import { prisma } from '@/lib/prisma'
 import { getAllCollectSlugs } from '@/lib/collect-pages'
 import { codeToSlug } from '@/lib/inducks-shared'
+import { siteUrl } from '@/lib/sitemap-base'
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const baseUrl = process.env.NEXTAUTH_URL || 'https://colletro.com'
+  const baseUrl = siteUrl()
 
   // Only include URLs that are crawlable without login (no redirect to signin).
   // community, recommended, leaderboard require auth and redirect — listing them
@@ -51,12 +52,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       lastModified: new Date(),
       changeFrequency: 'monthly',
       priority: 0.6,
-    },
-    {
-      url: `${baseUrl}/blog`,
-      lastModified: new Date(),
-      changeFrequency: 'weekly',
-      priority: 0.8,
     },
   ]
 
@@ -112,6 +107,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     // Database not reachable at build time: the static part is still useful
   }
 
-  return [...staticUrls, ...collectUrls, ...seriesUrls, ...blogUrls]
+  // The blog index only counts once there is something on it
+  const blogIndex: MetadataRoute.Sitemap = blogUrls.length ? [{ url: `${baseUrl}/blog`, changeFrequency: 'weekly', priority: 0.6 }] : []
+
+  return [...staticUrls, ...collectUrls, ...seriesUrls, ...blogIndex, ...blogUrls]
 }
 

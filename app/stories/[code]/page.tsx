@@ -8,8 +8,10 @@ import CreditLine from '@/components/series/CreditLine'
 import InducksCredit from '@/components/series/InducksCredit'
 import { prisma } from '@/lib/prisma'
 import { creditsFor } from '@/lib/inducks-queries'
-import { characterHref, characterName, codeToSlug, inducksStoryUrl, splitVariant } from '@/lib/inducks-shared'
+import { characterHref, characterName, codeToSlug, inducksStoryUrl, splitVariant, storyHref } from '@/lib/inducks-shared'
 import { getLocale } from '@/lib/i18n/server'
+import JsonLd, { breadcrumbs } from '@/components/JsonLd'
+import { siteUrl } from '@/lib/sitemap-base'
 import { getMessages } from '@/lib/i18n/messages'
 
 type Props = { params: Promise<{ code: string }> }
@@ -21,9 +23,16 @@ async function load(raw: string) {
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const story = await load((await params).code).catch(() => null)
-  if (!story) return { title: 'Story' }
+  const de = (await getLocale()) === 'de'
+  if (!story) return { title: de ? 'Geschichte' : 'Story' }
   const title = story.title || story.originalTitle || story.code
-  return { title, description: `${title}: who made it, which characters appear and in which German issues it was printed.` }
+  return {
+    title,
+    description: de
+      ? `${title}: Wer die Geschichte gezeichnet und geschrieben hat, welche Figuren mitspielen und in welchen deutschen Heften sie erschienen ist.`
+      : `${title}: who made it, which characters appear and in which German issues it was printed.`,
+    alternates: { canonical: storyHref(story.code) },
+  }
 }
 
 export default async function StoryPage({ params }: Props) {
@@ -52,6 +61,17 @@ export default async function StoryPage({ params }: Props) {
   const heading = story.title || story.originalTitle || story.code
   return (
     <AppShell>
+      <JsonLd
+        data={{
+          '@context': 'https://schema.org',
+          '@type': 'ComicStory',
+          name: heading,
+          ...(story.originalTitle && story.originalTitle !== heading ? { alternateName: story.originalTitle } : {}),
+          url: `${siteUrl()}${storyHref(story.code)}`,
+          sameAs: [inducksStoryUrl(story.code)],
+          ...(characters.length ? { character: characters.slice(0, 12).map((c) => ({ '@type': 'Person', name: characterName(c, locale) })) } : {}),
+        }}
+      />
       <BackLink fallback="/series" />
       <header className="mb-8">
         <div className="mb-2 text-sm text-[var(--text-secondary)]">{story.kind === 'c' ? T.coverDrawing : T.story}</div>

@@ -11,6 +11,8 @@ import { prisma } from '@/lib/prisma'
 import { characterPageData } from '@/lib/inducks-profile'
 import { characterHref, characterName, codeToSlug, personHref, inducksCharacterUrl } from '@/lib/inducks-shared'
 import { getLocale } from '@/lib/i18n/server'
+import JsonLd, { breadcrumbs } from '@/components/JsonLd'
+import { siteUrl } from '@/lib/sitemap-base'
 import { getMessages } from '@/lib/i18n/messages'
 
 type Props = { params: Promise<{ code: string }> }
@@ -19,9 +21,18 @@ const load = async (raw: string) => prisma.inducksCharacter.findUnique({ where: 
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const character = await load((await params).code).catch(() => null)
-  if (!character) return { title: 'Character' }
-  const name = characterName(character, await getLocale())
-  return { title: name, description: `${name}: ${character.storyCount} stories in German Disney comics.` }
+  const locale = await getLocale()
+  const de = locale === 'de'
+  if (!character) return { title: de ? 'Figur' : 'Character' }
+  const name = characterName(character, locale)
+  const n = character.storyCount.toLocaleString(de ? 'de-DE' : 'en-GB')
+  return {
+    title: name,
+    description: de
+      ? `${name}: ${n} Geschichten in deutschen Disney-Comics, mit den Heften, Zeichnern und Figuren drumherum.`
+      : `${name}: ${n} stories in German Disney comics, with the issues, artists and characters around them.`,
+    alternates: { canonical: characterHref(character.code) },
+  }
 }
 
 export default async function CharacterPage({ params }: Props) {
@@ -38,6 +49,7 @@ export default async function CharacterPage({ params }: Props) {
 
   return (
     <AppShell>
+      <JsonLd data={breadcrumbs(siteUrl(), [['Colletro', '/'], [T.charactersTitle, '/characters'], [name, characterHref(character.code)]])} />
       <Link href="/characters" className="mb-4 inline-flex items-center gap-1.5 text-sm text-[var(--text-secondary)] hover:text-[var(--text-primary)]">
         <ArrowLeft className="h-4 w-4" />
         {T.charactersTitle}
