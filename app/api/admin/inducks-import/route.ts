@@ -3,7 +3,8 @@ import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth-config'
 import { isUserAdmin } from '@/lib/user-cache'
 import { importInducks } from '@/lib/inducks'
-import { serverCache } from '@/lib/server-cache'
+import { revalidateTag } from 'next/cache'
+import { CATALOG_TAG } from '@/lib/series-data'
 import { logger } from '@/lib/logger'
 
 export const maxDuration = 300
@@ -16,7 +17,7 @@ export async function POST() {
   const lines: string[] = []
   try {
     const report = await importInducks({ log: (line) => lines.push(line) })
-    serverCache.deletePattern('series:')
+    revalidateTag(CATALOG_TAG, 'max')
     return NextResponse.json({ ...report, log: lines })
   } catch (error) {
     logger.error('[Inducks import] failed', error)

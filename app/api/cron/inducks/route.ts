@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { importInducks } from '@/lib/inducks'
-import { serverCache } from '@/lib/server-cache'
+import { revalidateTag } from 'next/cache'
+import { CATALOG_TAG } from '@/lib/series-data'
 import { logger } from '@/lib/logger'
 
 /**
@@ -18,7 +19,8 @@ export async function GET(request: NextRequest) {
   const lines: string[] = []
   try {
     const report = await importInducks({ log: (line) => lines.push(line) })
-    serverCache.deletePattern('series:')
+    // Series, artist, character and story pages show the new data on their next visit
+    revalidateTag(CATALOG_TAG, 'max')
     logger.info('[Inducks cron] done', report)
     return NextResponse.json({ ok: true, ...report, log: lines })
   } catch (error) {

@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { importInducksStories } from '@/lib/inducks-stories'
 import { logger } from '@/lib/logger'
+import { revalidateTag } from 'next/cache'
+import { CATALOG_TAG } from '@/lib/series-data'
 
 /**
  * Weekly refresh of stories, artists and characters in German issues
@@ -17,6 +19,7 @@ export async function GET(request: NextRequest) {
   const lines: string[] = []
   try {
     const report = await importInducksStories({ log: (line) => lines.push(line) })
+    revalidateTag(CATALOG_TAG, 'max')
     logger.info('[Inducks stories cron] done', report)
     return NextResponse.json({ ok: true, ...report, log: lines })
   } catch (error) {

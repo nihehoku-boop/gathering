@@ -8,6 +8,7 @@ import CreditLine from '@/components/series/CreditLine'
 import InducksCredit from '@/components/series/InducksCredit'
 import { prisma } from '@/lib/prisma'
 import { creditsFor } from '@/lib/inducks-queries'
+import { unstable_cache } from 'next/cache'
 import { characterHref, characterName, codeToSlug, inducksStoryUrl, splitVariant, storyHref } from '@/lib/inducks-shared'
 import { getLocale } from '@/lib/i18n/server'
 import JsonLd, { breadcrumbs } from '@/components/JsonLd'
@@ -16,10 +17,37 @@ import { getMessages } from '@/lib/i18n/messages'
 
 type Props = { params: Promise<{ code: string }> }
 
-async function load(raw: string) {
-  const code = decodeURIComponent(raw)
-  return prisma.inducksStory.findUnique({ where: { code } })
-}
+const loadStory = unstable_cache(async (code: string) => prisma.inducksStory.findUnique({ where: { code } }), ['story-v1'], { revalidate: 86400, tags: ['inducks'] })
+const load = (raw: string) => loadStory(decodeURIComponent(raw))
+
+/** Credits, characters and issues of one story; Inducks data, cached for a day and cleared by the import */
+const storyPageData = unstable_cache(
+  async (code: string) => {
+    const [credits, appearances, entries] = await Promise.all([
+      creditsFor([code]),
+      prisma.inducksAppearance.findMany({ where: { storyCode: code }, select: { characterCode: true } }),
+      prisma.inducksEntry.findMany({ where: { storyCode: code }, select: { issueCode: true, title: true } }),
+    ])
+    const characters = (await prisma.inducksCharacter.findMany({
+      where: { code: { in: appearances.map((a: { characterCode: string }) => a.characterCode) } },
+      orderBy: { storyCount: 'desc' },
+    })) as { code: string; name: string; nameDe: string | null }[]
+    const issues = (await prisma.inducksIssue.findMany({
+      where: { code: { in: entries.map((e: { issueCode: string }) => e.issueCode) } },
+      select: { code: true, number: true, date: true, publication: { select: { code: true, title: true } } },
+    })) as { code: string; number: string; date: string | null; publication: { code: string; title: string } }[]
+    issues.sort((a, b) => (a.date ?? '9999').localeCompare(b.date ?? '9999'))
+    // Plain arrays: the data cache stores JSON, so no Maps
+    return {
+      credits: credits.get(code) ?? [],
+      characters,
+      issues,
+      titles: entries.map((e: { issueCode: string; title: string | null }) => [e.issueCode, e.title] as [string, string | null]),
+    }
+  },
+  ['story-page-v1'],
+  { revalidate: 86400, tags: ['inducks'] }
+)
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const story = await load((await params).code).catch(() => null)
@@ -42,21 +70,8 @@ export default async function StoryPage({ params }: Props) {
   const messages = getMessages(locale)
   const T = messages.stories
 
-  const [credits, appearances, entries] = await Promise.all([
-    creditsFor([story.code]),
-    prisma.inducksAppearance.findMany({ where: { storyCode: story.code }, select: { characterCode: true } }),
-    prisma.inducksEntry.findMany({ where: { storyCode: story.code }, select: { issueCode: true, title: true } }),
-  ])
-  const characters = (await prisma.inducksCharacter.findMany({
-    where: { code: { in: appearances.map((a: { characterCode: string }) => a.characterCode) } },
-    orderBy: { storyCount: 'desc' },
-  })) as { code: string; name: string; nameDe: string | null }[]
-  const issues = (await prisma.inducksIssue.findMany({
-    where: { code: { in: entries.map((e: { issueCode: string }) => e.issueCode) } },
-    select: { code: true, number: true, date: true, publication: { select: { code: true, title: true } } },
-  })) as { code: string; number: string; date: string | null; publication: { code: string; title: string } }[]
-  const titleIn = new Map<string, string | null>(entries.map((e: { issueCode: string; title: string | null }) => [e.issueCode, e.title]))
-  issues.sort((a, b) => (a.date ?? '9999').localeCompare(b.date ?? '9999'))
+  const { credits, characters, issues, titles } = await storyPageData(story.code)
+  const titleIn = new Map<string, string | null>(titles)
 
   const heading = story.title || story.originalTitle || story.code
   return (
@@ -85,7 +100,7 @@ export default async function StoryPage({ params }: Props) {
             .filter(Boolean)
             .join(', ')}
         </p>
-        <CreditLine credits={credits.get(story.code) ?? []} className="!mt-3 !text-sm" />
+        <CreditLine credits={credits} className="!mt-3 !text-sm" />
         <a href={inducksStoryUrl(story.code)} target="_blank" rel="noopener noreferrer" className="mt-3 inline-flex items-center gap-1.5 text-sm text-[var(--text-secondary)] underline-offset-2 hover:text-[var(--text-primary)] hover:underline">
           {T.moreOnInducks}
           <ExternalLink className="h-3.5 w-3.5" />
