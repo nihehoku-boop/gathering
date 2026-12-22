@@ -1,221 +1,88 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { getServerSession } from 'next-auth'
-import { authOptions } from '@/lib/auth-config'
 import { prisma } from '@/lib/prisma'
-import { withRateLimit } from '@/lib/rate-limit-middleware'
-import { rateLimitConfigs } from '@/lib/rate-limit'
+import { requireAdmin } from '@/lib/admin-guard'
 import { logger } from '@/lib/logger'
-import { isUserAdmin } from '@/lib/user-cache'
+
+const DAY = 24 * 60 * 60 * 1000
+const PERIODS: Record<string, number | null> = { '7d': 7, '30d': 30, '90d': 90, all: null }
 
 /**
- * Admin Analytics Endpoint
- * 
- * Provides aggregated analytics data for admin dashboard.
- * All data is anonymized and privacy-friendly.
+ * GET /api/admin/analytics?period=30d
+ * Aggregated numbers only, no personal data. Queries run one after another because each
+ * server instance has a single database connection.
  */
-async function getAnalyticsHandler(request: NextRequest) {
+export async function GET(request: NextRequest) {
+  const auth = await requireAdmin()
+  if ('response' in auth) return auth.response
+
+  const period = new URL(request.url).searchParams.get('period') ?? '30d'
+  const days = PERIODS[period] === undefined ? 30 : PERIODS[period]
+  const since = days ? new Date(Date.now() - days * DAY) : new Date(0)
+
   try {
-    const session = await getServerSession(authOptions)
-    if (!session?.user?.id) {
-      return NextResponse.json(
-        { error: 'Unauthorized' },
-        { status: 401 }
-      )
-    }
+    const users = await prisma.user.count()
+    const newUsers = await prisma.user.count({ where: { createdAt: { gte: since } } })
+    const confirmedUsers = await prisma.user.count({ where: { emailVerified: { not: null } } })
+    const collectors = await prisma.user.count({ where: { collections: { some: {} } } })
+    const collections = await prisma.collection.count()
+    const newCollections = await prisma.collection.count({ where: { createdAt: { gte: since } } })
+    const items = await prisma.item.count()
+    const ownedItems = await prisma.item.count({ where: { isOwned: true } })
+    const wishlistItems = await prisma.wishlistItem.count()
+    const communityLists = await prisma.communityCollection.count({ where: { isHidden: false } })
+    const openReports = await prisma.contentReport.count({ where: { status: 'pending' } })
 
-    // Check if user is admin
-    const isAdmin = await isUserAdmin(session.user.id)
-    if (!isAdmin) {
-      return NextResponse.json(
-        { error: 'Forbidden' },
-        { status: 403 }
-      )
-    }
+    // Sign-ups per week for the last twelve weeks, oldest first
+    const recent = (await prisma.user.findMany({
+      where: { createdAt: { gte: new Date(Date.now() - 12 * 7 * DAY) } },
+      select: { createdAt: true },
+    })) as { createdAt: Date }[]
+    const weeks = Array.from({ length: 12 }, (_, i) => {
+      const end = Date.now() - (11 - i) * 7 * DAY
+      const start = end - 7 * DAY
+      return {
+        week: new Date(start).toISOString().slice(0, 10),
+        count: recent.filter((u) => u.createdAt.getTime() >= start && u.createdAt.getTime() < end).length,
+      }
+    })
 
-    const url = new URL(request.url)
-    const period = url.searchParams.get('period') || '30d' // 7d, 30d, 90d, all
-
-    // Calculate date range
-    const now = new Date()
-    let startDate: Date
-    switch (period) {
-      case '7d':
-        startDate = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000)
-        break
-      case '30d':
-        startDate = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000)
-        break
-      case '90d':
-        startDate = new Date(now.getTime() - 90 * 24 * 60 * 60 * 1000)
-        break
-      default:
-        startDate = new Date(0) // All time
-    }
-
-    // Get analytics data in parallel
-    const [
-      totalUsers,
-      activeUsers,
-      newUsers,
-      totalCollections,
-      totalItems,
-      totalCommunityCollections,
-      totalWishlists,
-      collectionsByCategory,
-      itemsByCollection,
-      userGrowth,
-      collectionGrowth,
-    ] = await Promise.all([
-      // Total users
-      prisma.user.count(),
-
-      // Active users (logged in within period) - count distinct user IDs
-      prisma.session
-        .findMany({
-          where: {
-            expires: {
-              gte: startDate,
-            },
-          },
-          select: {
-            userId: true,
-          },
-          distinct: ['userId'],
-        })
-        .then((sessions: Array<{ userId: string }>) => sessions.length),
-
-      // New users in period
-      prisma.user.count({
-        where: {
-          createdAt: {
-            gte: startDate,
-          },
-        },
-      }),
-
-      // Total collections
-      prisma.collection.count(),
-
-      // Total items
-      prisma.item.count(),
-
-      // Total community collections
-      prisma.communityCollection.count({
-        where: {
-          isHidden: false,
-        },
-      }),
-
-      // Total wishlists
-      prisma.wishlist.count(),
-
-      // Collections by category
-      prisma.collection.groupBy({
-        by: ['category'],
-        where: {
-          category: {
-            not: null,
-          },
-        },
-        _count: {
-          category: true,
-        },
-        orderBy: {
-          _count: {
-            category: 'desc',
-          },
-        },
-        take: 10,
-      }),
-
-      // Average items per collection
-      prisma.collection.findMany({
-        select: {
-          _count: {
-            select: {
-              items: true,
-            },
-          },
-        },
-      }),
-
-      // User growth (last 30 days, daily)
-      prisma.user.groupBy({
-        by: ['createdAt'],
-        where: {
-          createdAt: {
-            gte: new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000),
-          },
-        },
-        _count: {
-          id: true,
-        },
-      }),
-
-      // Collection growth (last 30 days, daily)
-      prisma.collection.groupBy({
-        by: ['createdAt'],
-        where: {
-          createdAt: {
-            gte: new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000),
-          },
-        },
-        _count: {
-          id: true,
-        },
-      }),
-    ])
-
-    // Calculate average items per collection
-    const avgItemsPerCollection =
-      itemsByCollection.length > 0
-        ? itemsByCollection.reduce((sum: number, c: { _count: { items: number } }) => sum + c._count.items, 0) /
-          itemsByCollection.length
-        : 0
-
-    // Format collections by category
-    const topCategories = collectionsByCategory.map((cat: { category: string | null; _count: { category: number } }) => ({
-      category: cat.category || 'Uncategorized',
-      count: cat._count.category,
-    }))
-
-    // Format growth data
-    const userGrowthData = userGrowth.map((day: { createdAt: Date; _count: { id: number } }) => ({
-      date: day.createdAt.toISOString().split('T')[0],
-      count: day._count.id,
-    }))
-
-    const collectionGrowthData = collectionGrowth.map((day: { createdAt: Date; _count: { id: number } }) => ({
-      date: day.createdAt.toISOString().split('T')[0],
-      count: day._count.id,
+    // Ready-made lists people actually use
+    const usage = (await prisma.collection.groupBy({
+      by: ['recommendedCollectionId'],
+      where: { recommendedCollectionId: { not: null } },
+      _count: { _all: true },
+      orderBy: { _count: { recommendedCollectionId: 'desc' } },
+      take: 8,
+    })) as { recommendedCollectionId: string; _count: { _all: number } }[]
+    const names = (await prisma.recommendedCollection.findMany({
+      where: { id: { in: usage.map((u) => u.recommendedCollectionId) } },
+      select: { id: true, name: true },
+    })) as { id: string; name: string }[]
+    const topLists = usage.map((u) => ({
+      name: names.find((n) => n.id === u.recommendedCollectionId)?.name ?? 'Gelöschte Liste',
+      users: u._count._all,
     }))
 
     return NextResponse.json({
-      overview: {
-        totalUsers,
-        activeUsers,
-        newUsers,
-        totalCollections,
-        totalItems,
-        totalCommunityCollections,
-        totalWishlists,
-        avgItemsPerCollection: Math.round(avgItemsPerCollection * 10) / 10,
-      },
-      categories: topCategories,
-      growth: {
-        users: userGrowthData,
-        collections: collectionGrowthData,
-      },
       period,
+      overview: {
+        users,
+        newUsers,
+        confirmedUsers,
+        collectors,
+        collections,
+        newCollections,
+        items,
+        ownedItems,
+        wishlistItems,
+        communityLists,
+        openReports,
+      },
+      weeks,
+      topLists,
     })
   } catch (error) {
     logger.error('Error fetching analytics:', error)
-    return NextResponse.json(
-      { error: 'Internal server error' },
-      { status: 500 }
-    )
+    return NextResponse.json({ error: 'Internal server error' }, { status: 500 })
   }
 }
-
-export const GET = withRateLimit(getAnalyticsHandler, rateLimitConfigs.read)
-

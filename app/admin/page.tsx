@@ -37,9 +37,9 @@ export default async function AdminPage() {
       <Sidebar />
       <Navbar />
       <div className="min-h-screen bg-[var(--bg-primary)] lg:ml-64">
-        <div className="container mx-auto px-6 py-12">
-          <h1 className="text-5xl font-semibold text-[var(--text-primary)] mb-3 tracking-tight">Admin Dashboard</h1>
-          <p className="text-[var(--text-secondary)] text-lg mb-10">Manage recommended collections</p>
+        <div className="container mx-auto px-4 sm:px-6 py-8 sm:py-12">
+          <h1 className="text-3xl sm:text-4xl font-semibold text-[var(--text-primary)] mb-2 tracking-tight">Admin</h1>
+          <p className="text-[var(--text-secondary)] mb-8">Fertige Listen, Nutzer, Meldungen und Zahlen</p>
           <AdminDashboard />
         </div>
       </div>

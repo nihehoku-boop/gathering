@@ -1,6 +1,5 @@
 import { PrismaClient } from '@prisma/client'
 import { withAccelerate } from '@prisma/extension-accelerate'
-import { createPrismaLoggingMiddleware } from './prisma-logger'
 
 const globalForPrisma = globalThis as unknown as {
   prisma: ReturnType<typeof createPrismaClient> | undefined
@@ -61,13 +60,6 @@ Current DATABASE_URL preview: ${databaseUrl?.substring(0, 50)}...
       },
     } : undefined
   )
-
-  // Add logging middleware (enabled by default, can be disabled with ENABLE_PRISMA_LOGGING=false)
-  const loggingMiddleware = createPrismaLoggingMiddleware()
-  baseClient.$use(loggingMiddleware)
-
-  // Log that middleware is attached
-  console.log('[Prisma Logger] Middleware attached to Prisma client')
 
   // Only use Accelerate extension for prisma:// URLs (not db.prisma.io)
   // db.prisma.io endpoints should work as direct connections without the extension

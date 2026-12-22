@@ -1,30 +1,14 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { getServerSession } from 'next-auth'
-import { authOptions } from '@/lib/auth-config'
 import { prisma } from '@/lib/prisma'
 import { withRateLimit } from '@/lib/rate-limit-middleware'
 import { rateLimitConfigs } from '@/lib/rate-limit'
 import { logger } from '@/lib/logger'
-import { isUserAdmin } from '@/lib/user-cache'
+import { requireAdmin } from '@/lib/admin-guard'
 
 async function getReportsHandler(request: NextRequest) {
   try {
-    const session = await getServerSession(authOptions)
-    if (!session?.user?.id) {
-      return NextResponse.json(
-        { error: 'Unauthorized' },
-        { status: 401 }
-      )
-    }
-
-    // Check if user is admin
-    const isAdmin = await isUserAdmin(session.user.id)
-    if (!isAdmin) {
-      return NextResponse.json(
-        { error: 'Forbidden' },
-        { status: 403 }
-      )
-    }
+    const auth = await requireAdmin()
+    if ('response' in auth) return auth.response
 
     const url = new URL(request.url)
     const status = url.searchParams.get('status') || 'pending'
