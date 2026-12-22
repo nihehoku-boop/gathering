@@ -1,5 +1,6 @@
 'use client'
 
+import { COMMUNITY_ENABLED } from '@/lib/features'
 import { useI18n } from '@/lib/i18n/client'
 import { useEffect, useState, useMemo, useCallback, useRef } from 'react'
 import { useRouter, usePathname } from 'next/navigation'
@@ -149,8 +150,10 @@ export default function Sidebar() {
     }
   }, [fetchCollections])
   
-  // Fetch user settings for golden accents
+  // Fetch user settings for golden accents (guests have none)
+  const signedInId = session?.user?.id
   useEffect(() => {
+    if (!signedInId) return
     const fetchSettings = () => {
       fetch('/api/user/profile')
         .then(res => res.json())
@@ -185,11 +188,11 @@ export default function Sidebar() {
       window.removeEventListener('settings-updated', handleSettingsUpdate as EventListener)
       window.removeEventListener('focus', handleFocus)
     }
-  }, [])
+  }, [signedInId])
   
   // Refetch settings when component becomes visible (handles navigation back to page)
   useEffect(() => {
-    if (!isMounted) return
+    if (!isMounted || !signedInId) return
     
     const handleVisibilityChange = () => {
       if (!document.hidden) {
@@ -207,7 +210,7 @@ export default function Sidebar() {
     return () => {
       document.removeEventListener('visibilitychange', handleVisibilityChange)
     }
-  }, [isMounted])
+  }, [isMounted, signedInId])
   
   useEffect(() => {
     if (!isMounted) return
@@ -929,24 +932,6 @@ export default function Sidebar() {
             </button>
 
             <button
-              onMouseEnter={() => router.prefetch('/releases')}
-              onClick={() => {
-                router.push('/releases')
-                setIsSidebarOpen(false)
-              }}
-              className={cn(
-                "w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-left smooth-transition",
-                pathname?.startsWith('/releases')
-                  ? "bg-[var(--bg-secondary)] text-[var(--text-primary)]"
-                  : "text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-primary)]"
-              )}
-            >
-              <Sparkles className="h-[18px] w-[18px]" strokeWidth={2} />
-              <span className="font-medium">{t('releases.nav')}</span>
-            </button>
-
-
-            <button
               onMouseEnter={() => router.prefetch('/people')}
               onClick={() => {
                 router.push('/people')
@@ -980,6 +965,8 @@ export default function Sidebar() {
               <span className="font-medium">{t('stories.charactersNav')}</span>
             </button>
 
+            {COMMUNITY_ENABLED && (
+              <>
             {/* Community Collections */}
             <button
               onMouseEnter={() => {
@@ -1010,6 +997,26 @@ export default function Sidebar() {
             >
               <Users className="h-[18px] w-[18px]" strokeWidth={2} />
               <span className="font-medium">{t('nav.community')}</span>
+            </button>
+              </>
+            )}
+
+            {/* Neuheiten last: a list to check now and then, not a place to browse */}
+            <button
+              onMouseEnter={() => router.prefetch('/releases')}
+              onClick={() => {
+                router.push('/releases')
+                setIsSidebarOpen(false)
+              }}
+              className={cn(
+                "w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-left smooth-transition",
+                pathname?.startsWith('/releases')
+                  ? "bg-[var(--bg-secondary)] text-[var(--text-primary)]"
+                  : "text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-primary)]"
+              )}
+            >
+              <Sparkles className="h-[18px] w-[18px]" strokeWidth={2} />
+              <span className="font-medium">{t('releases.nav')}</span>
             </button>
 
             </div>

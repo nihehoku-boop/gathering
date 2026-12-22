@@ -5,6 +5,7 @@ import LogoIcon from '../LogoIcon'
 import InducksCredit from '../series/InducksCredit'
 import { skipOptimization } from '@/lib/image-hosts'
 import type { Messages } from '@/lib/i18n/messages'
+import { COMMUNITY_ENABLED } from '@/lib/features'
 
 type Props = {
   covers: string[]
@@ -27,10 +28,10 @@ export default function SiteFooter({ covers, L, seriesNav, releasesNav, peopleNa
       title: F.explore,
       links: [
         { href: '/series', label: seriesNav },
-        { href: '/releases', label: releasesNav },
         { href: '/people', label: peopleNav },
         { href: '/characters', label: charactersNav },
-        { href: '/community', label: F.community },
+        ...(COMMUNITY_ENABLED ? [{ href: '/community', label: F.community }] : []),
+        { href: '/releases', label: releasesNav },
       ],
     },
     {

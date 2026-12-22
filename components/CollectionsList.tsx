@@ -1,5 +1,6 @@
 'use client'
 
+import { COMMUNITY_ENABLED } from '@/lib/features'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import Image from 'next/image'
@@ -516,9 +517,12 @@ export default function CollectionsList() {
       ? { label: L.unpin, icon: PinOff, onClick: () => handlePin(c, false) }
       : { label: L.pin, icon: Pin, onClick: () => handlePin(c, true) },
     { label: L.editDetails, icon: Edit, onClick: () => setEditingCollection(c) },
-    c.sharedToCommunityId
-      ? { label: L.unshare, icon: UserX, onClick: () => handleShare(c) }
-      : { label: L.shareMenu, icon: Users, onClick: () => handleShare(c) },
+    // While Community is hidden, people can still take a list back but not share a new one
+    ...(c.sharedToCommunityId
+      ? [{ label: L.unshare, icon: UserX, onClick: () => handleShare(c) }]
+      : COMMUNITY_ENABLED
+        ? [{ label: L.shareMenu, icon: Users, onClick: () => handleShare(c) }]
+        : []),
     { label: L.delete, icon: Trash2, onClick: () => handleDelete(c), danger: true },
   ]
 

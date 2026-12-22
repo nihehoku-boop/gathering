@@ -9,6 +9,7 @@ import {
   Search, Settings, Smile, Sparkles, Trophy, UserRound, Users, X,
 } from 'lucide-react'
 import { useI18n } from '@/lib/i18n/client'
+import { COMMUNITY_ENABLED } from '@/lib/features'
 import { useMobileMenu } from '@/contexts/MobileMenuContext'
 import { cn } from '@/lib/utils'
 
@@ -182,16 +183,16 @@ export default function BottomNav() {
 
   const exploreLinks = [
     { href: '/series', label: t('series.nav'), icon: BookOpen },
-    { href: '/releases', label: t('releases.nav'), icon: Sparkles },
     { href: '/people', label: t('stories.peopleNav'), icon: Palette },
     { href: '/characters', label: t('stories.charactersNav'), icon: Smile },
     // Both need an account; guests would only land on the sign-in page
     ...(signedIn
       ? [
-          { href: '/community', label: t('nav.community'), icon: Users },
+          ...(COMMUNITY_ENABLED ? [{ href: '/community', label: t('nav.community'), icon: Users }] : []),
           { href: '/recommended', label: t('nav.readyMade'), icon: ListChecks },
         ]
       : []),
+    { href: '/releases', label: t('releases.nav'), icon: Sparkles },
   ]
   const Tf = messages.landing.footer
   const infoLinks = [
