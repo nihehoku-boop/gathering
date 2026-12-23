@@ -3,7 +3,7 @@ import { prisma } from '@/lib/prisma'
 import { serverCache, cacheKeys } from '@/lib/server-cache'
 import { withRateLimit } from '@/lib/rate-limit-middleware'
 import { rateLimitConfigs } from '@/lib/rate-limit'
-import { chosenCoverOf } from '@/lib/variant-covers'
+import { chosenCoverOf, chosenTitleOf } from '@/lib/variant-covers'
 
 /**
  * One page of a shared collection's items, for visitors. Works like the
@@ -19,11 +19,13 @@ const ORDER: Record<string, Array<Record<string, 'asc' | 'desc'>>> = {
   'not-owned': [{ isOwned: 'asc' }, { number: 'asc' }, { name: 'asc' }],
 }
 
-function coverOf(image: string | null, customFields: string | null): string | null {
+/** The cover and title the owner picked for their copy, without the rest of their fields */
+function shown(name: string, image: string | null, customFields: string | null): { name: string; image: string | null } {
   try {
-    return chosenCoverOf(customFields ? JSON.parse(customFields) : null) ?? image
+    const fields = customFields ? JSON.parse(customFields) : null
+    return { name: chosenTitleOf(fields) ?? name, image: chosenCoverOf(fields) ?? image }
   } catch {
-    return image
+    return { name, image }
   }
 }
 
@@ -76,9 +78,8 @@ async function handler(request: NextRequest, { params }: { params: Promise<{ tok
       }),
     ])
 
-    // The cover the owner picked for their copy, without the rest of their fields
     const items = (rows as Array<{ id: string; name: string; number: number | null; isOwned: boolean; image: string | null; customFields: string | null }>).map(
-      ({ customFields, image, ...rest }) => ({ ...rest, image: coverOf(image, customFields) })
+      ({ customFields, image, name, ...rest }) => ({ ...rest, ...shown(name, image, customFields) })
     )
     const body = {
       items,
