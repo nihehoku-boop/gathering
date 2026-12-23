@@ -12,7 +12,7 @@ import { Button } from '@/components/ui/button'
 import { Progress } from '@/components/ui/progress'
 import { Input } from '@/components/ui/input'
 import { Plus, Check, X, Upload, Grid3x3, List, Edit, ChevronDown, Image as ImageIcon, Download, Share2, Trash2, Heart, CheckSquare2, Copy, Link as LinkIcon, ArrowUpDown, MoreHorizontal, Package, ChevronLeft, ChevronRight, Search, RefreshCw, Layers, Pin, PinOff, ArrowLeft } from 'lucide-react'
-import { chosenCoverOf } from '@/lib/variant-covers'
+import { chosenCoverOf, chosenTitleOf } from '@/lib/variant-covers'
 import { isReissueCode } from '@/lib/ltb-reissues'
 import ItemStories from '@/components/series/ItemStories'
 import ActionMenu from './ActionMenu'
@@ -102,6 +102,8 @@ const itemsQuery = (key: string): string => {
 // Helper function to get custom fields from item
 /** The cover to show: the variant the user owns when we have its picture, else the item's own */
 const shownCover = (item: Item): string | null => chosenCoverOf(getItemCustomFields(item)) ?? item.image
+/** The title that goes with that cover: the LTB reissues have their own */
+const shownName = (item: Item): string => chosenTitleOf(getItemCustomFields(item)) ?? item.name
 
 const getItemCustomFields = (item: Item): Record<string, any> => {
   if (!item.customFields) return {}
@@ -1488,7 +1490,7 @@ export default function CollectionDetail({ collectionId }: { collectionId: strin
                         onClick={(e) => handleItemClick(item.id, e)}
                         onMouseDown={(e) => e.shiftKey && e.preventDefault()}
                         aria-pressed={isSelectionMode ? isChecked : isSelected}
-                        aria-label={`${item.number !== null ? `${C.numAbbr} ${item.number}, ` : ''}${item.name}, ${item.isOwned ? C.onShelf : C.missingWord}`}
+                        aria-label={`${item.number !== null ? `${C.numAbbr} ${item.number}, ` : ''}${shownName(item)}, ${item.isOwned ? C.onShelf : C.missingWord}`}
                         className="flex w-full flex-col gap-2 text-left focus-visible:outline-none"
                       >
                         <span
@@ -1511,7 +1513,7 @@ export default function CollectionDetail({ collectionId }: { collectionId: strin
                           ) : (
                             <span className="absolute inset-0 flex flex-col items-center justify-center gap-1 p-3 text-center" style={item.isOwned ? undefined : { opacity: 0.55 }}>
                               {item.number !== null && <span className="cv-display text-2xl font-extrabold text-[var(--cv-muted)]">{item.number}</span>}
-                              <span className="line-clamp-3 text-xs text-[var(--cv-faint)]">{item.name}</span>
+                              <span className="line-clamp-3 text-xs text-[var(--cv-faint)]">{shownName(item)}</span>
                             </span>
                           )}
                           {!item.isOwned && (
@@ -1548,7 +1550,7 @@ export default function CollectionDetail({ collectionId }: { collectionId: strin
                           )}
                         </span>
                         <span className="flex justify-between gap-2 text-[13px] text-[var(--cv-muted)]">
-                          <span className="line-clamp-2 min-w-0 break-words">{item.name}</span>
+                          <span className="line-clamp-2 min-w-0 break-words">{shownName(item)}</span>
                           {item.number !== null && <span className="shrink-0">{C.numAbbr} {item.number}</span>}
                         </span>
                       </button>
@@ -1560,7 +1562,7 @@ export default function CollectionDetail({ collectionId }: { collectionId: strin
                         <button
                           type="button"
                           onClick={() => toggleItemOwned(item.id, item.isOwned)}
-                          aria-label={item.isOwned ? `Mark ${item.name} as missing` : `Mark ${item.name} as owned`}
+                          aria-label={item.isOwned ? `Mark ${shownName(item)} as missing` : `Mark ${shownName(item)} as owned`}
                           title={item.isOwned ? C.markMissing : C.markOwned}
                           className={`absolute right-[5px] top-[5px] flex h-[26px] w-[26px] items-center justify-center rounded-full transition-opacity ${
                             item.isOwned
@@ -1600,7 +1602,7 @@ export default function CollectionDetail({ collectionId }: { collectionId: strin
                         <button
                           type="button"
                           onClick={() => toggleItemOwned(item.id, item.isOwned)}
-                          aria-label={item.isOwned ? `Mark ${item.name} as missing` : `Mark ${item.name} as owned`}
+                          aria-label={item.isOwned ? `Mark ${shownName(item)} as missing` : `Mark ${shownName(item)} as owned`}
                           title={item.isOwned ? C.markMissing : C.markOwned}
                           className={`relative z-10 flex h-[26px] w-[26px] shrink-0 items-center justify-center rounded-full transition-colors ${
                             item.isOwned ? 'bg-[var(--cv-accent)] text-[var(--cv-accent-ink)]' : 'border-2 border-[var(--cv-line-strong)] text-transparent hover:border-[var(--cv-ink)] hover:text-[var(--cv-ink)]'
@@ -1632,7 +1634,7 @@ export default function CollectionDetail({ collectionId }: { collectionId: strin
                       >
                         <span className={`block truncate font-medium ${item.isOwned ? '' : 'text-[var(--cv-ink-2)]'}`}>
                           {item.number !== null && <span className="mr-2 text-[var(--cv-muted)]">{C.numAbbr} {item.number}</span>}
-                          {item.name}
+                          {shownName(item)}
                         </span>
                         {item.notes && <span className="block truncate text-sm text-[var(--cv-muted)]">{item.notes}</span>}
                       </button>
@@ -1641,7 +1643,7 @@ export default function CollectionDetail({ collectionId }: { collectionId: strin
                           <button
                             type="button"
                             onClick={(e) => toggleWishlist(item.id, e)}
-                            aria-label={item.isInWishlist ? `Remove ${item.name} from wishlist` : `Add ${item.name} to wishlist`}
+                            aria-label={item.isInWishlist ? `Remove ${shownName(item)} from wishlist` : `Add ${shownName(item)} to wishlist`}
                             title={item.isInWishlist ? C.removeFromWishlist : C.addToWishlist}
                             aria-pressed={!!item.isInWishlist}
                             className={`inline-flex h-9 w-9 items-center justify-center rounded-full transition-opacity hover:bg-[var(--cv-line)] ${
@@ -1651,7 +1653,7 @@ export default function CollectionDetail({ collectionId }: { collectionId: strin
                             <Heart className={`h-4 w-4 ${item.isInWishlist ? 'fill-current' : ''}`} />
                           </button>
                           <ActionMenu
-                            label={`Options for ${item.name}`}
+                            label={`Options for ${shownName(item)}`}
                             triggerClassName="inline-flex h-9 w-9 items-center justify-center rounded-full text-[var(--cv-muted)] hover:bg-[var(--cv-line)] hover:text-[var(--cv-ink)]"
                             menuClassName="w-52"
                             entries={[
@@ -1699,7 +1701,7 @@ export default function CollectionDetail({ collectionId }: { collectionId: strin
                     {shownCover(selectedItem) ? (
                       <Image
                         src={shownCover(selectedItem)!}
-                        alt={`Cover of ${selectedItem.name}`}
+                        alt={`Cover of ${shownName(selectedItem)}`}
                         fill
                         sizes="240px"
                         className="object-cover"
@@ -1712,7 +1714,10 @@ export default function CollectionDetail({ collectionId }: { collectionId: strin
                   </div>
                   <div className="min-w-0">
                     {selectedItem.number !== null && <div className="text-[13px] text-[var(--cv-muted)]">{C.numberN.replace('{n}', String(selectedItem.number))}</div>}
-                    <h2 className="cv-display mb-0.5 mt-1 break-words text-[26px] font-extrabold leading-[1.05] tracking-[-0.02em]">{selectedItem.name}</h2>
+                    <h2 className="cv-display mb-0.5 mt-1 break-words text-[26px] font-extrabold leading-[1.05] tracking-[-0.02em]">{shownName(selectedItem)}</h2>
+                    {shownName(selectedItem) !== selectedItem.name && (
+                      <div className="text-[13px] text-[var(--cv-muted)]">{C.alsoTitled.replace('{t}', selectedItem.name)}</div>
+                    )}
                     <div className="mt-3 flex flex-wrap gap-1.5">
                       <span className={`inline-block rounded-full px-3 py-1 text-[13px] font-semibold ${selectedItem.isOwned ? 'bg-[var(--cv-accent)] text-[var(--cv-accent-ink)]' : 'bg-[var(--cv-line)] text-[var(--cv-ink)]'}`}>
                         {selectedItem.isOwned ? C.onYourShelf : C.missing}

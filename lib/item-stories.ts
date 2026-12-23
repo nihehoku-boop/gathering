@@ -2,7 +2,7 @@ import { prisma } from '@/lib/prisma'
 import { issueContents, issueForItem } from '@/lib/inducks-queries'
 import { codeToSlug } from '@/lib/inducks-shared'
 import { variantCover } from '@/lib/variant-covers'
-import { reissueCode } from '@/lib/ltb-reissues'
+import { isReissueCode, reissueCode } from '@/lib/ltb-reissues'
 import { reissueCover } from '@/lib/reissue-covers'
 
 export type StoriesItem = {
@@ -63,4 +63,14 @@ export async function storiesForItem(item: StoriesItem) {
     variants: variants.length > 1 ? variants : [],
     ownedVariant: ownedVariantOf(item.customFields),
   }
+}
+
+/** The title of a picked cover, kept only where original and reissue differ in title */
+export async function variantTitle(code: string): Promise<string | null> {
+  const issue = (await prisma.inducksIssue.findUnique({ where: { code }, select: { publicationCode: true, baseNumber: true, title: true } })) as
+    | { publicationCode: string; baseNumber: string | null; title: string | null }
+    | null
+  if (!issue?.title) return null
+  const withReissue = isReissueCode(code) || reissueCode(issue.publicationCode, (issue.baseNumber ?? '').trim()) !== null
+  return withReissue ? issue.title : null
 }

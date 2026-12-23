@@ -4,6 +4,7 @@ import { authOptions } from '@/lib/auth-config'
 import { prisma } from '@/lib/prisma'
 import { invalidateCollectionCaches } from '@/lib/server-cache'
 import { isReissueCode } from '@/lib/ltb-reissues'
+import { variantTitle } from '@/lib/item-stories'
 import { reissueCover } from '@/lib/reissue-covers'
 
 /** Remember which cover variant of a comic the user owns: { code: "de/LTB 598B" } or { code: null } */
@@ -29,6 +30,10 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   const image = code && isReissueCode(code) ? await reissueCover(code.slice(-4).trim()) : null
   if (image) fields.coverVariantImage = image
   else delete fields.coverVariantImage
+  // Original and reissue have different titles, so the title follows the cover
+  const title = code ? await variantTitle(code) : null
+  if (title) fields.coverVariantTitle = title
+  else delete fields.coverVariantTitle
   await prisma.item.update({ where: { id }, data: { customFields: JSON.stringify(fields) } })
   invalidateCollectionCaches(item.collectionId, session.user.id)
   return NextResponse.json({ coverVariant: code, customFields: JSON.stringify(fields) })

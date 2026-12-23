@@ -64,6 +64,12 @@ export function chosenCoverOf(fields: { coverVariant?: unknown; coverVariantImag
   return variantCover(code) ?? (typeof fields.coverVariantImage === 'string' ? fields.coverVariantImage : null)
 }
 
+/** The title that goes with the cover the user picked, where it differs from the list's: the LTB reissues have their own */
+export function chosenTitleOf(fields: { coverVariantTitle?: unknown } | null | undefined): string | null {
+  const t = fields?.coverVariantTitle
+  return typeof t === 'string' && t.trim() ? t : null
+}
+
 /** The picture for one variant of a comic, if we have it */
 export function variantCover(code: string | null | undefined): string | null {
   return (code && VARIANT_COVERS[code]) || originalCover(code)
