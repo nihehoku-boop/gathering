@@ -12,9 +12,18 @@ export async function GET(
     const resolvedParams = await Promise.resolve(params)
     const { token } = resolvedParams
 
+    // Only what the shared page shows: personal notes, condition, ratings and dates stay private
     const collection = await prisma.collection.findUnique({
       where: { shareToken: token, isPublic: true },
-      include: {
+      select: {
+        id: true,
+        name: true,
+        description: true,
+        category: true,
+        coverImage: true,
+        coverImageFit: true,
+        tags: true,
+        recommendedCollectionId: true,
         user: {
           select: {
             id: true,
@@ -24,6 +33,7 @@ export async function GET(
           },
         },
         items: {
+          select: { id: true, name: true, number: true, isOwned: true, image: true },
           orderBy: [
             { number: 'asc' },
             { name: 'asc' },

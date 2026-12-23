@@ -3,6 +3,7 @@ import { getServerSession } from 'next-auth'
 import { authOptions } from "@/lib/auth-config"
 import { prisma } from '@/lib/prisma'
 import { randomBytes } from 'crypto'
+import { invalidateCollectionCaches } from '@/lib/server-cache'
 
 // GET - Get collection sharing settings
 export async function GET(
@@ -96,6 +97,8 @@ export async function POST(
       },
     })
 
+    // The collection page reads these settings from the cached collection
+    invalidateCollectionCaches(collectionId, session.user.id)
     return NextResponse.json(updatedCollection)
   } catch (error) {
     console.error('Error updating collection share settings:', error)
