@@ -16,7 +16,6 @@ interface Item {
   number: number | null
   isOwned: boolean
   image: string | null
-  notes: string | null
 }
 
 interface Collection {

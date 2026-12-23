@@ -1114,6 +1114,9 @@ export default function CollectionDetail({ collectionId }: { collectionId: strin
       const data = await res.json()
       setIsPublic(data.isPublic)
       setShareToken(data.shareToken)
+      // Keep the browser's copy in step, or a later visit shows the old setting
+      const cached = CollectionCache.getCollection(collection.id)
+      if (cached) CollectionCache.setCollection(collection.id, { ...cached, isPublic: data.isPublic, shareToken: data.shareToken })
       toast.success(data.isPublic ? C.nowPublic : C.nowPrivate)
     } catch (error) {
       console.error('Error toggling public status:', error)
