@@ -12,7 +12,8 @@ export async function GET(
     const resolvedParams = await Promise.resolve(params)
     const { token } = resolvedParams
 
-    // Only what the shared page shows: personal notes, condition, ratings and dates stay private
+    // Only what the shared page shows: personal notes, condition, ratings and dates stay private.
+    // The items themselves load page by page from ./items
     const collection = await prisma.collection.findUnique({
       where: { shareToken: token, isPublic: true },
       select: {
@@ -32,13 +33,7 @@ export async function GET(
             badge: true,
           },
         },
-        items: {
-          select: { id: true, name: true, number: true, isOwned: true, image: true },
-          orderBy: [
-            { number: 'asc' },
-            { name: 'asc' },
-          ],
-        },
+        coverImageAspectRatio: true,
       },
     })
 
@@ -49,8 +44,13 @@ export async function GET(
       )
     }
 
-    const [shown] = await withSeriesDescriptions([collection], await getLocale())
-    return NextResponse.json(shown)
+    // Items come page by page from ./items; here only the totals for the header
+    const [itemCount, ownedCount, [shown]] = await Promise.all([
+      prisma.item.count({ where: { collectionId: collection.id } }),
+      prisma.item.count({ where: { collectionId: collection.id, isOwned: true } }),
+      withSeriesDescriptions([collection], await getLocale()),
+    ])
+    return NextResponse.json({ ...shown, itemCount, ownedCount })
   } catch (error) {
     console.error('Error fetching shared collection:', error)
     return NextResponse.json(

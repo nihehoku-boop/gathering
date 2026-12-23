@@ -19,7 +19,17 @@ type CoverVariant = {
 const FIRST = 8
 
 /** "Inhalt" in the item panel of a collection: the stories in this comic, from Inducks */
-export default function ItemStories({ itemId, onFieldsChange }: { itemId: string; onFieldsChange?: (customFields: string) => void }) {
+export default function ItemStories({
+  itemId,
+  onFieldsChange,
+  src,
+}: {
+  itemId: string
+  onFieldsChange?: (customFields: string) => void
+  /** Where to read the stories from; set for shared collections, which visitors only look at */
+  src?: string
+}) {
+  const readOnly = Boolean(src)
   const { messages } = useI18n()
   const T = messages.stories
   const V = messages.series.coverPick
@@ -37,7 +47,7 @@ export default function ItemStories({ itemId, onFieldsChange }: { itemId: string
     let cancelled = false
     setData(null)
     setShowAll(false)
-    fetch(`/api/items/${itemId}/stories`)
+    fetch(src ?? `/api/items/${itemId}/stories`)
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => {
         if (cancelled) return
@@ -48,7 +58,7 @@ export default function ItemStories({ itemId, onFieldsChange }: { itemId: string
     return () => {
       cancelled = true
     }
-  }, [itemId])
+  }, [itemId, src])
 
   if (!data) return <div className="mt-5 h-20 animate-pulse rounded-xl bg-[var(--cv-line)]" aria-busy="true" />
   // Nothing to show for items we cannot match to an Inducks issue
@@ -56,6 +66,7 @@ export default function ItemStories({ itemId, onFieldsChange }: { itemId: string
 
   const variants = data.variants ?? []
   const pickVariant = async (code: string) => {
+    if (readOnly) return
     const next = owned === code ? null : code // a second click clears the choice
     const before = owned
     setOwned(next)
@@ -78,7 +89,7 @@ export default function ItemStories({ itemId, onFieldsChange }: { itemId: string
   const ownedComment = variants.find((v) => v.code === owned)?.comment
   // Show the covers as pictures when we have at least one of them
   const withPictures = variants.some((v) => v.image)
-  const variantBlock = variants.length > 0 && (
+  const variantBlock = variants.length > 0 && !readOnly && (
     <section className="mt-5 border-t border-[var(--cv-line)] pt-[11px]">
       <h3 className="text-[var(--cv-muted)]">{V.yourCover}</h3>
       <div role="group" aria-label={V.yourCover} className={`mt-2 flex flex-wrap ${withPictures ? 'gap-3' : 'gap-1.5'}`} aria-busy={saving}>
