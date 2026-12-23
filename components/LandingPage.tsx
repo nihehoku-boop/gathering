@@ -209,7 +209,7 @@ export default function LandingPage({ data }: { data: LandingData }) {
       <section className="container mx-auto max-w-7xl px-4 pb-16 sm:px-6 lg:px-20 lg:pb-24">
         <Reveal>
           <div className="rounded-[28px] bg-[var(--bg-secondary)] p-6 sm:p-10">
-            <div className="grid gap-10 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] lg:gap-14">
+            <div className="grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] lg:gap-14">
               <div>
                 <h2 className="text-3xl font-bold tracking-[-0.02em] sm:text-4xl">{L.discoverTitle}</h2>
                 <p className="mt-3 leading-relaxed text-[var(--text-secondary)]">{L.discoverBody}</p>
@@ -248,7 +248,7 @@ export default function LandingPage({ data }: { data: LandingData }) {
 
       {/* Try it: tick off real volumes */}
       <section className="container mx-auto max-w-7xl px-4 pb-14 sm:px-6 lg:px-20 lg:pb-20">
-        <Reveal className="grid items-center gap-8 lg:grid-cols-[0.8fr_1.2fr] lg:gap-14">
+        <Reveal className="grid grid-cols-1 items-center gap-8 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] lg:gap-14">
           <div>
             <h2 className="text-3xl font-bold tracking-[-0.02em] sm:text-4xl">{L.demoTitle}</h2>
             <p className="mt-3 text-lg leading-relaxed text-[var(--text-secondary)]">{L.demoBody}</p>
@@ -383,7 +383,7 @@ const TINTS = ['#FFD45C', '#7C93FF', '#FF8FB8', '#7FE0C4', '#FF9A76', '#C3A6FF']
 
 function MoreRow({ title, body, children }: { title: string; body: string; children: React.ReactNode }) {
   return (
-    <Reveal className="grid items-center gap-6 py-10 sm:py-12 lg:grid-cols-2 lg:gap-14">
+    <Reveal className="grid grid-cols-1 items-center gap-6 py-10 sm:py-12 lg:grid-cols-2 lg:gap-14">
       <div>
         <h3 className="text-2xl font-bold tracking-[-0.02em] sm:text-3xl">{title}</h3>
         <p className="mt-3 max-w-lg leading-relaxed text-[var(--text-secondary)]">{body}</p>
