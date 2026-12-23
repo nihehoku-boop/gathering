@@ -14,6 +14,7 @@ async function handler(_request: NextRequest, { params }: { params: Promise<{ to
         number: true,
         customFields: true,
         sourceItemId: true,
+        image: true,
         collection: { select: { recommendedCollectionId: true } },
       },
     })

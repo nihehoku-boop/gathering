@@ -16,6 +16,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
       number: true,
       customFields: true,
       sourceItemId: true,
+      image: true,
       collection: { select: { userId: true, recommendedCollectionId: true } },
     },
   })

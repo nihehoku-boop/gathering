@@ -1,3 +1,5 @@
+import { originalCover } from '@/lib/ltb-reissues'
+
 /**
  * Pictures of cover variants, by Inducks issue code. Inducks calls the regular
  * edition "A" and the variants "B" onwards; the files name the variants A to E,
@@ -64,5 +66,5 @@ export function chosenCoverOf(fields: { coverVariant?: unknown; coverVariantImag
 
 /** The picture for one variant of a comic, if we have it */
 export function variantCover(code: string | null | undefined): string | null {
-  return (code && VARIANT_COVERS[code]) || null
+  return (code && VARIANT_COVERS[code]) || originalCover(code)
 }
