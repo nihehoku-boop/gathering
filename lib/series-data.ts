@@ -2,7 +2,7 @@ import { prisma } from '@/lib/prisma'
 import { unstable_cache } from 'next/cache'
 import { codeToSlug, groupVariants } from '@/lib/inducks'
 import { COVER_CREDITS } from '@/lib/cover-credits'
-import { REISSUED_PUB, REISSUE_PUB, reissueCode } from '@/lib/ltb-reissues'
+import { REISSUED_PUB, REISSUE_PUB, originalCover, reissueCode } from '@/lib/ltb-reissues'
 import { reissueCovers } from '@/lib/reissue-covers'
 
 // Shared by the series API routes and the server-rendered series pages,
@@ -130,7 +130,8 @@ async function loadSeriesCatalogEntry(code: string) {
     coverCredit: COVER_CREDITS[code] ?? null,
     issues: groupVariants(pub.issues as Parameters<typeof groupVariants>[0]).map((g) => ({
       base: g.base,
-      cover: coverByBase.get(g.base) ?? (/^\d+$/.test(g.base) ? coverByNumber.get(Number(g.base)) ?? null : null),
+      // For LTB volumes whose list shows the reissue, the original picture stands for the regular edition
+      cover: originalCover(g.issues[0]?.code) ?? coverByBase.get(g.base) ?? (/^\d+$/.test(g.base) ? coverByNumber.get(Number(g.base)) ?? null : null),
       variants: g.issues.map((i) => {
         const full = i as typeof i & { comment: string | null; printRun: string | null }
         return {
